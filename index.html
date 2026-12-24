@@ -331,14 +331,24 @@
   .handle-msg.bad { color: var(--danger); font-weight: 700; }
   .counter { font-size: 11.5px; color: var(--muted); margin-top: 6px; }
 
-  .msg-list { display: flex; flex-direction: column; gap: 8px; margin: 8px 0 12px; }
-  .msg { max-width: 82%; padding: 9px 12px; border-radius: 14px; font-size: 13.5px; line-height: 1.5; word-break: break-word; }
+  .msg-list { display: flex; flex-direction: column; gap: 8px; margin: 8px 0 12px; max-height: 40dvh; overflow-y: auto; padding-right: 2px; -webkit-overflow-scrolling: touch; }
+  .msg { max-width: 82%; padding: 9px 12px; border-radius: 14px; font-size: 13.5px; line-height: 1.5; word-break: break-word; white-space: pre-wrap; overflow-wrap: anywhere; }
   .msg.them { align-self: flex-start; background: var(--surface2); border: 1px solid var(--line); border-bottom-left-radius: 4px; }
   .msg.me { align-self: flex-end; background: linear-gradient(135deg, rgba(255,212,90,.9), rgba(255,159,67,.9)); color: #1c1202; font-weight: 600; border-bottom-right-radius: 4px; }
-  .msg-time { font-size: 10.5px; opacity: .7; display: block; margin-top: 3px; }
+  .msg-time { font-size: 10.5px; opacity: .7; display: block; margin-top: 3px; white-space: normal; }
   .note-form { display: flex; gap: 8px; }
   .note-form .text-input { flex: 1; }
   .note-send { flex: none; padding: 0 16px; border-radius: 13px; font-weight: 850; background: linear-gradient(135deg, #ffd45a, #ff9f43); color: #1c1202; min-height: 48px; }
+  .chat-compose { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 10px; }
+  .chat-compose textarea { resize: none; min-height: 52px; max-height: 150px; line-height: 1.5; display: block; }
+  .chat-compose .note-send { width: 100%; margin-top: 8px; }
+  .chat-meta { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 6px; font-size: 11px; color: var(--muted); }
+  .chat-count.warn { color: #fca5a5; font-weight: 800; }
+  .chat-quick { display: flex; gap: 6px; overflow-x: auto; margin-top: 10px; padding-bottom: 4px; -webkit-overflow-scrolling: touch; }
+  .chat-quick .chip { flex: none; white-space: nowrap; }
+  .chat-rule { font-size: 11.5px; color: var(--muted); line-height: 1.55; margin: 8px 0 0; }
+  .chat-rule.good { color: var(--gold); font-weight: 700; }
+  .daily-sub { margin: 4px 0 0; }
 
   /* ---------- Undo bar ---------- */
   .undo-bar {
@@ -493,7 +503,7 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </div>
 
-<script src="config.js?v=v2-p177"></script>
+<script src="config.js?v=v2-p180"></script>
 <script>
 'use strict';
 /* =========================================================
@@ -579,6 +589,7 @@ const state = {
   handleCheck: { value: '', status: '' },
   handleTimer: null,
   thread: null,        // {targetId}
+  threadPoll: null,
   notes: [],
   reportTarget: null,
   pool: null,
@@ -737,6 +748,7 @@ function openSheet(title, html, onClose) {
   $('sheet-body').scrollTop = 0;
 }
 function closeSheet() {
+  stopThreadPoll();
   $('sheet-backdrop').hidden = true;
   $('sheet-body').innerHTML = '';
   if (sheetOnClose) { const fn = sheetOnClose; sheetOnClose = null; fn(); }
@@ -939,15 +951,16 @@ function dailyPromptHtml() {
   const total = Number(d.answered_count) || 0;
   const dist = answered
     ? `<div class="daily-samples"><span class="muted small">📊 全場分佈：今日已有 <strong style="color:var(--text);">${total}</strong> 人答過${samples.length ? `（以下係隨機抽 ${samples.length} 個匿名答案）` : ''}</span>${samples.map(a => `<div class="daily-sample">「${esc(a)}」</div>`).join('')}</div>`
-    : (total > 0 ? `<p class="hint">💡 答完就可以睇全場分佈同匿名答案（今日已有 ${total} 人答咗）。</p>` : '');
+    : (total > 0 ? `<p class="hint">💡 答完就可以睇全場分佈同匿名答案（今日已有 <strong>${total}</strong> 人答咗）。</p>` : '');
   return `<div class="card mt12 daily-card">
-    <div class="row-between"><h3 class="section-title" style="margin:0;">💌 今日紙仔題</h3><span class="pill-soft">第 ${Number(d.seq) || 1} 日 · 唔答都得</span></div>
+    <div class="row-between"><h3 class="section-title" style="margin:0;">💌 今日紙仔題</h3><span class="pill-soft">第 ${Number(d.seq) || 1} 日 · 登入即可答</span></div>
+    <p class="section-sub daily-sub">除夕倒數前，寫低一句心底話；睇下有幾多人同你一樣諗法。</p>
     <p class="daily-q">「${esc(d.prompt || '')}」</p>
     ${answered
       ? `<p class="daily-done">✅ 你今日已答：<strong>${esc(d.my_answer)}</strong>（已計入全場分佈）</p>`
-      : `<div class="note-form"><input class="text-input" maxlength="120" placeholder="一句就夠（120 字內）…" autocomplete="off"><button type="button" class="note-send" data-act="daily-answer">答</button></div>`}
+      : `<div class="note-form"><input class="text-input" maxlength="200" placeholder="寫低你心入面嗰句（最多 200 字）…" autocomplete="off"><button type="button" class="note-send" data-act="daily-answer">答</button></div>`}
     ${dist}
-    <p class="hint">你今屆累計答咗 ${Number(d.my_total) || 0} 日（唔答唔會罰，亦唔影響配對）。</p>
+    <p class="hint">💬 答完即睇全場匿名答案 · 你今屆累計答咗 ${Number(d.my_total) || 0} 日 · 唔答唔會罰，亦唔影響配對。</p>
   </div>`;
 }
 function prelaunchHtml() {
@@ -1074,16 +1087,18 @@ async function loadExtras() {
   try { state.pool = await rpcAnon('get_round_pool_stats', QA ? { p_round_key: QA.roundKey } : {}); } catch (e) {}
   if (!state.profile) { state.daily = null; state.teaser = null; state.notifyPrefs = null; state.fly = null; state.flyPartners = new Set(); return; }
   try { state.notifyPrefs = await rpc('get_round_notify_prefs', rkArg()); } catch (e) { state.notifyPrefs = null; }
+  // 每日紙仔題：任何登入用戶都可以答（唔使入局）
+  try { state.daily = await rpc('get_daily_prompt', rkArg()); } catch (e) { state.daily = null; }
   if (state.center && state.center.opted_in) {
-    try { state.daily = await rpc('get_daily_prompt', rkArg()); } catch (e) { state.daily = null; }
     try { state.teaser = await rpc('get_reveal_teaser', rkArg()); } catch (e) { state.teaser = null; }
     try { state.fly = await rpc('get_fly_state', rkArg()); } catch (e) { state.fly = null; }
     state.flyPartners = new Set(Array.isArray(state.fly?.partners) ? state.fly.partners : []);
-  } else { state.daily = null; state.teaser = null; state.fly = null; state.flyPartners = new Set(); }
+  } else { state.teaser = null; state.fly = null; state.flyPartners = new Set(); }
 }
 async function answerDaily(inp) {
   const text = (inp?.value || '').trim();
-  if (!text) { toast('寫一句先（120 字內）。'); return; }
+  if (!text) { toast('寫一句先（最多 200 字）。'); return; }
+  if (text.length > 200) { toast('紙仔題答案最多 200 字。'); return; }
   try {
     await rpc('submit_daily_answer', { p_body: text, ...rkArg() });
     await loadExtras();
@@ -1091,9 +1106,9 @@ async function answerDaily(inp) {
     toast('✅ 已答今日紙仔題，已記錄（唔答都唔會罰）。');
   } catch (e) {
     const m = e.message || '';
-    if (m.includes('invalid_answer_length')) toast('紙仔題答案要 1–120 字。');
+    if (m.includes('invalid_answer_length')) toast('紙仔題答案要 1–200 字。');
     else if (m.includes('daily_closed')) toast('今日紙仔題已完結。');
-    else if (m.includes('not_joined')) toast('請先加入今屆盲盒。');
+    else if (m.includes('profile_required')) toast('請先登入再答。');
     else toast('暫時未能提交，請稍後再試。');
   }
 }
@@ -1271,7 +1286,7 @@ function howToHtml() {
       <li><strong>加碼</strong>：領取 BONUS +1 格；分享加碼 +2 格；合共最多 6 個盲盒（節日加碼另計）。</li>
       <li><strong>核心流程</strong>：配對 → 雙方都撳「想認識」→ 匿名對話 → <strong>雙方各自確認「開放我嘅帳戶」</strong>→ 先交換 IG／Threads。任何一方唔確認，帳戶永遠唔會公開。</li>
       <li><strong>私隱</strong>：開盒前雙方都唔會見到對方身份；對象只會睇到化名、性別、年齡層、地區、性格同興趣。冇人可以主動 DM 你。</li>
-      <li><strong>互動</strong>：可以傳匿名紙仔（每句 80 字內）、飛紙仔（每日 1 張隨機匿名）、略過（15 秒內可撤銷）、封鎖或檢舉（對方唔會知係你檢舉）。</li>
+      <li><strong>互動</strong>：可以傳匿名紙仔（互選後可自由對話，每句最多 1000 字、可分段）、飛紙仔（每日 1 張隨機匿名）、略過（15 秒內可撤銷）、封鎖或檢舉（對方唔會知係你檢舉）。</li>
       <li><strong>舊人</strong>：上一屆已登記嘅朋友，用 PIN 登入後一㩒入局，唔使再填表。</li>
     </ul>
   </details>`;
@@ -1491,7 +1506,7 @@ function mutualCardHtml(c) {
 function blindboxBodyHtml() {
   const c = state.center;
   if (!c) return `<div class="card mt12"><div class="skel" style="height:110px;"></div></div>`;
-  if (!c.opted_in) return joinRoundHtml();
+  if (!c.opted_in) return joinRoundHtml() + dailyPromptHtml();
   const r = state.round;
   const revealed = serverNow() >= Date.parse(r.reveals_at);
   let html = '';
@@ -1522,6 +1537,7 @@ function blindboxBodyHtml() {
       <p class="count-sub">撳一下開盒，就會見到今屆為你揀嘅合拍對象。</p>
       <button type="button" class="btn-primary" data-act="open-box" style="margin-top:14px;" ${c.paused || c.hidden ? 'disabled' : ''}>🎁 開啟我嘅盲盒</button>
     </div>`;
+    html += dailyPromptHtml();
     html += bonusHtml(c);
     return html;
   }
@@ -1556,6 +1572,7 @@ function blindboxBodyHtml() {
     html += `<h3 class="section-title" style="margin:18px 2px 0;">💛 已互選・已交換 IG／Threads（${mutual.length} 位）</h3>`;
     html += mutual.map(mutualCardHtml).join('');
   }
+  html += dailyPromptHtml();
   return html;
 }
 
@@ -1709,13 +1726,13 @@ function renderNotes() {
     return;
   }
   if (!state.center || !state.center.opted_in) {
-    el.innerHTML = `<div class="card"><h3 class="section-title">💌 匿名紙仔</h3><p class="section-sub">今屆入局之後，開盒就可以互相傳匿名紙仔；開盒前每日仲可以飛 1 張匿名紙仔。去「盲盒」分頁一㩒入局。</p></div>`;
+    el.innerHTML = dailyPromptHtml() + `<div class="card"><h3 class="section-title">💌 匿名紙仔</h3><p class="section-sub">今屆入局之後，開盒就可以互相傳匿名紙仔；開盒前每日仲可以飛 1 張匿名紙仔。去「盲盒」分頁一㩒入局。</p></div>`;
     return;
   }
   const c = state.center;
   const inbox = Array.isArray(c.inbox) ? c.inbox : [];
   const mutual = Array.isArray(c.mutual) ? c.mutual : [];
-  let html = flyCardHtml() + dailyPromptHtml() + `<div class="card"><h3 class="section-title">💌 收到嘅匿名紙仔</h3><p class="section-sub">開盒後，盲盒對象可以向你傳匿名紙仔；雙方互選前都唔會見到對方 IG／Threads。撳入去可以回覆（每句 80 字內）。</p></div>`;
+  let html = flyCardHtml() + dailyPromptHtml() + `<div class="card"><h3 class="section-title">💌 收到嘅匿名紙仔</h3><p class="section-sub">開盒後，盲盒對象可以向你傳匿名紙仔；雙方互選前都唔會見到對方 IG／Threads。撳入去可以回覆（互選後可自由傾，每句最多 1000 字、支援分段）。</p></div>`;
   if (inbox.length) {
     html += inbox.map(n => `<button type="button" class="note-item" data-act="note" data-id="${esc(n.profile_id)}">
       <div class="avatar ${n.gender === '女仔' ? 'f' : 'm'}" style="width:42px;height:42px;font-size:17px;">${esc(String(n.nickname || '?').slice(0, 1).toUpperCase())}</div>
@@ -2557,39 +2574,88 @@ async function savePrefs() {
   } catch (e) { toast('暫時未能儲存，請稍後再試。'); }
 }
 
-/* ---------- Notes thread ---------- */
+/* ---------- Notes thread（匿名對話：每句最多 1000 字、可分段；互選後自由傾） ---------- */
+const NOTE_MAX = 1000;
+function stopThreadPoll() {
+  if (state.threadPoll) { clearInterval(state.threadPoll); state.threadPoll = null; }
+}
+function startThreadPoll(targetId) {
+  stopThreadPoll();
+  state.threadPoll = setInterval(async () => {
+    if (!state.thread || state.thread.targetId !== targetId || !$('th-root') || state.busy) return;
+    try {
+      const rows = await rpc('round_get_notes', { p_target: targetId });
+      const next = Array.isArray(rows) ? rows : [];
+      if (JSON.stringify(next) !== JSON.stringify(state.notes)) {
+        state.notes = next;
+        renderThread();
+      }
+    } catch (e) { /* 背景更新失敗唔打擾用家 */ }
+  }, 5000);
+}
 async function openThread(targetId) {
   const c = findCandidate(targetId);
   state.thread = { targetId };
   state.notes = [];
   const name = c?.nickname || '匿名對象';
   openSheet(`💌 匿名對話 · ${name}`, `<div id="th-root"><div class="skel" style="height:80px;"></div></div>`);
+  startThreadPoll(targetId);
   try {
     const rows = await rpc('round_get_notes', { p_target: targetId });
     state.notes = Array.isArray(rows) ? rows : [];
   } catch { state.notes = []; }
   renderThread();
 }
+function wireThreadInput() {
+  const ta = $('th-input');
+  if (!ta) return;
+  const grow = () => { ta.style.height = 'auto'; ta.style.height = Math.min(150, Math.max(52, ta.scrollHeight)) + 'px'; };
+  const count = () => {
+    const el = $('th-count');
+    if (!el) return;
+    const n = ta.value.length;
+    el.textContent = `${n} / ${NOTE_MAX}`;
+    el.classList.toggle('warn', n > NOTE_MAX - 60);
+  };
+  ta.addEventListener('input', () => { grow(); count(); });
+  ta.addEventListener('keydown', ev => {
+    if (ev.key === 'Enter' && (ev.metaKey || ev.ctrlKey)) {
+      ev.preventDefault();
+      const btn = document.querySelector('#th-root [data-act="send-note"]');
+      if (btn && !btn.disabled) btn.click();
+    }
+  });
+  grow();
+  count();
+}
 function renderThread() {
   const root = $('th-root');
   if (!root || !state.thread) return;
+  // 保留輸入中嘅草稿（背景更新對話時唔會清走你打緊嘅字）
+  const prev = $('th-input');
+  const keep = prev ? { v: prev.value, s: prev.selectionStart, e: prev.selectionEnd, focus: document.activeElement === prev } : null;
   const c = findCandidate(state.thread.targetId);
   const closed = state.phase === 'closed' || (state.round && serverNow() >= Date.parse(state.round.mutual_closes_at));
+  const mutual = !!(c && (c.mutual || c.threads_handle));
   const msgs = state.notes.map(n => `<div class="msg ${n.sender_is_me ? 'me' : 'them'}">${esc(n.body)}<span class="msg-time">${esc(fmtMDHM(n.created_at))}</span></div>`).join('');
   root.innerHTML = `
-    ${c ? `<div class="head" style="margin-bottom:8px;"><div class="avatar ${c.gender === '女仔' ? 'f' : 'm'}">${esc(String(c.nickname || '?').slice(0, 1).toUpperCase())}</div><div class="who"><div class="name" style="font-size:15px;">${esc(c.nickname || '匿名')}</div><div class="meta">${esc(c.gender || '')}${c.age_band ? ` · ${esc(c.age_band)} 歲` : ''}${c.district ? ` · ${esc(c.district)}` : ''}</div></div></div>` : ''}
-    <div class="msg-list" id="th-msgs">${msgs || '<p class="section-sub">仲未有紙仔。傳第一句打招呼啦（80 字內）。</p>'}</div>
+    ${c ? `<div class="head" style="margin-bottom:8px;"><div class="avatar ${c.gender === '女仔' ? 'f' : 'm'}">${esc(String(c.nickname || '?').slice(0, 1).toUpperCase())}</div><div class="who"><div class="name" style="font-size:15px;">${esc(c.nickname || '匿名')}</div><div class="meta">${esc(c.gender || '')}${c.age_band ? ` · ${esc(c.age_band)} 歲` : ''}${c.district ? ` · ${esc(c.district)}` : ''}${mutual ? ' · 💛 已互選' : ''}</div></div></div>` : ''}
+    <div class="msg-list" id="th-msgs">${msgs || '<p class="section-sub">仲未有紙仔。傳第一句打招呼啦（最多 1000 字，可以分段）。</p>'}</div>
     ${closed ? '<p class="hint">互選期已結束，只可以睇返對話。</p>' : `
-    <div class="note-form">
-      <input class="text-input" id="th-input" maxlength="80" placeholder="傳一句匿名紙仔（限 80 字）…" autocomplete="off">
-      <button type="button" class="note-send" data-act="send-note">傳紙仔</button>
+    <div class="chat-compose">
+      <textarea class="text-input" id="th-input" rows="2" maxlength="${NOTE_MAX}" placeholder="${mutual ? '你哋已互選：慢慢傾，了解下對方先決定要唔要交換帳戶…（最多 1000 字，可分段）' : '傳第一句匿名紙仔（最多 1000 字，可分段）…'}" autocomplete="off"></textarea>
+      <div class="chat-meta"><span id="th-count" class="chat-count">0 / ${NOTE_MAX}</span><span>Ctrl／⌘ + Enter 傳送</span></div>
+      <button type="button" class="note-send" data-act="send-note">傳送紙仔</button>
     </div>
-    <div class="chip-row" style="margin-top:10px;">
-      <button type="button" class="chip" data-act="th-quick" data-v="Hi！除夕準備點過呀？🎆">🎆 除夕點過？</button>
-      <button type="button" class="chip" data-act="th-quick" data-v="見我哋幾啱頻，純粹打個招呼唔好怕醜哈哈 👋">👋 打個招呼</button>
-      <button type="button" class="chip" data-act="th-quick" data-v="平時放假最鍾意去邊區行下或者飲啡？☕">☕ 放假去邊？</button>
+    <div class="chat-quick">
+      <button type="button" class="chip" data-act="th-quick" data-v="🎆 除夕準備點過呀？有冇邊度好介紹？">🎆 除夕點過？</button>
+      <button type="button" class="chip" data-act="th-quick" data-v="👋 見我哋幾啱頻，打個招呼先！你平時放工多數做咩？">👋 打個招呼</button>
+      <button type="button" class="chip" data-act="th-quick" data-v="☕ 你都鍾意飲啡？邊區有咩好介紹？">☕ 飲啡一族？</button>
+      <button type="button" class="chip" data-act="th-quick" data-v="🎧 你最近聽緊咩歌或者 Podcast？">🎧 最近聽咩？</button>
+      <button type="button" class="chip" data-act="th-quick" data-v="✨ 如果除夕有人陪，你最想做咩？">✨ 除夕想做咩？</button>
+      <button type="button" class="chip" data-act="th-quick" data-v="🌙 老實講，你覺得兩個人最夾係點樣？">🌙 點樣先叫夾？</button>
     </div>
-    <p class="hint">規則：未收到對方回覆前只可以主動傳 1 句；同一對象最多 5 句；每句 80 字內；封鎖後即時隱藏。</p>
+    <p class="chat-rule ${mutual ? 'good' : ''}">${mutual ? '💛 你哋已互選：可以自由傾（每句最多 1000 字、可分段）；對方唔會見到你嘅 IG／Threads，直到雙方都各自確認「開放我嘅帳戶」。' : '規則：未收到對方回覆前只可以主動傳 1 句；對方回覆後就可以一直傾（每句最多 1000 字、可分段）；封鎖後即時隱藏。'}</p>
     <p class="error" id="th-error" role="alert" hidden></p>`}
     ${c?.mutual && !c?.threads_handle ? `<div class="mutual-open-box" style="margin-top:12px;">
       <div class="mo-title">💛 已互選・等雙方確認開放帳戶</div>
@@ -2611,21 +2677,33 @@ function renderThread() {
     ${closed ? '<p class="hint" style="margin-top:8px;">互選期已結束：只可以睇返對話；仍然可以封鎖或檢舉（對方唔會知係你檢舉）。</p>' : ''}`;
   const msgsEl = $('th-msgs');
   if (msgsEl) msgsEl.scrollTop = msgsEl.scrollHeight;
+  const ta = $('th-input');
+  if (ta) {
+    wireThreadInput();
+    if (keep) {
+      if (keep.v) { ta.value = keep.v; ta.dispatchEvent(new Event('input')); }
+      if (keep.focus) {
+        ta.focus();
+        try { ta.setSelectionRange(Math.min(keep.s, ta.value.length), Math.min(keep.e, ta.value.length)); } catch {}
+      }
+    }
+  }
 }
 async function sendNote(body) {
   const t = state.thread;
-  if (!t) return;
+  if (!t) return false;
   const text = (body || '').trim();
   const errEl = $('th-error');
   const showErr = m => { if (errEl) { errEl.textContent = m; errEl.hidden = false; } else toast(m); };
   if (!text) { showErr('請輸入紙仔內容。'); return false; }
-  if (text.length > 80) { showErr('紙仔最多 80 字。'); return false; }
+  if (text.length > NOTE_MAX) { showErr(`紙仔最多 ${NOTE_MAX} 字（而家 ${text.length} 字）。`); return false; }
   if (state.busy) return false;
   state.busy = true;
   const btn = document.querySelector('#th-root [data-act="send-note"]');
   if (btn) { btn.disabled = true; btn.textContent = '傳送中…'; }
   try {
     await rpc('round_send_note', { p_target: t.targetId, p_body: text, ...rkArg() });
+    const ta0 = $('th-input'); if (ta0) ta0.value = '';
     const rows = await rpc('round_get_notes', { p_target: t.targetId });
     state.notes = Array.isArray(rows) ? rows : [];
     await reloadCenter(false);
@@ -2635,13 +2713,13 @@ async function sendNote(body) {
   } catch (e) {
     const m = e.message || '';
     if (m.includes('wait_for_reply')) showErr('未收到對方回覆前，只可以主動傳 1 句紙仔。等對方回覆先可以再傳。');
-    else if (m.includes('note_pair_limit_reached')) showErr('你哋之間嘅紙仔已達 5 句上限。');
-    else if (m.includes('note_limit_reached')) showErr('今日紙仔數量已達上限，聽日再試。');
-    else if (m.includes('invalid_note_length')) showErr('紙仔要 1–80 字。');
+    else if (m.includes('note_pair_limit_reached')) showErr('你哋之間嘅紙仔已達上限。');
+    else if (m.includes('note_limit_reached')) showErr('今日傳送數量已達上限，聽日再試。');
+    else if (m.includes('invalid_note_length')) showErr(`紙仔要 1–${NOTE_MAX} 字。`);
     else if (m.includes('interest_closed')) showErr('互選期已結束，唔可以再傳紙仔。');
     else if (m.includes('candidate_unavailable')) showErr('暫時未能傳送（對方可能已封鎖或不在你盲盒）。');
     else showErr('暫時未能傳送，請稍後再試。');
-    if (btn) { btn.disabled = false; btn.textContent = '傳紙仔'; }
+    if (btn) { btn.disabled = false; btn.textContent = '傳送紙仔'; }
     return false;
   } finally { state.busy = false; }
 }
@@ -2811,12 +2889,17 @@ document.addEventListener('click', async e => {
     const inp = $('th-input');
     const v = inp?.value || '';
     const ok = await sendNote(v);
-    if (ok && inp) inp.value = '';
+    if (ok) { const cur = $('th-input'); if (cur) cur.value = ''; }
     return;
   }
   if (act === 'th-quick') {
     const inp = $('th-input');
-    if (inp) { inp.value = btn.dataset.v || ''; inp.focus(); }
+    if (inp) {
+      inp.value = btn.dataset.v || '';
+      inp.dispatchEvent(new Event('input'));
+      inp.focus();
+      try { inp.setSelectionRange(inp.value.length, inp.value.length); } catch {}
+    }
     return;
   }
   if (act === 'su-pick') {
