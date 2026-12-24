@@ -1,0 +1,1108 @@
+<!doctype html>
+<html lang="zh-HK">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>後台 · 6B 路邊配對 · 後台數據及宣傳 Dashboard</title>
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml" />
+  <style>
+    :root {
+      --bg: #0b0c12;
+      --surface: #13151f;
+      --surface-2: #191c2a;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 212, 90, 0.28);
+      --text: #f5f6fa;
+      --muted: #9aa3b8;
+      --gold: #ffd45a;
+      --coral: #ff5a67;
+      --blue: #7cc4ff;
+      --pink: #ff8fa3;
+      --green: #4ade80;
+      --purple: #b794f4;
+      --radius: 16px;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: radial-gradient(circle at top right, rgba(255, 90, 103, 0.10), transparent 40%),
+                  radial-gradient(circle at top left, rgba(255, 212, 90, 0.08), transparent 36%),
+                  var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang HK", "Noto Sans TC", "Helvetica Neue", sans-serif;
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+    .wrap {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 16px 16px 56px;
+    }
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(11, 12, 18, 0.88);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand img {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      object-fit: cover;
+      border: 1px solid var(--border);
+    }
+    .brand-title {
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: 0.2px;
+    }
+    .brand-sub {
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .pill-live {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--green);
+      background: rgba(74, 222, 128, 0.1);
+      border: 1px solid rgba(74, 222, 128, 0.25);
+      padding: 5px 10px;
+      border-radius: 999px;
+    }
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 8px var(--green);
+    }
+    button {
+      font: inherit;
+      cursor: pointer;
+      border: 0;
+      border-radius: 10px;
+      padding: 8px 14px;
+      font-weight: 700;
+      transition: transform 0.12s ease, opacity 0.15s ease, background 0.15s ease;
+    }
+    button:active { transform: scale(0.98); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-gold {
+      background: var(--gold);
+      color: #15120a;
+    }
+    .btn-ghost {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-coral {
+      background: var(--coral);
+      color: #fff;
+    }
+    .btn-sm {
+      padding: 6px 11px;
+      font-size: 12px;
+      border-radius: 8px;
+    }
+
+    /* Login Gate */
+    .gate-wrap {
+      min-height: calc(100vh - 80px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .gate-card {
+      width: 100%;
+      max-width: 400px;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 20px;
+      padding: 28px 24px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
+    }
+    .gate-card h1 {
+      margin: 0 0 6px;
+      font-size: 20px;
+    }
+    .gate-card p {
+      margin: 0 0 18px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .input {
+      width: 100%;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 15px;
+      outline: none;
+    }
+    .input:focus {
+      border-color: var(--gold);
+    }
+    .err-msg {
+      margin-top: 10px;
+      font-size: 13px;
+      color: var(--coral);
+      min-height: 20px;
+    }
+    .ok-msg {
+      margin-top: 10px;
+      font-size: 13px;
+      color: var(--green);
+      min-height: 20px;
+    }
+
+    /* Sections */
+    .section-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      margin: 26px 0 12px;
+      flex-wrap: wrap;
+    }
+    .section-head h2 {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 800;
+    }
+    .section-head span {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    /* KPI Grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+    }
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .kpi-card.highlight {
+      border-color: rgba(255, 212, 90, 0.42);
+      background: linear-gradient(180deg, rgba(255, 212, 90, 0.08), var(--surface));
+    }
+    .kpi-label {
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .kpi-value {
+      font-size: 30px;
+      font-weight: 900;
+      letter-spacing: -0.5px;
+      line-height: 1.1;
+    }
+    .kpi-sub {
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .ratio-bar {
+      height: 8px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      overflow: hidden;
+      display: flex;
+      margin-top: 4px;
+    }
+    .ratio-m { background: var(--blue); height: 100%; }
+    .ratio-f { background: var(--pink); height: 100%; }
+    .ratio-g { background: var(--gold); height: 100%; }
+
+    /* Cards & 2-col Grids */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 14px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+    }
+    .card h3 {
+      margin: 0 0 12px;
+      font-size: 15px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .card h3 small {
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    /* Marketing Advisor */
+    .advice-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .advice-item {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--gold);
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 13.5px;
+    }
+    .advice-item.urgent { border-left-color: var(--coral); }
+    .advice-item.good { border-left-color: var(--green); }
+    .advice-item strong {
+      display: block;
+      margin-bottom: 3px;
+      color: var(--text);
+    }
+    .advice-item span {
+      color: #cbd2e1;
+      font-size: 13px;
+    }
+
+    .post-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 12px;
+      margin-top: 12px;
+    }
+    .post-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .post-tag {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--gold);
+    }
+    .post-body {
+      margin: 0;
+      white-space: pre-wrap;
+      font-size: 13px;
+      color: #e6eaf3;
+      background: rgba(0, 0, 0, 0.25);
+      border-radius: 10px;
+      padding: 10px 12px;
+      flex: 1;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    /* Bar Charts */
+    .bar-list {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .bar-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .bar-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12.5px;
+      gap: 8px;
+    }
+    .bar-name {
+      color: #e4e8f2;
+      font-weight: 600;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .bar-num {
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .bar-track {
+      height: 8px;
+      background: var(--surface-2);
+      border-radius: 999px;
+      overflow: hidden;
+      display: flex;
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--gold), #ff9f43);
+    }
+    .bar-fill.coral { background: linear-gradient(90deg, var(--coral), #ff8fa3); }
+    .bar-fill.purple { background: linear-gradient(90deg, var(--purple), #7cc4ff); }
+    .bar-fill.green { background: linear-gradient(90deg, var(--green), #2dd4bf); }
+
+    /* Daily Vertical Chart */
+    .daily-chart {
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+      height: 170px;
+      padding-top: 22px;
+      overflow-x: auto;
+    }
+    .daily-col {
+      flex: 1;
+      min-width: 38px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      height: 100%;
+      justify-content: flex-end;
+      gap: 5px;
+    }
+    .daily-val {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--gold);
+    }
+    .daily-stack {
+      width: 100%;
+      max-width: 34px;
+      border-radius: 6px 6px 3px 3px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      background: var(--surface-2);
+    }
+    .daily-seg-f { background: var(--pink); width: 100%; }
+    .daily-seg-m { background: var(--blue); width: 100%; }
+    .daily-day {
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .legend {
+      display: flex;
+      gap: 12px;
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-top: 10px;
+    }
+    .legend i {
+      display: inline-block;
+      width: 9px;
+      height: 9px;
+      border-radius: 3px;
+      margin-right: 4px;
+      vertical-align: middle;
+    }
+
+    /* Ops Tool */
+    .ops-form {
+      display: grid;
+      grid-template-columns: 1fr 140px auto;
+      gap: 10px;
+      align-items: center;
+    }
+    @media (max-width: 600px) {
+      .ops-form { grid-template-columns: 1fr; }
+      .kpi-value { font-size: 26px; }
+    }
+    .hidden { display: none !important; }
+    details summary {
+      cursor: pointer;
+      color: var(--muted);
+      font-size: 12.5px;
+      margin-top: 12px;
+    }
+    code {
+      background: rgba(255, 255, 255, 0.07);
+      padding: 2px 6px;
+      border-radius: 6px;
+      font-size: 12px;
+      color: var(--gold);
+      word-break: break-all;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img src="assets/logo.jpg" alt="6B Podcasts" />
+      <div>
+        <div class="brand-title">6B 路邊配對 · 後台數據及宣傳 Dashboard</div>
+        <div class="brand-sub" id="asOfText">私密營運面板 · 僅限授權管理員</div>
+      </div>
+    </div>
+    <div class="topbar-actions hidden" id="topbarActions">
+      <span class="pill-live"><span class="dot"></span>即時資料庫連線</span>
+      <button class="btn-ghost btn-sm" id="refreshBtn" type="button">🔄 重新整理</button>
+      <button class="btn-ghost btn-sm" id="logoutBtn" type="button">登出</button>
+    </div>
+  </header>
+
+  <!-- Passcode Login Gate -->
+  <main id="gateView" class="gate-wrap">
+    <form id="loginForm" class="gate-card">
+      <h1>🔐 管理員登入</h1>
+      <p>輸入後台專用密碼以讀取實時營運數據、宣傳分析及客服工具。所有數據僅作聚合統計，不會顯示用戶私隱。</p>
+      <input id="passcodeInput" class="input" type="password" placeholder="輸入後台密碼" autocomplete="current-password" required />
+      <button id="loginBtn" class="btn-gold" type="submit" style="width:100%;margin-top:12px;padding:12px;">進入後台 Dashboard</button>
+      <div id="loginErr" class="err-msg"></div>
+    </form>
+
+    <div class="section-head">
+      <h2>🎆 屆別設定（活動引擎）＆ 同意名單</h2>
+      <span>換屆唔使改 code：改日期／名稱即時生效；同意名單只列已勾選自願同意嘅人</span>
+    </div>
+    <section class="card">
+      <h3>現行屆別設定（儲存後即時生效）</h3>
+      <div id="roundInfo" class="ok-msg">載入中…</div>
+      <form id="roundForm" class="ops-form" style="flex-wrap:wrap;gap:10px;">
+        <input id="roundName" class="input" type="text" placeholder="屆別名稱" style="flex:1 1 100%;" />
+        <label style="font-size:12px;color:var(--muted);">招募開始（香港時間）<input id="roundStarts" class="input" type="datetime-local" /></label>
+        <label style="font-size:12px;color:var(--muted);">截止登記（香港時間）<input id="roundSignupClose" class="input" type="datetime-local" /></label>
+        <label style="font-size:12px;color:var(--muted);">開盒（香港時間）<input id="roundReveal" class="input" type="datetime-local" /></label>
+        <label style="font-size:12px;color:var(--muted);">截止互選（香港時間）<input id="roundMutualClose" class="input" type="datetime-local" /></label>
+        <button id="roundSaveBtn" class="btn-coral" type="submit">儲存屆別設定</button>
+      </form>
+      <div id="roundMsg" class="ok-msg"></div>
+    </section>
+    <section class="card">
+      <h3>同意名單匯出（只限已勾選行銷／夥伴分享同意）</h3>
+      <button id="consentLoadBtn" class="btn-coral" type="button">載入同意名單</button>
+      <button id="consentCsvBtn" class="btn-coral" type="button" disabled>下載 CSV</button>
+      <div id="consentMsg" class="ok-msg"></div>
+      <div id="consentTable" style="overflow-x:auto;margin-top:10px;"></div>
+    </section>
+  </main>
+
+  <!-- Main Dashboard -->
+  <main id="dashView" class="wrap hidden">
+    <div class="section-head">
+      <h2>📊 核心實時指標（已排除測試及重複帳號）</h2>
+      <span id="openRateNote">載入中...</span>
+    </div>
+    <section class="kpi-grid" id="kpiGrid"></section>
+
+    <div class="section-head">
+      <h2>🎯 香港 Marketing 實時診斷 ＆ 一鍵出 Post 引擎</h2>
+      <span>根據最新數據自動計算宣傳重點</span>
+    </div>
+    <section class="card">
+      <div class="advice-list" id="adviceList"></div>
+      <div class="post-grid" id="postGrid"></div>
+    </section>
+
+    <div class="section-head">
+      <h2>📈 增長趨勢 ＆ 受眾畫像</h2>
+      <span>幫你決定 Threads 文案角度、Podcast 選題同線下活動</span>
+    </div>
+    <section class="grid-2">
+      <div class="card">
+        <h3>每日新增有效登記 <small>香港時間・最近 10 日</small></h3>
+        <div class="daily-chart" id="dailyChart"></div>
+        <div class="legend">
+          <span><i style="background:var(--blue)"></i>男仔</span>
+          <span><i style="background:var(--pink)"></i>女仔</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>年齡段分布 <small>男／女比例</small></h3>
+        <div class="bar-list" id="ageBars"></div>
+      </div>
+
+      <div class="card">
+        <h3>五大戀愛人格分布 <small>人格卡傳播題材</small></h3>
+        <div class="bar-list" id="personaBars"></div>
+      </div>
+
+      <div class="card">
+        <h3>熱門興趣 Top 12 <small>Podcast / 線下見面場選題</small></h3>
+        <div class="bar-list" id="interestBars"></div>
+      </div>
+
+      <div class="card">
+        <h3>地區分布 <small>線下聚會選址參考</small></h3>
+        <div class="bar-list" id="districtBars"></div>
+      </div>
+
+      <div class="card">
+        <h3>交友目的分布</h3>
+        <div class="bar-list" id="goalBars"></div>
+      </div>
+    </section>
+
+    <div class="section-head">
+      <h2>🧭 流量來源（UTM）＆ 轉換漏斗</h2>
+      <span>追蹤邊條宣傳渠道最有效</span>
+    </div>
+    <section class="grid-2">
+      <div class="card">
+        <h3>登記來源 UTM <small>Top 8</small></h3>
+        <div class="bar-list" id="utmBars"></div>
+      </div>
+      <div class="card">
+        <h3>用戶行為事件 <small>匿名統計</small></h3>
+        <div class="bar-list" id="eventBars"></div>
+      </div>
+    </section>
+
+    <div class="section-head">
+      <h2>🛠 營運快捷工具</h2>
+      <span>解決用戶忘記 4 位數 PIN 碼</span>
+    </div>
+    <section class="card">
+      <h3>一鍵重設用戶 4 位 PIN 碼（同時解除鎖定）</h3>
+      <form id="resetPinForm" class="ops-form">
+        <input id="resetHandle" class="input" type="text" placeholder="輸入 Threads 帳號（例如 @username）" required />
+        <input id="resetNewPin" class="input" type="text" inputmode="numeric" pattern="\d{4}" maxlength="4" placeholder="新 4 位數字" required />
+        <button id="resetPinBtn" class="btn-coral" type="submit">重設 PIN</button>
+      </form>
+      <div id="resetMsg" class="ok-msg"></div>
+      <details>
+        <summary>如何更改此後台 Dashboard 密碼？</summary>
+        <p style="font-size:12.5px;color:var(--muted);margin:8px 0 0;">
+          在 Supabase SQL Editor 執行以下指令即可即時更換（密碼以 bcrypt 雜湊儲存）：<br />
+          <code>update public.admin_settings set value = extensions.crypt('你的新密碼', extensions.gen_salt('bf', 8)), updated_at = now() where key = 'dashboard_passcode_hash';</code>
+        </p>
+      </details>
+    </section>
+  </main>
+
+  <script src="config.js?v=v159-admin"></script>
+  <script>
+    (function () {
+      const cfg = window.ROADSIDE_CONFIG || {};
+      const SUPA_URL = (cfg.SUPABASE_URL || '').replace(/\/$/, '');
+      const SUPA_KEY = cfg.SUPABASE_ANON_KEY || '';
+      const STORAGE_KEY = '6b_admin_passcode';
+
+      const gateView = document.getElementById('gateView');
+      const dashView = document.getElementById('dashView');
+      const topbarActions = document.getElementById('topbarActions');
+      const loginForm = document.getElementById('loginForm');
+      const passcodeInput = document.getElementById('passcodeInput');
+      const loginBtn = document.getElementById('loginBtn');
+      const loginErr = document.getElementById('loginErr');
+      const refreshBtn = document.getElementById('refreshBtn');
+      const logoutBtn = document.getElementById('logoutBtn');
+      const asOfText = document.getElementById('asOfText');
+
+      const EVENT_LABELS = {
+        landing_view: '👀 首頁瀏覽 (landing_view)',
+        return_visit: '🔁 回訪頁面 (return_visit)',
+        signup_start: '✍️ 開始填表 (signup_start)',
+        step_1_complete: '1️⃣ 完成第 1 步',
+        step_2_complete: '2️⃣ 完成第 2 步',
+        signup_complete: '✅ 完成登記 (signup_complete)',
+        box_open: '🎁 打開盲盒 (box_open)',
+        like_candidate: '💛 撳「想認識」',
+        mutual_match: '🎉 成功雙向互選',
+        box_note_send: '💌 傳送匿名紙仔',
+        bonus_claim: '➕ 領取 BONUS +1 盲盒',
+        share_click: '📣 點擊分享 / 邀請',
+        persona_card_download: '🃏 下載戀愛人格卡',
+        ig_click: '📸 點擊追蹤 IG',
+        threads_click: '🧵 點擊追蹤 Threads',
+        referral_signup: '🤝 推薦連結登記'
+      };
+
+      function esc(str) {
+        return String(str == null ? '' : str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function pct(num, den) {
+        if (!den) return '0%';
+        return (Math.round((num / den) * 1000) / 10) + '%';
+      }
+
+      async function callRpc(fnName, body) {
+        const res = await fetch(`${SUPA_URL}/rest/v1/rpc/${fnName}`, {
+          method: 'POST',
+          headers: {
+            'apikey': SUPA_KEY,
+            'Authorization': `Bearer ${SUPA_KEY}`,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify(body)
+        });
+        const data = await res.json().catch(() => null);
+        if (!res.ok) {
+          const msg = (data && data.message) || `HTTP ${res.status}`;
+          throw new Error(msg);
+        }
+        return data;
+      }
+
+      function renderKPIs(s) {
+        const total = s.total_users || 0;
+        const male = s.male_users || 0;
+        const female = s.female_users || 0;
+        const malePct = total ? Math.round((male / total) * 100) : 0;
+        const femalePct = total ? 100 - malePct : 0;
+        const openPct = total ? Math.round(((s.opened_box_users || 0) / total) * 1000) / 10 : 0;
+
+        document.getElementById('openRateNote').textContent =
+          `現時開盒率 ${openPct}% · 尚有 ${Math.max(0, total - (s.opened_box_users || 0))} 位未開盲盒`;
+
+        const cards = [
+          {
+            label: '有效登記總人數',
+            val: total.toLocaleString(),
+            sub: `男 ${male} (${malePct}%) · 女 ${female} (${femalePct}%) · 今日 +${s.today_new || 0}`,
+            bar: `<div class="ratio-bar"><div class="ratio-m" style="width:${malePct}%"></div><div class="ratio-f" style="width:${femalePct}%"></div></div>`
+          },
+          {
+            label: '已開盲盒人數 / 開盒率',
+            val: `${(s.opened_box_users || 0).toLocaleString()} <span style="font-size:16px;color:var(--gold)">(${openPct}%)</span>`,
+            sub: `累積撳「想認識」${(s.total_likes_sent || 0).toLocaleString()} 次`,
+            bar: `<div class="ratio-bar"><div class="ratio-g" style="width:${Math.min(100, openPct)}%"></div></div>`
+          },
+          {
+            label: '🔥 待喚醒金礦（有人揀／留紙仔但未開盒）',
+            val: (s.liked_or_noted_but_not_opened || 0).toLocaleString(),
+            sub: '最容易一喚即醒、即刻產生互選嘅群組',
+            highlight: true
+          },
+          {
+            label: '🎉 雙向互選對數',
+            val: (s.mutual_matches || 0).toLocaleString(),
+            sub: `即 ${(s.mutual_matches || 0) * 2} 位用戶已成功交換 Threads`
+          },
+          {
+            label: '💌 匿名「盲盒傳紙仔」',
+            val: (s.total_notes_sent || 0).toLocaleString(),
+            sub: `來自 ${s.note_senders || 0} 位主動破冰用戶`
+          },
+          {
+            label: '🎁 裂變獎勵 ＆ 安全監控',
+            val: `${s.bonus_claimed_users || 0} / ${s.share_bonus_users || 0}`,
+            sub: `BONUS +1 / 分享 +2 · Push ${s.push_subscribers || 0} · 封鎖 ${s.profile_blocks || 0} · 檢舉 ${s.handle_reports || 0}`
+          }
+        ];
+
+        document.getElementById('kpiGrid').innerHTML = cards.map(c => `
+          <div class="kpi-card ${c.highlight ? 'highlight' : ''}">
+            <div class="kpi-label">${c.label}</div>
+            <div class="kpi-value">${c.val}</div>
+            <div class="kpi-sub">${c.sub}</div>
+            ${c.bar || ''}
+          </div>
+        `).join('');
+      }
+
+      function renderMarketingEngine(data) {
+        const s = data.summary || {};
+        const total = s.total_users || 0;
+        const male = s.male_users || 0;
+        const female = s.female_users || 0;
+        const maleRatio = total ? Math.round((male / total) * 100) : 50;
+        const wakePool = s.liked_or_noted_but_not_opened || 0;
+        const openPct = total ? Math.round(((s.opened_box_users || 0) / total) * 100) : 0;
+
+        const topAge = (data.ages || []).slice().sort((a, b) => b.total - a.total)[0];
+        const topDist = (data.districts || [])[0];
+        const topPers = (data.personalities || [])[0];
+        const topGoal = (data.goals || [])[0];
+        const top3Int = (data.interests || []).slice(0, 3).map(x => x.label);
+
+        const evMap = {};
+        (data.events || []).forEach(e => { evMap[e.label] = e.total; });
+        const landViews = evMap.landing_view || 0;
+        const signStart = evMap.signup_start || 0;
+        const signDone = evMap.signup_complete || 0;
+
+        const advices = [];
+
+        if (wakePool >= 10) {
+          advices.push({
+            cls: 'urgent',
+            title: `🚨 頭號增長金礦：有 ${wakePool} 位用戶已經被人撳「想認識」或留咗紙仔，但未返嚟開盲盒！`,
+            body: `現時開盒率只係 ${openPct}%。今朝／午飯時間喺 Threads 出「喚醒 Post」直接講出「有 ${wakePool} 個人有人等你開盒」，係零成本最快拉升互選數（目前 ${s.mutual_matches || 0} 對）嘅方法。`
+          });
+        }
+
+        if (maleRatio >= 58) {
+          advices.push({
+            cls: 'urgent',
+            title: `⚖️ 性別比例提示：男仔 ${maleRatio}% vs 女仔 ${100 - maleRatio}%（女仔池係最缺資源）`,
+            body: `之後 Threads 宣傳唔好再只用「脫單」字眼，要主打「唔使放相、唔怕尷尬、純粹睇下有冇啱傾嘅人 + 可以收匿名紙仔」，吸引女仔低壓力入場；同時可叫已玩女仔 tag 閨蜜一齊拆。`
+          });
+        } else {
+          advices.push({
+            cls: 'good',
+            title: `✅ 性別比例健康：男仔 ${maleRatio}% vs 女仔 ${100 - maleRatio}%`,
+            body: `男女比例相當均衡，適合放大自然分享同「雙向互選戰報」吸引新血加入。`
+          });
+        }
+
+        advices.push({
+          cls: 'good',
+          title: `🎙️ 6B Podcasts 選題 ＆ 線下活動黃金畫像`,
+          body: `你班核心受眾係「${topAge ? topAge.label : '25–29'} 歲（${topAge ? topAge.total : 0} 人）」、住「${topDist ? topDist.label : '九龍／新界'}」為主、最多人揀「${topGoal ? topGoal.label : '認真拍拖'}」、性格第一名係「${topPers ? topPers.label : '慢熱真心'}」。頭三位興趣係「${top3Int.join('、')}」—— 下次線下聚會搞「${top3Int[0] || '飲啡'} / ${top3Int[1] || '吹水'} 小局」轉換率會最高！`
+        });
+
+        if (landViews > 0) {
+          advices.push({
+            cls: '',
+            title: `📉 轉換漏斗健康度：睇首頁 → 開始填 (${pct(signStart, landViews)}) → 完成登記 (${pct(signDone, signStart)})`,
+            body: `一旦開始填表，有 ${pct(signDone, signStart)} 會完成登記，證明表單體驗流暢；增長關鍵係喺 Threads 帶多啲精準點擊入首頁。`
+          });
+        }
+
+        document.getElementById('adviceList').innerHTML = advices.map(a => `
+          <div class="advice-item ${a.cls}">
+            <strong>${esc(a.title)}</strong>
+            <span>${esc(a.body)}</span>
+          </div>
+        `).join('');
+
+        const posts = [
+          {
+            tag: '🔥 Post 1：喚醒未開盒（今日必出 · 拉高互選）',
+            text: `緊急提醒！！🎄🐸\n\n頭先望一望《路邊配對》後台：\n總共 ${total} 個香港單身 Threads 友參加咗，\n已經有 ${s.mutual_matches || 0} 對成功互選、傳咗 ${s.total_notes_sent || 0} 張匿名紙仔 💌\n\n但竟然有 ${wakePool} 個人——\n明明已經有人撳咗你想認識／留咗紙仔俾你，\n你仲未返嚟開盲盒！！😭\n\n如果你之前登記過，快啲用 Threads 帳號 + 4 位密碼入去拆盒啦 👇\nhttps://match.6bpodcasts.com/?utm_source=threads_wakeup\n\n#路邊配對 #香港Threads #聖誕脫單`
+          },
+          {
+            tag: '💃 Post 2：女仔招募（低壓力破冰 · 平衡比例）',
+            text: `其實好多女仔話唔想玩交友 App，\n係因為唔想放相俾人左滑右滑，又怕遇到怪人 🫠\n\n所以我哋整《路邊配對》特登：\n🙈 唔使放相\n💌 可以先靠「匿名傳紙仔」試下啱唔啱傾\n💛 雙方互選先會交換 Threads\n\n而家已經有 ${total} 個香港人玩緊（最多係 ${topAge ? topAge.label : '25–29'} 歲，大家最鍾意 ${top3Int.slice(0, 2).join('同')}）✨\n新加入即刻可以開聖誕盲盒，趁平安夜前試下運氣？👇\nhttps://match.6bpodcasts.com/?utm_source=threads_girls\n\n#路邊配對 #香港單身 #路邊Podcasts`
+          },
+          {
+            tag: '📊 Post 3：數據揭秘（引發留言討論 · 自然演算法）',
+            text: `做咗個 ${total} 個香港單身 Threads 友嘅聖誕配對實驗，\n睇完後台數據有啲驚訝 🤯👇\n\n1️⃣ 最多人係「${topPers ? topPers.label : '慢熱真心'}」（佔 ${topPers ? pct(topPers.total, total) : ''}）\n2️⃣ 最多人揀「${topGoal ? topGoal.label : '認真拍拖'}」（${topGoal ? topGoal.total : 0} 人）\n3️⃣ 頭三位興趣：${top3Int.join(' / ')}\n\n原來 Threads 上面好多人都唔係唔想拍拖，只係平時圈子太細 🐸\n你又係邊種人？入去拎張戀愛人格卡 + 開盲盒 👇\nhttps://match.6bpodcasts.com/?utm_source=threads_data\n\n#路邊配對 #香港人 #聖誕盲盒`
+          }
+        ];
+
+        document.getElementById('postGrid').innerHTML = posts.map((p, idx) => `
+          <div class="post-card">
+            <div class="post-tag">${esc(p.tag)}</div>
+            <pre class="post-body" id="postText_${idx}">${esc(p.text)}</pre>
+            <button class="btn-gold btn-sm copy-post-btn" data-idx="${idx}" type="button">📋 一鍵複製文案</button>
+          </div>
+        `).join('');
+
+        document.querySelectorAll('.copy-post-btn').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            const idx = btn.getAttribute('data-idx');
+            const text = document.getElementById(`postText_${idx}`).textContent;
+            try {
+              await navigator.clipboard.writeText(text);
+              const old = btn.textContent;
+              btn.textContent = '✅ 已複製！去 Threads 貼上啦';
+              setTimeout(() => { btn.textContent = old; }, 2000);
+            } catch (_) {
+              alert('複製失敗，請手動選取文案。');
+            }
+          });
+        });
+      }
+
+      function renderDaily(daily) {
+        const el = document.getElementById('dailyChart');
+        if (!daily || !daily.length) {
+          el.innerHTML = '<div class="kpi-sub">暫無數據</div>';
+          return;
+        }
+        const max = Math.max(...daily.map(d => d.total || 0), 1);
+        el.innerHTML = daily.map(d => {
+          const totalH = Math.max(6, Math.round(((d.total || 0) / max) * 115));
+          const mH = d.total ? Math.round(((d.male || 0) / d.total) * totalH) : 0;
+          const fH = Math.max(0, totalH - mH);
+          return `
+            <div class="daily-col" title="${esc(d.day)}：共 ${d.total}（男 ${d.male} / 女 ${d.female}）">
+              <div class="daily-val">${d.total}</div>
+              <div class="daily-stack" style="height:${totalH}px">
+                <div class="daily-seg-f" style="height:${fH}px"></div>
+                <div class="daily-seg-m" style="height:${mH}px"></div>
+              </div>
+              <div class="daily-day">${esc(d.day)}</div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function renderSplitBars(elId, rows, totalRef) {
+        const el = document.getElementById(elId);
+        if (!rows || !rows.length) {
+          el.innerHTML = '<div class="kpi-sub">暫無數據</div>';
+          return;
+        }
+        const max = Math.max(...rows.map(r => r.total || 0), 1);
+        el.innerHTML = rows.map(r => {
+          const wTotal = Math.max(2, Math.round(((r.total || 0) / max) * 100));
+          const mShare = r.total ? Math.round(((r.male || 0) / r.total) * 100) : 0;
+          const fShare = 100 - mShare;
+          return `
+            <div class="bar-row">
+              <div class="bar-meta">
+                <span class="bar-name">${esc(r.label)}</span>
+                <span class="bar-num">${r.total} 人（男 ${r.male} / 女 ${r.female} · ${pct(r.total, totalRef)}）</span>
+              </div>
+              <div class="bar-track">
+                <div style="width:${wTotal}%;display:flex;height:100%;border-radius:999px;overflow:hidden;">
+                  <div class="ratio-m" style="width:${mShare}%"></div>
+                  <div class="ratio-f" style="width:${fShare}%"></div>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function renderSimpleBars(elId, rows, colorCls, labelMap) {
+        const el = document.getElementById(elId);
+        if (!rows || !rows.length) {
+          el.innerHTML = '<div class="kpi-sub">暫無數據</div>';
+          return;
+        }
+        const max = Math.max(...rows.map(r => r.total || 0), 1);
+        const sum = rows.reduce((acc, r) => acc + (r.total || 0), 0);
+        el.innerHTML = rows.map(r => {
+          const w = Math.max(2, Math.round(((r.total || 0) / max) * 100));
+          const lbl = (labelMap && labelMap[r.label]) || r.label;
+          return `
+            <div class="bar-row">
+              <div class="bar-meta">
+                <span class="bar-name">${esc(lbl)}</span>
+                <span class="bar-num">${(r.total || 0).toLocaleString()}${labelMap ? '' : ' (' + pct(r.total, sum) + ')'}</span>
+              </div>
+              <div class="bar-track">
+                <div class="bar-fill ${colorCls || ''}" style="width:${w}%"></div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      async function loadDashboard(passcode, silent) {
+        if (!silent) {
+          loginBtn.disabled = true;
+          loginBtn.textContent = '驗證及載入中...';
+          loginErr.textContent = '';
+        }
+        refreshBtn.disabled = true;
+        try {
+          const data = await callRpc('admin_get_dashboard', { p_passcode: passcode });
+          sessionStorage.setItem(STORAGE_KEY, passcode);
+          gateView.classList.add('hidden');
+          dashView.classList.remove('hidden');
+          topbarActions.classList.remove('hidden');
+
+          const dt = data.summary && data.summary.as_of ? new Date(data.summary.as_of) : new Date();
+          asOfText.textContent = '最後更新：' + dt.toLocaleString('zh-HK', { hour12: false });
+
+          const total = (data.summary && data.summary.total_users) || 0;
+          renderKPIs(data.summary || {});
+          renderMarketingEngine(data);
+          renderDaily(data.daily || []);
+          renderSplitBars('ageBars', data.ages || [], total);
+          renderSimpleBars('personaBars', data.personalities || [], 'purple');
+          renderSimpleBars('interestBars', data.interests || [], '');
+          renderSimpleBars('districtBars', data.districts || [], 'green');
+          renderSimpleBars('goalBars', data.goals || [], 'coral');
+          renderSimpleBars('utmBars', data.utms || [], 'purple');
+          renderSimpleBars('eventBars', data.events || [], 'green', EVENT_LABELS);
+        } catch (err) {
+          sessionStorage.removeItem(STORAGE_KEY);
+          gateView.classList.remove('hidden');
+          dashView.classList.add('hidden');
+          topbarActions.classList.add('hidden');
+          if (!silent) {
+            loginErr.textContent = /unauthorized/i.test(err.message)
+              ? '❌ 密碼錯誤（或 15 分鐘內錯誤超過 10 次已暫時鎖定）'
+              : `❌ 載入失敗：${err.message}`;
+          }
+        } finally {
+          loginBtn.disabled = false;
+          loginBtn.textContent = '進入後台 Dashboard';
+          refreshBtn.disabled = false;
+        }
+      }
+
+      loginForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const code = passcodeInput.value.trim();
+        if (!code) return;
+        loadDashboard(code, false);
+      });
+
+      refreshBtn.addEventListener('click', () => {
+        const saved = sessionStorage.getItem(STORAGE_KEY);
+        if (saved) loadDashboard(saved, true);
+      });
+
+      logoutBtn.addEventListener('click', () => {
+        sessionStorage.removeItem(STORAGE_KEY);
+        passcodeInput.value = '';
+        loginErr.textContent = '';
+        dashView.classList.add('hidden');
+        topbarActions.classList.add('hidden');
+        gateView.classList.remove('hidden');
+      });
+
+      const resetPinForm = document.getElementById('resetPinForm');
+      const resetPinBtn = document.getElementById('resetPinBtn');
+      const resetMsg = document.getElementById('resetMsg');
+      resetPinForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const passcode = sessionStorage.getItem(STORAGE_KEY);
+        const handle = document.getElementById('resetHandle').value.trim();
+        const newPin = document.getElementById('resetNewPin').value.trim();
+        resetMsg.className = 'ok-msg';
+        resetMsg.textContent = '處理中...';
+        resetPinBtn.disabled = true;
+        try {
+          const res = await callRpc('admin_reset_user_pin', {
+            p_passcode: passcode,
+            p_threads_handle: handle,
+            p_new_pin: newPin
+          });
+          if (res && res.ok) {
+            resetMsg.className = 'ok-msg';
+            resetMsg.textContent = `✅ 已重設 ${res.handle}（${res.nickname || '用戶'}）嘅 4 位數 PIN 碼，並解除鎖定。`;
+            resetPinForm.reset();
+          } else {
+            resetMsg.className = 'err-msg';
+            resetMsg.textContent = '⚠️ 搵唔到呢個 Threads 帳號，請檢查拼寫。';
+          }
+        } catch (err) {
+          resetMsg.className = 'err-msg';
+          resetMsg.textContent = `❌ 失敗：${err.message}`;
+        } finally {
+          resetPinBtn.disabled = false;
+        }
+      });
+
+
+      // ===== 屆別設定（活動引擎）＋ 同意名單匯出 =====
+      const roundForm = document.getElementById('roundForm');
+      const roundInfo = document.getElementById('roundInfo');
+      const roundMsg = document.getElementById('roundMsg');
+      const roundSaveBtn = document.getElementById('roundSaveBtn');
+      const consentLoadBtn = document.getElementById('consentLoadBtn');
+      const consentCsvBtn = document.getElementById('consentCsvBtn');
+      const consentMsg = document.getElementById('consentMsg');
+      const consentTable = document.getElementById('consentTable');
+      let currentRoundKey = null;
+      let consentRows = [];
+
+      function toLocalInput(iso) {
+        if (!iso) return '';
+        const parts = {};
+        new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Hong_Kong', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false })
+          .formatToParts(new Date(iso)).forEach(p => { if (p.type !== 'literal') parts[p.type] = p.value; });
+        return `${parts.year}-${parts.month}-${parts.day}T${parts.hour === '24' ? '00' : parts.hour}:${parts.minute}`;
+      }
+      async function loadRoundSettings() {
+        try {
+          const r = await callRpc('get_active_round', {});
+          if (!r || !r.round_key) { roundInfo.textContent = '未設定屆別（請先執行 v171 migration）'; return; }
+          currentRoundKey = r.round_key;
+          roundInfo.textContent = `現行屆別：${r.round_key} · ${r.name} · 伺服器現在時間（香港）：${new Date(r.server_now).toLocaleString('zh-HK', { timeZone: 'Asia/Hong_Kong', hour12: false })} · 階段：${r.phase}`;
+          document.getElementById('roundName').value = r.name || '';
+          document.getElementById('roundStarts').value = toLocalInput(r.starts_at);
+          document.getElementById('roundSignupClose').value = toLocalInput(r.signup_closes_at);
+          document.getElementById('roundReveal').value = toLocalInput(r.reveals_at);
+          document.getElementById('roundMutualClose').value = toLocalInput(r.mutual_closes_at);
+        } catch (e) { roundInfo.textContent = '載入屆別設定失敗：' + e.message; }
+      }
+      roundForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const code = sessionStorage.getItem(STORAGE_KEY);
+        if (!code || !currentRoundKey) { roundMsg.textContent = '請先登入後台'; return; }
+        const hk = v => v ? v + ':00+08:00' : null;
+        roundSaveBtn.disabled = true;
+        roundMsg.textContent = '儲存中…';
+        try {
+          const ok = await callRpc('admin_update_round', {
+            p_passcode: code, p_round_key: currentRoundKey,
+            p_name: document.getElementById('roundName').value.trim(),
+            p_starts_at: hk(document.getElementById('roundStarts').value),
+            p_signup_closes_at: hk(document.getElementById('roundSignupClose').value),
+            p_reveals_at: hk(document.getElementById('roundReveal').value),
+            p_mutual_closes_at: hk(document.getElementById('roundMutualClose').value)
+          });
+          roundMsg.textContent = ok ? '✅ 已儲存屆別設定（即時生效）' : '❌ 儲存失敗';
+          await loadRoundSettings();
+        } catch (err) { roundMsg.textContent = '❌ ' + err.message; }
+        finally { roundSaveBtn.disabled = false; }
+      });
+      consentLoadBtn.addEventListener('click', async () => {
+        const code = sessionStorage.getItem(STORAGE_KEY);
+        if (!code) { consentMsg.textContent = '請先登入後台'; return; }
+        consentLoadBtn.disabled = true;
+        consentMsg.textContent = '載入中…';
+        try {
+          const rows = await callRpc('admin_get_consent_list', { p_passcode: code });
+          consentRows = Array.isArray(rows) ? rows : [];
+          consentMsg.textContent = `共 ${consentRows.length} 位已提出自願同意（行銷或夥伴分享）`;
+          consentCsvBtn.disabled = !consentRows.length;
+          consentTable.innerHTML = consentRows.length
+            ? '<table style="width:100%;font-size:12px;border-collapse:collapse;"><thead><tr><th align="left">帳號</th><th align="left">化名</th><th align="left">聯絡</th><th align="left">行銷同意時間</th><th align="left">夥伴同意時間</th></tr></thead><tbody>'
+              + consentRows.map(r => `<tr><td>${esc(r.threads_handle)}</td><td>${esc(r.nickname)}</td><td>${esc(r.event_contact || '')}</td><td>${esc(r.marketing_consented_at || '')}</td><td>${esc(r.partner_consented_at || '')}</td></tr>`).join('')
+              + '</tbody></table>'
+            : '';
+        } catch (err) { consentMsg.textContent = '❌ ' + err.message; consentCsvBtn.disabled = true; }
+        finally { consentLoadBtn.disabled = false; }
+      });
+      consentCsvBtn.addEventListener('click', () => {
+        const header = ['threads_handle', 'nickname', 'event_contact', 'marketing_consented_at', 'partner_consented_at'];
+        const csv = [header.join(',')].concat(consentRows.map(r => header.map(h => '"' + String(r[h] == null ? '' : r[h]).replace(/"/g, '""') + '"').join(','))).join('\n');
+        const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'roadside-consent-list.csv';
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+      });
+      loadRoundSettings();
+
+      // Auto-login if passcode is still in current browser session
+      const cached = sessionStorage.getItem(STORAGE_KEY);
+      if (cached) {
+        loadDashboard(cached, true);
+      }
+    })();
+  </script>
+</body>
+</html>

@@ -5,13 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
 <meta name="theme-color" content="#070916">
 <meta name="robots" content="noindex, nofollow">
-<title>路邊配對 2.0 · 除夕戀愛盲盒（App 版）</title>
-<meta name="description" content="香港單身除夕盲盒配對 App 版體驗：唔使放相、雙方互選先交換 IG/Threads、一屏一重點、12/31 晚上 8 點跨年開盒。">
-<meta property="og:title" content="路邊配對 2.0 · 除夕戀愛盲盒">
-<meta property="og:description" content="唔使放相 · 雙方互選先交換 IG/Threads · 12/31 20:00 跨年開盒">
-<meta property="og:image" content="assets/christmas-frog.jpg">
+<title>路邊配對 · 2026 除夕戀愛盲盒（12/31 晚上 8:00 開盒・跨年 2027）</title>
+<meta name="description" content="路邊配對 2026 除夕戀愛盲盒：唔使公開相、雙方互選先交換 IG / Threads。12/31 晚上 8:00 開盒，跨年 2027。">
+<meta property="og:title" content="路邊配對 · 2026 除夕戀愛盲盒">
+<meta property="og:description" content="12/31 晚上 8:00 開盒 · 跨年 2027 · 唔使公開相 · 互選先交換 IG / Threads">
+<meta property="og:image" content="https://match.6bpodcasts.com/assets/logo.jpg">
 <meta property="og:type" content="website">
 <link rel="icon" href="assets/logo.jpg">
+<link rel="apple-touch-icon" href="assets/logo.jpg">
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Outfit:wght@500;700;800&display=swap" rel="stylesheet">
@@ -31,9 +33,10 @@
     --female: #f472b6;
     --female-soft: rgba(244, 114, 182, 0.15);
     --text: #f8fafc;
-    --muted: #a9b4d0;
-    --line: rgba(255, 212, 90, 0.16);
+    --muted: #b7c2dc;
+    --line: rgba(255, 212, 90, 0.18);
     --danger: #f87171;
+    --ok: #4ade80;
     --rad: 16px;
     --font: "Outfit", "Noto Sans TC", "PingFang HK", -apple-system, BlinkMacSystemFont, sans-serif;
     color-scheme: dark;
@@ -49,6 +52,7 @@
   }
   button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; }
   input, select, textarea { font: inherit; color: inherit; }
+  a { color: var(--gold); }
   [hidden] { display: none !important; }
   :focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
 
@@ -56,6 +60,7 @@
   .app {
     position: relative;
     height: 100dvh;
+    width: 100%;
     max-width: 430px;
     margin: 0 auto;
     display: flex;
@@ -68,8 +73,26 @@
       var(--bg);
   }
   @media (min-width: 480px) {
-    body { display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 20px; }
-    .app { height: min(844px, calc(100vh - 40px)); border-radius: 34px; border: 1px solid rgba(255,212,90,0.22); box-shadow: 0 30px 80px rgba(0,0,0,0.6), 0 0 0 10px #10131f, 0 0 0 11px rgba(255,255,255,0.04); }
+    body { display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 16px; }
+    .app { width: 430px; height: min(860px, calc(100vh - 32px)); border-radius: 34px; border: 1px solid rgba(255,212,90,0.22); box-shadow: 0 30px 80px rgba(0,0,0,0.6), 0 0 0 10px #10131f, 0 0 0 11px rgba(255,255,255,0.04); }
+  }
+
+  /* ---------- App bar ---------- */
+  .appbar {
+    flex: none;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: calc(env(safe-area-inset-top, 0px) + 10px) 16px 10px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    background: rgba(7, 9, 22, 0.7);
+    z-index: 5;
+  }
+  .brand { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .brand img { width: 28px; height: 28px; border-radius: 8px; object-fit: cover; flex: none; }
+  .brand-name { font-weight: 900; font-size: 15px; letter-spacing: .01em; white-space: nowrap; }
+  .edition-pill {
+    font-size: 10px; font-weight: 900; letter-spacing: .02em;
+    color: #1c1202; background: linear-gradient(135deg, #ffd45a, #ffbe55);
+    padding: 4px 9px; border-radius: 999px; white-space: nowrap;
   }
 
   /* ---------- Screens / tabs ---------- */
@@ -77,10 +100,10 @@
   .screen {
     position: absolute; inset: 0;
     overflow-y: auto;
-    padding: calc(env(safe-area-inset-top, 0px) + 14px) 16px calc(env(safe-area-inset-bottom, 0px) + 92px);
+    padding: 14px 16px calc(env(safe-area-inset-bottom, 0px) + 96px);
     -webkit-overflow-scrolling: touch;
     opacity: 0; pointer-events: none; transform: translateY(6px);
-    transition: opacity .22s ease, transform .22s ease;
+    transition: opacity .2s ease, transform .2s ease;
   }
   .screen.active { opacity: 1; pointer-events: auto; transform: none; }
   .screen::-webkit-scrollbar { width: 0; }
@@ -88,480 +111,516 @@
   .tabbar {
     position: absolute; left: 0; right: 0; bottom: 0;
     display: grid; grid-template-columns: repeat(4, 1fr);
-    padding: 8px 8px calc(env(safe-area-inset-bottom, 0px) + 10px);
-    background: rgba(12, 15, 29, 0.82);
+    padding: 6px 8px calc(env(safe-area-inset-bottom, 0px) + 8px);
+    background: rgba(12, 15, 29, 0.9);
     backdrop-filter: blur(20px);
     border-top: 1px solid var(--line);
     z-index: 20;
   }
   .tab-btn {
-    display: flex; flex-direction: column; align-items: center; gap: 3px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
     color: var(--muted); font-size: 11px; font-weight: 700;
-    padding: 4px 0; border-radius: 12px; position: relative;
+    min-height: 48px; padding: 4px 0; border-radius: 12px; position: relative;
   }
-  .tab-btn .ico { font-size: 22px; line-height: 1; transition: transform .15s ease; }
+  .tab-btn .ico { font-size: 21px; line-height: 1; }
   .tab-btn.active { color: var(--gold); }
-  .tab-btn.active .ico { transform: translateY(-1px) scale(1.08); }
-  .tab-btn .dot {
-    position: absolute; top: 2px; right: calc(50% - 16px);
-    width: 7px; height: 7px; border-radius: 50%; background: var(--danger);
-    box-shadow: 0 0 0 2px rgba(12,15,29,1);
-  }
+  .tab-btn .dot { position: absolute; top: 5px; right: calc(50% - 17px); width: 8px; height: 8px; border-radius: 50%; background: var(--danger); box-shadow: 0 0 0 2px rgba(12,15,29,1); }
 
   /* ---------- Shared components ---------- */
-  .topbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
-  .brand { display: flex; align-items: center; gap: 8px; }
-  .brand img { width: 30px; height: 30px; border-radius: 9px; object-fit: cover; }
-  .brand-name { font-weight: 900; font-size: 15px; letter-spacing: .01em; }
-  .edition-pill {
-    font-size: 10px; font-weight: 900; letter-spacing: .03em;
-    color: #1c1202; background: linear-gradient(135deg, #ffd45a, #ffbe55);
-    padding: 4px 10px; border-radius: 999px; white-space: nowrap;
-  }
-  .demo-pill { font-size: 9px; font-weight: 800; color: #ffeaa7; background: rgba(255,212,90,.12); border: 1px solid rgba(255,212,90,.3); padding: 3px 8px; border-radius: 999px; }
-
   .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--rad); padding: 16px; }
   .card + .card { margin-top: 12px; }
+  .mt12 { margin-top: 12px; }
+  .row-between { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .muted { color: var(--muted); }
+  .small { font-size: 12px; }
+  .section-title { font-size: 16px; font-weight: 900; margin: 0 0 4px; }
+  .section-sub { font-size: 13px; color: var(--muted); line-height: 1.55; margin: 0; }
 
   .btn-primary {
     display: block; width: 100%; text-align: center;
     background: linear-gradient(135deg, #ffd45a, #ff9f43);
     color: #1c1202; font-weight: 850; font-size: 16px;
-    padding: 15px 16px; border-radius: 15px;
-    box-shadow: 0 10px 26px rgba(245, 185, 66, 0.28);
-    transition: transform .1s ease, box-shadow .1s ease;
+    min-height: 50px; padding: 14px 16px; border-radius: 15px;
+    box-shadow: 0 10px 26px rgba(245, 185, 66, 0.26);
+    transition: transform .08s ease;
   }
-  .btn-primary:active { transform: scale(.98); }
-  .btn-primary:disabled { opacity: .55; box-shadow: none; }
+  .btn-primary:active { transform: scale(.985); }
+  .btn-primary:disabled { opacity: .45; box-shadow: none; cursor: not-allowed; }
   .btn-ghost {
     display: block; width: 100%; text-align: center;
     background: var(--surface2); border: 1px solid var(--line);
     color: var(--text); font-weight: 700; font-size: 14px;
-    padding: 12px 14px; border-radius: 13px;
+    min-height: 46px; padding: 12px 14px; border-radius: 13px;
   }
   .btn-ghost:active { opacity: .8; }
-
-  .section-title { font-size: 17px; font-weight: 900; margin: 0 0 4px; }
-  .section-sub { font-size: 12.5px; color: var(--muted); line-height: 1.5; margin: 0; }
+  .btn-ghost:disabled { opacity: .45; }
+  .btn-back { min-height: 46px; padding: 12px 14px; border-radius: 13px; background: var(--surface2); border: 1px solid var(--line); font-weight: 700; }
 
   .chip-row { display: flex; flex-wrap: wrap; gap: 8px; }
   .chip {
-    padding: 9px 14px; border-radius: 999px; font-size: 13px; font-weight: 700;
+    padding: 10px 14px; border-radius: 999px; font-size: 13px; font-weight: 700;
     background: var(--surface2); border: 1px solid var(--line); color: var(--muted);
-    transition: all .12s ease;
+    min-height: 44px; transition: all .1s ease;
   }
   .chip.on { background: var(--gold-soft); border-color: var(--gold); color: var(--gold); }
+  .chip:disabled { opacity: .4; }
 
-  .seg-grid { display: grid; gap: 9px; }
-  .seg-grid.cols-2 { grid-template-columns: 1fr 1fr; }
-  .seg-grid.cols-3 { grid-template-columns: repeat(3, 1fr); }
-  .seg-btn {
-    padding: 13px 10px; border-radius: 13px; font-size: 13.5px; font-weight: 700;
+  .opt-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+  .opt-btn {
+    padding: 11px 13px; border-radius: 12px; font-size: 13.5px; font-weight: 700;
     background: var(--surface2); border: 1px solid var(--line); color: var(--muted);
-    text-align: center; transition: all .12s ease;
+    min-height: 44px; text-align: center;
   }
-  .seg-btn.on { background: var(--gold-soft); border-color: var(--gold); color: var(--gold); }
+  .opt-btn.on { background: var(--gold-soft); border-color: var(--gold); color: var(--gold); }
 
   .field { margin-bottom: 14px; }
-  .field label { display: block; font-size: 12.5px; font-weight: 700; color: var(--muted); margin-bottom: 7px; }
+  .field > label, .field-label { display: block; font-size: 12.5px; font-weight: 700; color: var(--muted); margin-bottom: 6px; }
+  .req { color: var(--gold); font-weight: 900; }
+  .opt-tag { font-size: 11px; color: var(--muted); font-weight: 500; }
   .text-input {
-    width: 100%; padding: 14px 15px; border-radius: 13px;
+    width: 100%; padding: 13px 14px; border-radius: 13px;
     background: var(--surface2); border: 1px solid var(--line);
-    font-size: 15px;
+    font-size: 15px; min-height: 48px;
   }
-  .text-input::placeholder { color: #5c6a92; }
-  .error { color: var(--danger); font-size: 12px; font-weight: 700; margin: 8px 0 0; }
+  .text-input::placeholder { color: #6d7a98; }
+  .error { color: var(--danger); font-size: 12.5px; font-weight: 700; margin: 8px 0 0; line-height: 1.5; }
+  .hint { font-size: 12px; color: var(--muted); line-height: 1.5; margin: 6px 0 0; }
+  .fine { font-size: 12px; color: var(--muted); line-height: 1.5; margin: 10px 0 0; }
 
-  .progress-track { height: 5px; background: var(--surface2); border-radius: 99px; overflow: hidden; }
-  .progress-fill { height: 100%; background: linear-gradient(90deg, #ffd45a, #ff9f43); border-radius: 99px; transition: width .3s ease; }
+  .check { display: flex; gap: 10px; align-items: flex-start; font-size: 12.5px; line-height: 1.5; color: var(--text); padding: 8px 0; cursor: pointer; }
+  .check input { width: 20px; height: 20px; margin: 1px 0 0; accent-color: #ffd45a; flex: none; }
+
+  .pill-gold { display: inline-block; font-size: 11px; font-weight: 900; color: #1c1202; background: linear-gradient(135deg, #ffd45a, #ffbe55); padding: 4px 10px; border-radius: 999px; }
+  .pill-soft { display: inline-block; font-size: 11px; font-weight: 800; color: var(--gold); background: var(--gold-soft); border: 1px solid rgba(255,212,90,.3); padding: 4px 10px; border-radius: 999px; }
 
   .toast {
     position: absolute; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 84px);
     transform: translateX(-50%) translateY(8px);
-    background: rgba(20, 24, 45, .96); border: 1px solid var(--line);
+    background: rgba(20, 24, 45, .97); border: 1px solid var(--line);
     color: var(--text); font-size: 13px; font-weight: 700;
-    padding: 11px 18px; border-radius: 999px; max-width: 88%;
-    opacity: 0; transition: opacity .2s, transform .2s; pointer-events: none; z-index: 60;
-    text-align: center;
+    padding: 11px 16px; border-radius: 14px; max-width: 90%;
+    opacity: 0; transition: opacity .18s, transform .18s; pointer-events: none; z-index: 90;
+    text-align: center; line-height: 1.45;
   }
   .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
-  /* ---------- Countdown / stats ---------- */
-  .countdown-hero {
-    text-align: center; padding: 22px 18px;
-    background: linear-gradient(180deg, rgba(167,139,250,.14), rgba(255,212,90,.10));
-    border: 1px solid var(--line); border-radius: 20px; margin-bottom: 12px;
-  }
-  .countdown-hero .kick { font-size: 12px; color: var(--gold); font-weight: 800; letter-spacing: .04em; }
-  .countdown-hero .time { font-size: 34px; font-weight: 900; margin: 8px 0 4px; letter-spacing: .02em; }
-  .countdown-hero .when { font-size: 12.5px; color: var(--muted); }
-  .stat-strip { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
-  .stat-box { background: var(--surface); border: 1px solid var(--line); border-radius: 13px; padding: 12px 6px; text-align: center; }
-  .stat-box .n { font-size: 22px; font-weight: 900; }
-  .stat-box .l { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  /* ---------- Home / hero ---------- */
+  .hero { text-align: center; padding: 18px 14px 16px; border-radius: 20px; background: linear-gradient(180deg, rgba(167,139,250,.16), rgba(255,212,90,.10)); border: 1px solid var(--line); }
+  .hero-k { font-size: 12px; color: var(--gold); font-weight: 800; letter-spacing: .04em; }
+  .hero-title { font-size: 24px; font-weight: 900; margin: 6px 0 2px; line-height: 1.25; }
+  .hero-sub { font-size: 13px; color: var(--muted); }
+  .countdown-box { margin-top: 12px; background: rgba(7, 9, 22, .55); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; }
+  .cd-label { display: block; font-size: 11.5px; color: var(--muted); font-weight: 700; }
+  .cd-time { display: block; font-size: 28px; font-weight: 900; letter-spacing: .02em; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .hero-note { font-size: 12px; color: var(--muted); margin: 8px 0 0; }
+
+  .timeline { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 0; }
+  .tl-item { display: grid; grid-template-columns: 22px 1fr auto; gap: 10px; align-items: center; padding: 9px 0; border-bottom: 1px dashed rgba(255,255,255,.08); }
+  .tl-item:last-child { border-bottom: 0; }
+  .tl-dot { width: 12px; height: 12px; border-radius: 50%; border: 2px solid #46517a; margin: 0 auto; }
+  .tl-item.done .tl-dot { background: var(--gold); border-color: var(--gold); }
+  .tl-item.now .tl-dot { background: var(--purple); border-color: var(--purple); box-shadow: 0 0 0 4px rgba(167,139,250,.25); }
+  .tl-name { font-size: 13.5px; font-weight: 800; }
+  .tl-item.done .tl-name { color: var(--muted); }
+  .tl-item.now .tl-name { color: var(--gold); }
+  .tl-time { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+  .stat-strip { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-top: 10px; }
+  .stat-box { background: var(--surface2); border: 1px solid var(--line); border-radius: 13px; padding: 10px 6px; text-align: center; }
+  .stat-box .n { font-size: 21px; font-weight: 900; font-variant-numeric: tabular-nums; }
+  .stat-box .l { font-size: 11px; color: var(--muted); margin-top: 1px; }
   .stat-box.male .n { color: var(--male); }
   .stat-box.female .n { color: var(--female); }
   .ratio-bar { display: flex; height: 8px; border-radius: 99px; overflow: hidden; margin-top: 10px; background: var(--surface2); }
-  .ratio-m { background: var(--male); transition: width .5s ease; }
-  .ratio-f { background: var(--female); transition: width .5s ease; }
+  .ratio-m { background: var(--male); }
+  .ratio-f { background: var(--female); }
+  .mutual-line { margin-top: 10px; font-size: 13px; font-weight: 700; }
+  .mutual-line strong { color: var(--gold); font-size: 16px; }
+  .calc-note { font-size: 11.5px; color: var(--muted); line-height: 1.5; margin: 6px 0 0; }
 
-  /* ---------- Match / blind box cards ---------- */
-  .match-card { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; overflow: hidden; }
-  .match-card .head { display: flex; gap: 12px; align-items: center; padding: 15px 16px 12px; }
-  .avatar {
-    width: 52px; height: 52px; border-radius: 15px; flex: none;
-    display: flex; align-items: center; justify-content: center;
-    font-size: 22px; font-weight: 900;
-    background: linear-gradient(135deg, var(--purple-soft), var(--gold-soft));
-    border: 1px solid var(--line);
-  }
+  .trust-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+  .trust-chip { font-size: 11.5px; font-weight: 700; color: var(--text); background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.08); padding: 6px 10px; border-radius: 999px; }
+
+  .howto { margin-top: 12px; }
+  .howto summary { cursor: pointer; font-weight: 800; font-size: 13.5px; padding: 10px 0; color: var(--gold); }
+  .howto ul { margin: 0; padding-left: 18px; font-size: 12.5px; color: var(--muted); line-height: 1.7; }
+
+  /* ---------- Blind box ---------- */
+  .locked-box { text-align: center; padding: 22px 14px; }
+  .locked-box .big { font-size: 52px; line-height: 1; filter: grayscale(.2); }
+  .locked-box h3 { margin: 10px 0 4px; font-size: 18px; font-weight: 900; }
+  .count-num { font-size: 30px; font-weight: 900; color: var(--gold); font-variant-numeric: tabular-nums; }
+  .count-line { font-size: 13.5px; margin-top: 6px; }
+  .count-sub { font-size: 12px; color: var(--muted); margin-top: 4px; line-height: 1.5; }
+
+  .bonus-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 0; border-top: 1px dashed rgba(255,255,255,.08); }
+  .bonus-row .info { font-size: 12.5px; line-height: 1.45; }
+  .bonus-row .info small { display: block; color: var(--muted); font-size: 11px; }
+  .bonus-btn { flex: none; padding: 9px 12px; border-radius: 11px; font-size: 12.5px; font-weight: 800; background: var(--surface2); border: 1px solid var(--line); color: var(--gold); min-height: 42px; }
+  .bonus-btn:disabled { opacity: .45; color: var(--muted); }
+
+  .match-card { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 14px 14px 12px; margin-top: 12px; }
+  .card-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+  .slot-badge { font-size: 11px; font-weight: 900; color: var(--gold); background: var(--gold-soft); border-radius: 999px; padding: 3px 9px; }
+  .badge-mutual { font-size: 11px; font-weight: 900; color: #f0abfc; background: rgba(240,171,252,.12); border-radius: 999px; padding: 3px 9px; }
+  .head { display: flex; gap: 11px; align-items: center; }
+  .avatar { width: 48px; height: 48px; border-radius: 14px; flex: none; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 900; background: linear-gradient(135deg, var(--purple-soft), var(--gold-soft)); border: 1px solid var(--line); }
   .avatar.f { background: linear-gradient(135deg, var(--female-soft), rgba(244,114,182,.05)); }
   .avatar.m { background: linear-gradient(135deg, var(--male-soft), rgba(124,196,255,.05)); }
-  .match-card .name { font-size: 17px; font-weight: 900; }
-  .match-card .meta { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
-  .match-card .body { padding: 0 16px 16px; }
-  .tag { display: inline-block; padding: 5px 10px; border-radius: 9px; font-size: 12px; font-weight: 700; background: var(--surface2); margin: 0 5px 5px 0; }
-  .tag.hit { background: var(--gold-soft); color: var(--gold); border: 1px solid rgba(255,212,90,.3); }
-  .reason { font-size: 13px; color: var(--muted); line-height: 1.5; margin: 4px 0; }
+  .who .name { font-size: 17px; font-weight: 900; }
+  .who .meta { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+  .tag-line { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+  .persona-tag { font-size: 11.5px; font-weight: 800; padding: 3px 9px; border-radius: 999px; background: var(--purple-soft); color: #c4b5fd; border: 1px solid rgba(167,139,250,.3); }
+  .mini-tag { font-size: 11px; padding: 3px 8px; border-radius: 999px; background: var(--surface2); color: var(--muted); }
+  .score-line { font-size: 12px; margin-top: 10px; color: var(--gold); font-weight: 800; }
+  .score-line span { color: var(--muted); font-weight: 500; font-size: 11px; }
+  .reason { font-size: 13px; color: var(--text); line-height: 1.55; margin: 6px 0 0; }
   .reason::before { content: "✓ "; color: var(--gold); font-weight: 900; }
+  .tags { margin-top: 10px; }
+  .tag { display: inline-block; padding: 5px 9px; border-radius: 9px; font-size: 12px; font-weight: 700; background: var(--surface2); margin: 0 5px 5px 0; }
+  .tag.hit { background: var(--gold-soft); color: var(--gold); border: 1px solid rgba(255,212,90,.3); }
+  .card-actions { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-top: 12px; }
+  .btn-primary-2 { min-height: 46px; padding: 10px 6px; border-radius: 12px; font-size: 13px; font-weight: 850; background: linear-gradient(135deg, #ffd45a, #ff9f43); color: #1c1202; }
+  .btn-primary-2:disabled { opacity: .5; background: var(--surface2); color: var(--muted); }
+  .btn-ghost-2 { min-height: 46px; padding: 10px 6px; border-radius: 12px; font-size: 13px; font-weight: 700; background: var(--surface2); border: 1px solid var(--line); }
+  .btn-ghost-2:disabled { opacity: .45; }
+  .safety-row { display: flex; gap: 14px; justify-content: flex-end; margin-top: 10px; }
+  .link-btn { font-size: 12px; color: var(--muted); text-decoration: underline; padding: 6px 0; min-height: 34px; }
+  .link-btn.danger { color: #fca5a5; }
 
-  .persona-strip { display: flex; gap: 6px; align-items: center; margin-top: 10px; flex-wrap: wrap; }
-  .persona-tag { font-size: 12px; font-weight: 800; padding: 5px 11px; border-radius: 999px; background: var(--purple-soft); color: var(--purple); border: 1px solid rgba(167,139,250,.3); }
+  .handle-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 12px; background: var(--surface2); border: 1px solid var(--line); border-radius: 13px; padding: 12px 14px; }
+  .handle-row .lbl { font-size: 12px; color: var(--muted); }
+  .handle-row .val { font-size: 15px; font-weight: 900; }
+  .duo-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-top: 10px; }
+  .btn-ig { display: flex; align-items: center; justify-content: center; min-height: 46px; border-radius: 12px; font-size: 13.5px; font-weight: 850; background: linear-gradient(135deg, #ffd45a, #ff9f43); color: #1c1202; text-decoration: none; }
+  .btn-th { display: flex; align-items: center; justify-content: center; min-height: 46px; border-radius: 12px; font-size: 13.5px; font-weight: 700; background: var(--surface2); border: 1px solid var(--line); color: var(--text); text-decoration: none; }
 
-  .duo-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
-  .btn-ig { background: linear-gradient(135deg, #ffd45a, #ff9f43); color: #1c1202; font-weight: 850; padding: 13px; border-radius: 13px; font-size: 14px; }
-  .btn-th { background: var(--surface2); border: 1px solid var(--line); padding: 13px; border-radius: 13px; font-size: 14px; font-weight: 700; }
-
-  .note-item { display: flex; gap: 11px; padding: 13px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
-  .note-item + .note-item { margin-top: 10px; }
-  .note-item .txt { flex: 1; font-size: 14px; line-height: 1.5; }
-  .note-item .from { font-size: 11.5px; color: var(--muted); margin-top: 5px; }
-
-  .empty-state { text-align: center; padding: 40px 20px; color: var(--muted); }
-  .empty-state .big { font-size: 40px; margin-bottom: 10px; }
-  .empty-state .t { font-size: 15px; font-weight: 800; color: var(--text); margin-bottom: 5px; }
+  .empty-state { text-align: center; padding: 30px 16px; color: var(--muted); }
+  .empty-state .big { font-size: 40px; margin-bottom: 8px; }
+  .empty-state .t { font-size: 15px; font-weight: 800; color: var(--text); margin-bottom: 4px; }
   .empty-state .s { font-size: 12.5px; line-height: 1.5; }
 
-  /* ---------- Onboarding ---------- */
-  .onboarding {
-    position: absolute; inset: 0; z-index: 40;
-    background:
-      radial-gradient(circle at 50% 0%, rgba(167,139,250,.18), transparent 46%),
-      var(--bg);
-    display: flex; flex-direction: column;
-    padding: calc(env(safe-area-inset-top, 0px) + 18px) 20px calc(env(safe-area-inset-bottom, 0px) + 16px);
+  .note-item { display: flex; gap: 11px; padding: 13px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; margin-top: 10px; cursor: pointer; text-align: left; width: 100%; }
+  .note-item .txt { flex: 1; font-size: 13.5px; line-height: 1.5; min-width: 0; }
+  .note-item .from { font-size: 11.5px; color: var(--muted); margin-top: 4px; }
+
+  /* ---------- Sheet / modal ---------- */
+  .backdrop { position: absolute; inset: 0; background: rgba(2, 3, 10, .72); z-index: 40; display: flex; align-items: flex-end; justify-content: center; }
+  .sheet { width: 100%; max-height: 93dvh; background: var(--bg); border: 1px solid var(--line); border-bottom: 0; border-radius: 22px 22px 0 0; display: flex; flex-direction: column; overflow: hidden; }
+  .sheet-head { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 14px 18px 10px; border-bottom: 1px solid rgba(255,255,255,.06); }
+  .sheet-title { font-size: 15px; font-weight: 900; }
+  .sheet-close { width: 38px; height: 38px; border-radius: 50%; background: var(--surface2); font-size: 15px; font-weight: 800; flex: none; }
+  .sheet-body { overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 14px 18px calc(env(safe-area-inset-bottom, 0px) + 18px); }
+  .modal { width: calc(100% - 36px); max-width: 380px; background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 18px; margin: auto; }
+  .backdrop.center { align-items: center; }
+
+  .su-progress { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: center; font-size: 12px; color: var(--muted); font-weight: 700; margin-bottom: 12px; }
+  .progress-track { height: 5px; background: var(--surface2); border-radius: 99px; overflow: hidden; }
+  .progress-fill { height: 100%; background: linear-gradient(90deg, #ffd45a, #ff9f43); border-radius: 99px; transition: width .25s ease; }
+  .su-h { font-size: 19px; font-weight: 900; margin: 2px 0 12px; }
+  .su-hint { font-size: 12.5px; color: var(--muted); line-height: 1.5; margin: -6px 0 12px; }
+  .su-nav { display: grid; grid-template-columns: auto 1fr; gap: 10px; margin-top: 12px; }
+  .su-nav.single { grid-template-columns: 1fr; }
+  .handle-msg { font-size: 12px; margin: 6px 0 0; line-height: 1.5; color: var(--muted); }
+  .handle-msg.good { color: var(--ok); }
+  .handle-msg.bad { color: var(--danger); font-weight: 700; }
+  .counter { font-size: 11.5px; color: var(--muted); margin-top: 6px; }
+
+  .msg-list { display: flex; flex-direction: column; gap: 8px; margin: 8px 0 12px; }
+  .msg { max-width: 82%; padding: 9px 12px; border-radius: 14px; font-size: 13.5px; line-height: 1.5; word-break: break-word; }
+  .msg.them { align-self: flex-start; background: var(--surface2); border: 1px solid var(--line); border-bottom-left-radius: 4px; }
+  .msg.me { align-self: flex-end; background: linear-gradient(135deg, rgba(255,212,90,.9), rgba(255,159,67,.9)); color: #1c1202; font-weight: 600; border-bottom-right-radius: 4px; }
+  .msg-time { font-size: 10.5px; opacity: .7; display: block; margin-top: 3px; }
+  .note-form { display: flex; gap: 8px; }
+  .note-form .text-input { flex: 1; }
+  .note-send { flex: none; padding: 0 16px; border-radius: 13px; font-weight: 850; background: linear-gradient(135deg, #ffd45a, #ff9f43); color: #1c1202; min-height: 48px; }
+
+  /* ---------- Undo bar ---------- */
+  .undo-bar {
+    position: absolute; left: 12px; right: 12px; bottom: calc(env(safe-area-inset-bottom, 0px) + 78px);
+    z-index: 30; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    background: rgba(23, 28, 54, .98); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px;
+    font-size: 13px; font-weight: 700; box-shadow: 0 12px 30px rgba(0,0,0,.45);
   }
-  .ob-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
-  .ob-step-count { font-size: 12px; color: var(--muted); font-weight: 700; }
-  .ob-body { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding-bottom: 10px; }
-  .ob-question { font-size: 22px; font-weight: 900; line-height: 1.3; margin: 4px 0 6px; }
-  .ob-hint { font-size: 13px; color: var(--muted); margin: 0 0 16px; line-height: 1.5; }
-  .ob-nav { display: grid; grid-template-columns: auto 1fr; gap: 10px; margin-top: 14px; }
-  .ob-nav .btn-back { padding: 14px 16px; border-radius: 13px; background: var(--surface2); border: 1px solid var(--line); font-weight: 700; }
-  .ob-skip-demo { text-align: center; margin-top: 12px; }
-  .ob-skip-demo button { color: var(--muted); font-size: 12.5px; font-weight: 700; text-decoration: underline; }
+  .undo-btn { flex: none; padding: 8px 12px; border-radius: 10px; font-weight: 850; font-size: 12.5px; background: var(--gold); color: #1c1202; min-height: 40px; }
 
-  /* ---------- Share card ---------- */
-  .share-canvas-wrap { position: relative; border-radius: 16px; overflow: hidden; border: 1px solid var(--line); }
-  .share-canvas-wrap canvas { display: block; width: 100%; height: auto; }
+  /* ---------- Privacy ---------- */
+  .privacy-block { margin-top: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 4px 14px; }
+  .privacy-block summary { cursor: pointer; font-size: 13px; font-weight: 800; padding: 12px 0; color: var(--gold); }
+  .privacy-block p { font-size: 12px; color: var(--muted); line-height: 1.65; margin: 0 0 10px; }
+  .privacy-block strong { color: var(--text); }
 
+  /* ---------- Profile tab ---------- */
+  .canvas-wrap { border-radius: 16px; overflow: hidden; border: 1px solid var(--line); margin-top: 12px; }
+  .canvas-wrap canvas { display: block; width: 100%; height: auto; }
   .mini-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-  .mini-action {
-    padding: 11px 15px; border-radius: 12px; font-size: 13px; font-weight: 800;
-    background: var(--surface2); border: 1px solid var(--line);
-  }
+  .mini-action { padding: 10px 14px; border-radius: 11px; font-size: 13px; font-weight: 800; background: var(--surface2); border: 1px solid var(--line); color: var(--text); text-decoration: none; display: inline-flex; align-items: center; min-height: 42px; }
   .mini-action.gold { background: var(--gold); color: #201504; border-color: var(--gold); }
-  .mini-action.danger { color: var(--danger); border-color: rgba(248,113,113,.3); }
+  .mini-action.danger { color: #fca5a5; border-color: rgba(248,113,113,.3); }
 
-  .drawer {
-    background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px;
-    margin-top: 10px;
-  }
+  .drawer { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin-top: 10px; }
   .drawer .row { margin-bottom: 12px; }
   .drawer .row:last-child { margin-bottom: 0; }
   .drawer label { font-size: 12px; font-weight: 700; color: var(--muted); display: block; margin-bottom: 6px; }
 
-  .list-link { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; text-decoration: none; color: var(--text); }
-  .list-link + .list-link { margin-top: 10px; }
-  .list-link .t { font-size: 14px; font-weight: 700; }
-  .list-link .s { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .list-link { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 13px 14px; background: var(--surface2); border: 1px solid var(--line); border-radius: 14px; text-decoration: none; color: var(--text); margin-top: 8px; }
+  .list-link .t { font-size: 13.5px; font-weight: 700; }
+  .list-link .s { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
   .list-link .arrow { color: var(--gold); font-weight: 900; }
+
+  /* ---------- Skeleton ---------- */
+  .skel { border-radius: 14px; background: linear-gradient(90deg, #141830 25%, #1c2242 37%, #141830 63%); background-size: 400% 100%; animation: sk 1.3s ease infinite; }
+  @keyframes sk { 0% { background-position: 100% 0; } 100% { background-position: 0 0; } }
+
+  @media (prefers-reduced-motion: reduce) {
+    .screen, .toast, .progress-fill, .skel { transition: none !important; animation: none !important; }
+  }
 </style>
 </head>
 <body>
 <div class="app" id="app">
+  <header class="appbar">
+    <div class="brand"><img src="assets/logo.jpg" alt="路邊 Podcasts"><span class="brand-name">路邊配對</span></div>
+    <span class="edition-pill">✨ EDITION 02 · 除夕跨年版</span>
+  </header>
 
-  <!-- ===== Screens ===== -->
   <main class="screens">
-
-    <!-- TAB 1: 盲盒 -->
-    <section class="screen active" data-tab="blindbox" aria-label="盲盒">
-      <div class="topbar">
-        <div class="brand">
-          <img src="assets/logo.jpg" alt="路邊 Podcasts">
-          <span class="brand-name">路邊配對</span>
-        </div>
-        <span class="edition-pill">✨ EDITION 02 · 除夕跨年版</span>
-      </div>
-
-      <div class="countdown-hero">
-        <div class="kick">🎆 除夕戀愛盲盒 · 跨年開盒倒數</div>
-        <div class="time" id="cd-time">--:--:--</div>
-        <div class="when" id="cd-when">12/31 晚上 8:00 準時開盒</div>
-      </div>
-
-      <div class="stat-strip" style="margin-bottom:12px;">
-        <div class="stat-box total"><div class="n" id="st-total">—</div><div class="l">累計參加</div></div>
-        <div class="stat-box male"><div class="n" id="st-male">—</div><div class="l">男仔</div></div>
-        <div class="stat-box female"><div class="n" id="st-female">—</div><div class="l">女仔</div></div>
-      </div>
-      <div class="ratio-bar" style="margin-bottom:16px;">
-        <div class="ratio-m" id="ratio-m" style="width:50%"></div>
-        <div class="ratio-f" id="ratio-f" style="width:50%"></div>
-      </div>
-
-      <!-- not joined yet -->
-      <div class="card" id="bb-cta" hidden>
-        <h3 class="section-title">💛 除夕唔好再一個人倒數</h3>
-        <p class="section-sub">唔使公開個人相，雙方互選先交換 IG / Threads。拍拖定搵飯腳／行街傾偈都啱玩。</p>
-        <button class="btn-primary" id="bb-join" style="margin-top:14px;">1 分鐘免費參加</button>
-      </div>
-
-      <!-- joined: blind box content -->
-      <div id="bb-joined" hidden>
-        <div class="card">
-          <h3 class="section-title">🎁 你嘅除夕盲盒已準備中</h3>
-          <p class="section-sub" id="bb-status">已入池，12/31 晚上 8:00 跨年開盒，保證配對全新對象。</p>
-        </div>
-        <div id="bb-list"></div>
-      </div>
-    </section>
-
-    <!-- TAB 2: 紙仔 -->
-    <section class="screen" data-tab="notes" aria-label="紙仔">
-      <div class="topbar">
-        <div class="brand">
-          <img src="assets/logo.jpg" alt="路邊 Podcasts">
-          <span class="brand-name">紙仔</span>
-        </div>
-        <span class="demo-pill" id="notes-demo-pill">示範模式</span>
-      </div>
-      <h2 class="section-title" style="font-size:20px;">💌 收到嘅匿名紙仔</h2>
-      <p class="section-sub">紅點只代表真實待覆。雙方都想認識，先會解鎖 IG / Threads。</p>
-      <div id="notes-list" style="margin-top:14px;"></div>
-      <div id="mutual-list" style="margin-top:18px;"></div>
-    </section>
-
-    <!-- TAB 3: 活動 -->
-    <section class="screen" data-tab="events" aria-label="活動">
-      <div class="topbar">
-        <div class="brand">
-          <img src="assets/logo.jpg" alt="路邊 Podcasts">
-          <span class="brand-name">活動</span>
-        </div>
-        <span class="demo-pill">示範模式</span>
-      </div>
-
-      <div class="card">
-        <h3 class="section-title">☕ 路邊線下見面場・優先通知</h3>
-        <p class="section-sub">感情傾偈 / 命理玄學 / 配對交友線下活動，優先留位。</p>
-        <div id="rsvp-form">
-          <div style="display:flex; gap:8px; margin-top:14px;">
-            <input id="contact-input" class="text-input" type="tel" inputmode="tel" placeholder="留電話 / WhatsApp" style="flex:1;">
-            <button class="mini-action gold" id="submit-rsvp" style="white-space:nowrap;">留位</button>
-          </div>
-          <p class="section-sub" style="margin-top:8px;font-size:11px;">留低聯絡即同意路邊用佢通知你線下場詳情；唔會用嚟做其他推廣。</p>
-        </div>
-        <p id="rsvp-done" hidden style="color:var(--gold);font-weight:800;margin-top:10px;">✅ 已留位，開場前會通知你！</p>
-      </div>
-
-      <div class="card" style="margin-top:12px;">
-        <h3 class="section-title">🎙️ 等開盒聽住先｜路邊電台精選</h3>
-        <p class="section-sub" style="margin-bottom:12px;">配對完唔知點破冰？聽住香港最真實人物訪談搵話題。</p>
-        <a class="list-link" href="https://www.youtube.com/@6bpodcasts" target="_blank" rel="noopener noreferrer">
-          <span><div class="t">🔥 YouTube 主台</div><div class="s">香港最真實兩性／都市人物訪談</div></span>
-          <span class="arrow">↗</span>
-        </a>
-        <a class="list-link" href="https://6bpodcasts.com/episodes" target="_blank" rel="noopener noreferrer">
-          <span><div class="t">🎧 官網精選節目</div><div class="s">節目索引 ＋ 匿名感情樹窿投稿</div></span>
-          <span class="arrow">↗</span>
-        </a>
-        <a class="list-link" href="https://podcasts.apple.com/hk/podcast/id1595723029" target="_blank" rel="noopener noreferrer">
-          <span><div class="t">🍎 Apple Podcasts</div><div class="s">通勤聽住學兩性溝通</div></span>
-          <span class="arrow">↗</span>
-        </a>
-      </div>
-
-      <div class="card" style="margin-top:12px;">
-        <p class="section-sub" style="margin:0;">🛡️ <strong style="color:var(--text);">初次見面安全提醒：</strong>約見新朋友請揀商場、Café 等公眾地方，並話俾親友知行蹤；切勿轉帳或透露身份證、住址等敏感資料。</p>
-      </div>
-    </section>
-
-    <!-- TAB 4: 我的 -->
-    <section class="screen" data-tab="profile" aria-label="我的">
-      <div class="topbar">
-        <div class="brand">
-          <img src="assets/logo.jpg" alt="路邊 Podcasts">
-          <span class="brand-name">我的</span>
-        </div>
-        <span class="demo-pill">示範模式</span>
-      </div>
-
-      <div class="card" id="profile-card">
-        <div style="display:flex; gap:14px; align-items:center;">
-          <div class="avatar" id="pf-avatar" style="width:60px;height:60px;font-size:26px;">路</div>
-          <div style="flex:1;">
-            <div class="name" id="pf-name" style="font-size:18px;font-weight:900;">—</div>
-            <div class="meta" id="pf-meta" style="font-size:12.5px;color:var(--muted);margin-top:3px;">—</div>
-            <div class="persona-strip" id="pf-persona"></div>
-          </div>
-        </div>
-        <button class="btn-ghost" id="edit-prefs-btn" style="margin-top:14px;">✏️ 擇偶條件有變？修改設定</button>
-      </div>
-
-      <div class="drawer" id="prefs-drawer" hidden>
-        <div class="row"><label>💘 交友目的</label>
-          <div class="seg-grid cols-3" id="pref-goal">
-            <button class="seg-btn" data-v="認真拍拖">💘 認真拍拖</button>
-            <button class="seg-btn" data-v="由朋友開始">🤝 由朋友開始</button>
-            <button class="seg-btn" data-v="隨緣">🌊 隨緣</button>
-          </div>
-        </div>
-        <div class="row"><label>🎂 想搵年齡</label>
-          <div class="seg-grid cols-3" id="pref-age">
-            <button class="seg-btn" data-v="18–24">18–24</button>
-            <button class="seg-btn" data-v="25–29">25–29</button>
-            <button class="seg-btn" data-v="30–35">30–35</button>
-            <button class="seg-btn" data-v="36–40">36–40</button>
-            <button class="seg-btn" data-v="41–45">41–45</button>
-            <button class="seg-btn" data-v="唔介意">✨ 唔介意</button>
-          </div>
-        </div>
-        <div class="row"><label>📏 想搵身高</label>
-          <div class="seg-grid cols-3" id="pref-height">
-            <button class="seg-btn" data-v="159cm 以下">159 以下</button>
-            <button class="seg-btn" data-v="160–170cm">160–170</button>
-            <button class="seg-btn" data-v="171–180cm">171–180</button>
-            <button class="seg-btn" data-v="181cm 以上">181 以上</button>
-            <button class="seg-btn" data-v="唔介意">✨ 唔介意</button>
-          </div>
-        </div>
-        <div class="row"><label>📍 出沒區</label>
-          <div class="seg-grid cols-3" id="pref-district">
-            <button class="seg-btn" data-v="港島">🏙️ 港島</button>
-            <button class="seg-btn" data-v="九龍">🌃 九龍</button>
-            <button class="seg-btn" data-v="新界">🌿 新界</button>
-          </div>
-        </div>
-        <button class="btn-primary" id="save-prefs-btn" style="margin-top:6px;">保存設定</button>
-      </div>
-
-      <div class="card" style="margin-top:12px;">
-        <h3 class="section-title">🎆 我嘅 2027 除夕戀愛人格卡</h3>
-        <p class="section-sub">Share 去 IG Story / Threads 引朋友一齊拆盒（附專屬 QR Code）。</p>
-        <div class="share-canvas-wrap" style="margin-top:12px;">
-          <canvas id="share-canvas" width="1080" height="1350"></canvas>
-        </div>
-        <div class="mini-actions">
-          <button class="mini-action gold" id="download-card">下載人格卡</button>
-          <button class="mini-action" id="copy-post">複製 Threads 文案</button>
-          <a class="mini-action" id="share-threads" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">邀請朋友 ↗</a>
-        </div>
-        <p class="section-sub" id="share-status" style="margin-top:8px;color:var(--gold);"></p>
-      </div>
-
-      <div class="card" style="margin-top:12px;">
-        <div class="mini-actions" style="margin-top:0;">
-          <button class="mini-action" id="pause-btn">⏸ 暫停配對</button>
-          <button class="mini-action danger" id="withdraw-btn">退出並刪除資料</button>
-          <button class="mini-action" id="logout-btn">登出</button>
-        </div>
-      </div>
-    </section>
+    <section class="screen active" data-tab="blindbox" id="screen-blindbox" aria-label="盲盒"><div id="bb-content"></div></section>
+    <section class="screen" data-tab="notes" id="screen-notes" aria-label="紙仔"><div id="notes-content"></div></section>
+    <section class="screen" data-tab="events" id="screen-events" aria-label="活動"><div id="events-content"></div></section>
+    <section class="screen" data-tab="profile" id="screen-profile" aria-label="我的"><div id="profile-content"></div></section>
   </main>
 
-  <!-- ===== Bottom tab bar ===== -->
-  <nav class="tabbar" aria-label="主選單">
-    <button class="tab-btn active" data-tab="blindbox"><span class="ico">🎁</span>盲盒</button>
-    <button class="tab-btn" data-tab="notes"><span class="ico">💌</span>紙仔<span class="dot" id="notes-dot" hidden></span></button>
-    <button class="tab-btn" data-tab="events"><span class="ico">☕</span>活動</button>
-    <button class="tab-btn" data-tab="profile"><span class="ico">👤</span>我的</button>
+  <nav class="tabbar" id="tabbar" aria-label="主選單">
+    <button type="button" class="tab-btn active" data-tab="blindbox"><span class="ico">🎁</span>盲盒</button>
+    <button type="button" class="tab-btn" data-tab="notes"><span class="ico">💌</span>紙仔<span class="dot" id="notes-dot" hidden></span></button>
+    <button type="button" class="tab-btn" data-tab="events"><span class="ico">☕</span>活動</button>
+    <button type="button" class="tab-btn" data-tab="profile"><span class="ico">👤</span>我的</button>
   </nav>
 
-  <!-- ===== Onboarding overlay ===== -->
-  <div class="onboarding" id="onboarding">
-    <div class="ob-top">
-      <span class="ob-step-count" id="ob-count">第 1 步 / 共 14 步</span>
-      <span class="demo-pill">示範模式</span>
-    </div>
-    <div class="progress-track" style="margin-bottom:20px;"><div class="progress-fill" id="ob-progress" style="width:7%"></div></div>
-    <div class="ob-body" id="ob-body"></div>
-    <div class="ob-nav">
-      <button class="btn-back" id="ob-back" hidden>← 上一步</button>
-      <button class="btn-primary" id="ob-next">繼續</button>
-    </div>
-    <div class="ob-skip-demo"><button id="ob-skip">跳過填表 · 直接睇示範 →</button></div>
+  <div class="undo-bar" id="undo-bar" hidden>
+    <span id="undo-text"></span>
+    <button type="button" class="undo-btn" id="undo-btn">撤銷</button>
   </div>
 
-  <div class="toast" id="toast" role="status"></div>
+  <div class="backdrop" id="sheet-backdrop" hidden>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+      <div class="sheet-head"><span class="sheet-title" id="sheet-title"></span><button type="button" class="sheet-close" id="sheet-close" aria-label="關閉">✕</button></div>
+      <div class="sheet-body" id="sheet-body"></div>
+    </div>
+  </div>
+
+  <div class="backdrop center" id="modal-backdrop" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <h3 class="section-title" id="modal-title" style="font-size:17px;"></h3>
+      <div id="modal-body" class="section-sub" style="margin-top:8px;"></div>
+      <div id="modal-actions" style="display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:16px;"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </div>
 
-<script src="config.js?v=v2"></script>
+<script src="config.js?v=v2-p0"></script>
 <script>
 'use strict';
-
 /* =========================================================
-   路邊配對 2.0 · App 化 Web 版
-   - iPhone 單屏 App-Shell ＋ 底部 4 Tab
-   - 示範模式（DEMO_MODE=true，預設）＋ 正式模式（DEMO_MODE=false）
+   路邊配對 · 2026 除夕戀愛盲盒（App 版 Web）
+   - 全真後端：Supabase anon session + security definer RPC
+   - 無示範模式、無假數據、無底數
+   - 4 Tab：盲盒 / 紙仔 / 活動 / 我的
    ========================================================= */
 
 const cfg = window.ROADSIDE_CONFIG || {};
-const DEMO = cfg.DEMO_MODE !== false;
-const hasSupabase = Boolean(cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY) && !DEMO;
+const SUPA = String(cfg.SUPABASE_URL || '').replace(/\/$/, '');
+const KEY = cfg.SUPABASE_ANON_KEY || '';
+const SITE = cfg.PUBLIC_SITE_URL || 'https://match.6bpodcasts.com/';
+const STORAGE_KEY = 'rd-match-session-v2';
+const BACKEND_READY = Boolean(SUPA && KEY);
 
 const $ = id => document.getElementById(id);
-const sleep = ms => new Promise(r => setTimeout(r, ms));
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const pad2 = n => String(n).padStart(2, '0');
 
 /* ---------- 常數 ---------- */
-const INTERESTS = ['飲啡','打卡','去旅行','掃街食好西','睇戲 / 演唱會','行山露營','做 Gym 跑步','貓狗奴','聽 Podcast','Board Game','打機','玄學命理','投資理財','其他','我冇所謂'];
-const INTEREST_ICONS = { '飲啡':'☕','打卡':'📸','去旅行':'✈️','掃街食好西':'🍜','睇戲 / 演唱會':'🎬','行山露營':'⛰️','做 Gym 跑步':'💪🏻','貓狗奴':'🐾','聽 Podcast':'🎙️','Board Game':'🎲','打機':'🎮','玄學命理':'🔮','投資理財':'📈','其他':'✨','我冇所謂':'🤷🏻‍♂️' };
 const PERSONALITIES = {
-  energetic: { emoji:'🔥', label:'氣氛擔當', desc:'E 人主動，鍾意熱鬧、識新朋友' },
-  slow_warm: { emoji:'🌙', label:'慢熱真心', desc:'I 人慢熱，熟咗先多嘢講，重深度交流' },
-  flexible: { emoji:'🌊', label:'隨和百搭', desc:'可靜可動，跟對方節奏都舒服' },
-  independent: { emoji:'🧭', label:'獨立自主', desc:'有自己生活同空間，唔黐身' },
-  clingy: { emoji:'💘', label:'戀愛腦', desc:'好黐身、秒回報備，拍拖想日日痴埋一齊' },
-  any: { emoji:'', label:'冇所謂', desc:'性格唔係我最睇重嘅嘢' }
+  energetic: { emoji: '🔥', label: '氣氛擔當', desc: 'E 人主動，鍾意熱鬧、識新朋友' },
+  slow_warm: { emoji: '🌙', label: '慢熱真心', desc: 'I 人慢熱，熟咗先多嘢講，重深度交流' },
+  flexible: { emoji: '🌊', label: '隨和百搭', desc: '可靜可動，跟對方節奏都舒服' },
+  independent: { emoji: '🧭', label: '獨立自主', desc: '有自己生活同空間，唔黐身' },
+  clingy: { emoji: '💘', label: '戀愛腦', desc: '好黐身、秒回報備，拍拖想日日痴埋一齊' },
+  any: { emoji: '', label: '冇所謂', desc: '性格唔係我最睇重嘅嘢' }
 };
+const PERSONALITY_KEYS = ['energetic', 'slow_warm', 'flexible', 'independent', 'clingy'];
+const INTERESTS = ['飲啡', '打卡', '去旅行', '掃街食好西', '睇戲 / 演唱會', '行山露營', '做 Gym 跑步', '貓狗奴', '聽 Podcast', 'Board Game', '打機', '玄學命理', '投資理財'];
+const INTEREST_ICONS = { '飲啡': '☕', '打卡': '📸', '去旅行': '✈️', '掃街食好西': '🍜', '睇戲 / 演唱會': '🎬', '行山露營': '⛰️', '做 Gym 跑步': '💪🏻', '貓狗奴': '🐾', '聽 Podcast': '🎙️', 'Board Game': '🎲', '打機': '🎮', '玄學命理': '🔮', '投資理財': '📈', '其他': '✨', '我冇所謂': '🤷🏻‍♂️' };
+const SHARE_QUOTES = {
+  energetic: '外表係 E 人氣氛擔當，其實都想搵個傾到深夜嘅人',
+  slow_warm: '唔識主動，但熟咗就好多嘢講',
+  flexible: '可靜可動，最緊要同你相處得舒服',
+  independent: '平時好獨立，但除夕倒數都想有個人陪',
+  clingy: '一旦認真就好黐身，秒回報備冇難度'
+};
+
+const AGE_OPTIONS = ['18–24', '25–29', '30–35', '36–40', '41–45', '46–50', '51+'];
+const SELF_HEIGHT_OPTIONS = ['159cm 以下', '160–170cm', '171–180cm', '181cm 以上'];
+const PREF_HEIGHT_OPTIONS = ['159cm 以下', '160–170cm', '171–180cm', '181cm 以上', '唔介意身高'];
+const PREF_AGE_OPTIONS = ['18–24', '25–29', '30–35', '36–40', '41–45', '46–50', '51+', '唔介意年齡'];
+const GOAL_OPTIONS = ['認真拍拖', '由朋友開始', '隨緣'];
+const SMOKE_OPTIONS = ['完全唔食', '偶爾食', '經常食'];
+const DRINK_OPTIONS = ['完全唔飲', '偶爾飲', '經常飲'];
+const DISTRICT_OPTIONS = ['港島', '九龍', '新界'];
+const REPORT_REASONS = ['騷擾或令人不安', '冒認身份或可疑帳號', '不當內容', '其他安全問題'];
+
 const personaLabel = v => PERSONALITIES[v]?.label || '';
 const personaTag = v => PERSONALITIES[v] ? `${PERSONALITIES[v].emoji} ${PERSONALITIES[v].label}型` : '';
-const interestTag = v => INTEREST_ICONS[v] ? `${INTEREST_ICONS[v]} ${v}` : v;
+const interestLabel = v => v === '放工小酌' ? '飲酒' : v;
+const interestTag = v => `${INTEREST_ICONS[v] || '✨'} ${interestLabel(v)}`;
+const smokeLabel = v => v === '完全唔食' ? '唔食煙' : `${v}煙`;
+const drinkLabel = v => v === '完全唔飲' ? '唔飲酒' : `${v}酒`;
 
-/* ---------- 活動時間窗 ---------- */
-const REVEAL = new Date(cfg.REVEAL_TIME || cfg.MATCH_EVENT_TIME || '2026-12-31T20:00:00+08:00');
-
-/* ---------- 全域狀態 ---------- */
+/* ---------- State ---------- */
 const state = {
-  joined: false,               // 是否已完成報名（demo 或 live）
-  nick: '', threads: '', pin: '',
-  selfGender: '', age: '', selfHeight: '', area: '',
-  datingGoal: '', height: '唔介意', prefAge: '唔介意',
-  personalitySelf: '', personalityWant: [],
-  interests: new Set(), smoking: '', drinking: '',
-  replySpeed: '', idealDate: '', christmasWish: '',
-  notifyWhatsapp: '', notifyEmail: ''
+  booted: false,
+  round: null,
+  phase: 'none',
+  clockOffset: 0,
+  stats: null,
+  highlights: null,
+  profile: null,
+  center: null,
+  tab: 'blindbox',
+  busy: false,
+  undo: null,          // {id, name, deadline}
+  prefsOpen: false,
+  prefDraft: null,
+  draft: null,
+  suStep: 1,
+  handleCheck: { value: '', status: '' },
+  handleTimer: null,
+  thread: null,        // {targetId}
+  notes: [],
+  reportTarget: null
 };
 
-/* ---------- Tab 切換 ---------- */
-function switchTab(name) {
-  document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.dataset.tab === name));
-  document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
-  if (name === 'profile') renderShareCard();
-  if (name === 'blindbox') renderBlindBox();
-  if (name === 'notes') renderNotes();
+/* ---------- 小工具：時間（伺服器時間 Asia/Hong_Kong） ---------- */
+function hkParts(iso) {
+  const d = new Date(iso);
+  const parts = {};
+  new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Hong_Kong', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false })
+    .formatToParts(d).forEach(p => { if (p.type !== 'literal') parts[p.type] = p.value; });
+  if (parts.hour === '24') parts.hour = '00';
+  return parts;
 }
-document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+function fmtMDHM(iso) { const p = hkParts(iso); return `${Number(p.month)}/${Number(p.day)} ${p.hour}:${p.minute}`; }
+function fmtHM(iso) { const p = hkParts(iso); return `${p.hour}:${p.minute}`; }
+function fmtHMTs(ts) { return fmtHM(new Date(ts).toISOString()); }
+function serverNow() { return Date.now() + state.clockOffset; }
+
+function computePhase() {
+  if (!state.round || !state.round.round_key) return 'none';
+  const now = serverNow();
+  const r = state.round;
+  if (now < Date.parse(r.starts_at)) return 'upcoming';
+  if (now < Date.parse(r.signup_closes_at)) return 'recruiting';
+  if (now < Date.parse(r.reveals_at)) return 'locked';
+  if (now < Date.parse(r.mutual_closes_at)) return 'revealed';
+  return 'closed';
+}
+
+/* ---------- Session / RPC ---------- */
+let sessionPromise = null;
+function readStored() {
+  try {
+    const s = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+    return s && s.access_token ? s : null;
+  } catch { return null; }
+}
+function saveSession(raw) {
+  const s = {
+    access_token: raw.access_token,
+    refresh_token: raw.refresh_token,
+    expires_at: raw.expires_at || (Math.floor(Date.now() / 1000) + (raw.expires_in || 3600))
+  };
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(s)); } catch {}
+  return s;
+}
+function clearStored() { try { localStorage.removeItem(STORAGE_KEY); } catch {} }
+
+async function ensureSession() {
+  const stored = readStored();
+  if (stored && stored.expires_at > Math.floor(Date.now() / 1000) + 60) return stored;
+  if (sessionPromise) return sessionPromise;
+  sessionPromise = (async () => {
+    if (stored?.refresh_token) {
+      try {
+        const res = await fetch(`${SUPA}/auth/v1/token?grant_type=refresh_token`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json', apikey: KEY },
+          body: JSON.stringify({ refresh_token: stored.refresh_token })
+        });
+        if (res.ok) return saveSession(await res.json());
+      } catch {}
+      clearStored();
+    }
+    const res = await fetch(`${SUPA}/auth/v1/signup`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json', apikey: KEY },
+      body: JSON.stringify({ data: {} })
+    });
+    if (!res.ok) throw new Error('session_failed');
+    return saveSession(await res.json());
+  })().finally(() => { sessionPromise = null; });
+  return sessionPromise;
+}
+
+async function parseErr(res) {
+  try {
+    const j = await res.json();
+    return (j && (j.message || j.error_description || j.msg)) || `http_${res.status}`;
+  } catch { return `http_${res.status}`; }
+}
+
+async function rpc(fn, body = {}) {
+  if (!BACKEND_READY) throw new Error('backend_unavailable');
+  const s = await ensureSession();
+  const res = await fetch(`${SUPA}/rest/v1/rpc/${fn}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', apikey: KEY, Authorization: `Bearer ${s.access_token}` },
+    body: JSON.stringify(body)
+  });
+  if (!res.ok) throw new Error(await parseErr(res));
+  if (res.status === 204) return null;
+  const txt = await res.text();
+  if (!txt) return null;
+  try { return JSON.parse(txt); } catch { return txt; }
+}
+
+async function rpcAnon(fn, body = {}) {
+  if (!BACKEND_READY) throw new Error('backend_unavailable');
+  const res = await fetch(`${SUPA}/rest/v1/rpc/${fn}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', apikey: KEY, Authorization: `Bearer ${KEY}` },
+    body: JSON.stringify(body)
+  });
+  if (!res.ok) throw new Error(await parseErr(res));
+  if (res.status === 204) return null;
+  const txt = await res.text();
+  if (!txt) return null;
+  try { return JSON.parse(txt); } catch { return txt; }
+}
+
+let analyticsSessionId;
+function track(event, meta = {}) {
+  if (!BACKEND_READY) return;
+  analyticsSessionId ||= globalThis.crypto?.randomUUID?.();
+  const utm = new URLSearchParams(location.search).get('utm_source') || 'direct';
+  const allowed = ['threads', 'threads_share', 'instagram', 'ig', 'facebook', 'podcast', 'direct'];
+  fetch(`${SUPA}/rest/v1/rpc/track_event`, {
+    method: 'POST',
+    headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ p_event_name: event, p_utm_source: allowed.includes(utm) ? utm : 'other', p_session_id: analyticsSessionId, p_meta: meta }),
+    keepalive: true
+  }).catch(() => {});
+}
 
 /* ---------- Toast ---------- */
 let toastTimer;
@@ -570,197 +629,563 @@ function toast(msg) {
   el.textContent = msg;
   el.classList.add('show');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 3000);
 }
 
-/* ---------- 倒數 ---------- */
-function pad(n) { return String(n).padStart(2, '0'); }
-function updateCountdown() {
-  const diff = REVEAL.getTime() - Date.now();
-  const el = $('cd-time');
-  if (diff <= 0) { el.textContent = '開盒喇！🎉'; return; }
+/* ---------- Sheet / modal ---------- */
+let sheetOnClose = null;
+function openSheet(title, html, onClose) {
+  sheetOnClose = onClose || null;
+  $('sheet-title').textContent = title;
+  $('sheet-body').innerHTML = html;
+  $('sheet-backdrop').hidden = false;
+  $('sheet-body').scrollTop = 0;
+}
+function closeSheet() {
+  $('sheet-backdrop').hidden = true;
+  $('sheet-body').innerHTML = '';
+  if (sheetOnClose) { const fn = sheetOnClose; sheetOnClose = null; fn(); }
+}
+function openConfirm({ title, body, okLabel = '確定', cancelLabel = '取消', danger = false }) {
+  return new Promise(resolve => {
+    $('modal-title').textContent = title;
+    $('modal-body').innerHTML = body;
+    const actions = $('modal-actions');
+    actions.innerHTML = `<button type="button" class="btn-ghost" id="modal-cancel">${esc(cancelLabel)}</button><button type="button" class="btn-primary" id="modal-ok" style="${danger ? 'background:linear-gradient(135deg,#f87171,#dc2626);color:#fff;box-shadow:none;' : ''}">${esc(okLabel)}</button>`;
+    $('modal-backdrop').hidden = false;
+    const done = v => { $('modal-backdrop').hidden = true; resolve(v); };
+    $('modal-cancel').onclick = () => done(false);
+    $('modal-ok').onclick = () => done(true);
+  });
+}
+
+/* ---------- Tabs ---------- */
+function switchTab(name) {
+  state.tab = name;
+  document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.dataset.tab === name));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+  renderTab(name);
+}
+function renderTab(name) {
+  if (name === 'blindbox') renderBlindbox();
+  else if (name === 'notes') renderNotes();
+  else if (name === 'events') renderEvents();
+  else if (name === 'profile') renderProfile();
+}
+
+/* ---------- Boot / data ---------- */
+async function loadPublic() {
+  try {
+    const r = await rpcAnon('get_active_round');
+    if (r && r.round_key) {
+      state.round = r;
+      state.clockOffset = Date.parse(r.server_now) - Date.now();
+      const ph = computePhase();
+      const changed = ph !== state.phase;
+      state.phase = ph;
+      return changed;
+    }
+    state.round = r || null;
+    state.phase = 'none';
+  } catch (e) { /* keep previous */ }
+  return false;
+}
+async function loadStats() {
+  try {
+    const [st, hl] = await Promise.all([
+      rpcAnon('get_public_stats').catch(() => null),
+      rpcAnon('get_public_highlights').catch(() => null)
+    ]);
+    const s = Array.isArray(st) ? st[0] : st;
+    const h = Array.isArray(hl) ? hl[0] : hl;
+    if (s && Number.isInteger(Number(s.total))) state.stats = s;
+    if (h) state.highlights = h;
+  } catch {}
+}
+async function reloadCenter(open = false) {
+  if (!state.profile) { state.center = null; return; }
+  try {
+    state.center = await rpc('get_round_center', { p_open: !!open });
+  } catch (e) {
+    if (e.message === 'profile_required') { state.profile = null; state.center = null; }
+  }
+}
+async function tryRestore() {
+  if (!readStored()) { state.profile = null; state.center = null; return; }
+  try {
+    const prof = await rpc('get_my_round_profile');
+    if (prof && prof.profile_id) {
+      state.profile = prof;
+      await reloadCenter(false);
+      return;
+    }
+  } catch (e) {
+    if (['session_failed', 'backend_unavailable'].includes(e.message)) { /* keep */ }
+    clearStored();
+  }
+  state.profile = null;
+  state.center = null;
+}
+
+async function boot() {
+  renderAll();
+  if (!BACKEND_READY) { state.booted = true; renderAll(); return; }
+  await Promise.all([loadPublic(), loadStats(), tryRestore()]);
+  state.booted = true;
+  renderAll();
+  track('landing_view');
+}
+
+/* ---------- Render: all ---------- */
+function renderAll() {
+  renderTab(state.tab);
+  renderNotesDot();
+  renderUndoBar();
+}
+function renderNotesDot() {
+  const n = state.center?.inbox_count || 0;
+  $('notes-dot').hidden = !(n > 0);
+}
+function renderUndoBar() {
+  const bar = $('undo-bar');
+  if (!state.undo) { bar.hidden = true; return; }
+  const left = Math.ceil((state.undo.deadline - Date.now()) / 1000);
+  if (left <= 0) { state.undo = null; bar.hidden = true; return; }
+  $('undo-text').textContent = `已略過 ${state.undo.name}・${left} 秒內可撤銷`;
+  bar.hidden = false;
+}
+
+/* ---------- Render: blindbox ---------- */
+function skeletonHtml() {
+  return `<div class="skel" style="height:150px;"></div><div class="skel mt12" style="height:120px;"></div><div class="skel mt12" style="height:90px;"></div>`;
+}
+
+function phaseMeta() {
+  const r = state.round;
+  const p = state.phase;
+  if (p === 'upcoming') return { label: '距離招募開始', note: `${fmtMDHM(r.starts_at)} 開始招募，到時記得返嚟`, target: r.starts_at };
+  if (p === 'recruiting') return { label: '距離截止登記', note: `${fmtMDHM(r.signup_closes_at)} 截止登記（香港時間）`, target: r.signup_closes_at };
+  if (p === 'locked') return { label: '距離開盒', note: `已截止登記 · ${fmtMDHM(r.reveals_at)} 晚上開盒`, target: r.reveals_at };
+  if (p === 'revealed') return { label: '🎉 已開盒 · 距離截止互選', note: `${fmtMDHM(r.mutual_closes_at)} 截止互選`, target: r.mutual_closes_at };
+  return { label: '今屆已結束', note: '多謝參與，下一屆再見', target: null };
+}
+function countdownText(target) {
+  if (!target) return '—';
+  let diff = Date.parse(target) - serverNow();
+  if (diff <= 0) return '00:00:00';
   const d = Math.floor(diff / 86400000);
   const h = Math.floor(diff / 3600000) % 24;
   const m = Math.floor(diff / 60000) % 60;
   const s = Math.floor(diff / 1000) % 60;
-  el.textContent = d > 0 ? `${d}日 ${pad(h)}:${pad(m)}:${pad(s)}` : `${pad(h)}:${pad(m)}:${pad(s)}`;
+  return d > 0 ? `${d} 日 ${pad2(h)}:${pad2(m)}:${pad2(s)}` : `${pad2(h)}:${pad2(m)}:${pad2(s)}`;
 }
 
-/* ---------- 統計 ---------- */
-function renderStats() {
-  if (DEMO) {
-    const total = 1286, male = 613, female = 673;
-    $('st-total').textContent = total.toLocaleString();
-    $('st-male').textContent = male;
-    $('st-female').textContent = female;
-    const mp = Math.round(male / (male + female) * 100);
-    $('ratio-m').style.width = mp + '%';
-    $('ratio-f').style.width = (100 - mp) + '%';
+function heroHtml() {
+  const r = state.round;
+  const pm = phaseMeta();
+  return `<section class="hero">
+    <div class="hero-k">🎆 路邊配對 · 除夕跨年限定</div>
+    <h1 class="hero-title">2026 除夕戀愛盲盒</h1>
+    <div class="hero-sub">12/31 晚上 8:00 開盒 · 跨年 2027</div>
+    <div class="countdown-box">
+      <span class="cd-label">${esc(pm.label)}</span>
+      <span class="cd-time" id="cd-time">${esc(countdownText(pm.target))}</span>
+    </div>
+    <p class="hero-note">${esc(pm.note)}</p>
+  </section>`;
+}
+
+function timelineHtml() {
+  const r = state.round;
+  const now = serverNow();
+  const items = [
+    { name: '招募期', time: `${fmtMDHM(r.starts_at)} 起`, at: Date.parse(r.starts_at), end: Date.parse(r.signup_closes_at) },
+    { name: '截止登記', time: fmtMDHM(r.signup_closes_at), at: Date.parse(r.signup_closes_at), end: Date.parse(r.signup_closes_at) },
+    { name: '開盒', time: fmtMDHM(r.reveals_at), at: Date.parse(r.reveals_at), end: Date.parse(r.reveals_at) },
+    { name: '截止互選', time: fmtMDHM(r.mutual_closes_at), at: Date.parse(r.mutual_closes_at), end: Date.parse(r.mutual_closes_at) }
+  ];
+  let active = 0;
+  for (let i = 0; i < items.length; i++) if (now >= items[i].at) active = i;
+  const closed = now >= Date.parse(r.mutual_closes_at);
+  const html = items.map((it, i) => {
+    const cls = closed ? 'done' : (i < active ? 'done' : i === active ? 'now' : '');
+    return `<li class="tl-item ${cls}"><span class="tl-dot"></span><span class="tl-name">${esc(it.name)}</span><span class="tl-time">${esc(it.time)}</span></li>`;
+  }).join('');
+  return `<div class="card mt12"><h3 class="section-title">🗓️ 時間軸（香港時間）</h3><ul class="timeline">${html}</ul></div>`;
+}
+
+function statsHtml() {
+  const s = state.stats;
+  const h = state.highlights;
+  if (!s) {
+    return `<div class="card mt12"><div class="skel" style="height:96px;"></div></div>`;
+  }
+  const total = Number(s.total) || 0, male = Number(s.male) || 0, female = Number(s.female) || 0;
+  const sum = male + female;
+  const mp = sum ? Math.round(male / sum * 100) : 50;
+  const asOf = s.as_of ? fmtHMTs(s.as_of) : '—';
+  const pairs = h ? Number(h.mutual_pairs) : null;
+  return `<div class="card mt12">
+    <div class="row-between"><h3 class="section-title" style="margin:0;white-space:nowrap;flex:none;">🔥 實時數字</h3><span class="muted" style="font-size:11px;text-align:right;line-height:1.4;">最後更新 ${esc(asOf)}<br>（香港時間）</span></div>
+    <div class="stat-strip">
+      <div class="stat-box total"><div class="n">${total.toLocaleString()}</div><div class="l">累計登記</div></div>
+      <div class="stat-box male"><div class="n">${male.toLocaleString()}</div><div class="l">男仔</div></div>
+      <div class="stat-box female"><div class="n">${female.toLocaleString()}</div><div class="l">女仔</div></div>
+    </div>
+    <div class="ratio-bar" aria-hidden="true"><div class="ratio-m" style="width:${mp}%"></div><div class="ratio-f" style="width:${100 - mp}%"></div></div>
+    <div class="mutual-line">💘 成功配對 <strong>${pairs == null ? '—' : pairs}</strong> 對（累計）</div>
+    <p class="calc-note">計法：累計登記＝歷屆所有已同意參加嘅用戶（不包括已隱藏帳號，無加任何底數）；成功配對＝雙方互相選擇嘅對數（累計，包括歷屆）。今日新增 <strong>${Number.isInteger(Number(s.today_new)) ? Number(s.today_new) : 0}</strong> 人。</p>
+  </div>`;
+}
+
+function trustHtml() {
+  return `<div class="trust-row"><span class="trust-chip">🙈 唔使公開相</span><span class="trust-chip">💛 互選先交換 IG / Threads</span><span class="trust-chip">🇭🇰 香港限定</span></div>`;
+}
+
+function howToHtml() {
+  return `<details class="howto card mt12">
+    <summary style="padding:2px 0;">🎁 盲盒點玩？</summary>
+    <ul>
+      <li><strong>基礎 3 個盲盒</strong>：12/31 晚上 8:00 統一開盒，最多同時睇 3 位合拍對象。</li>
+      <li><strong>加碼</strong>：領取 BONUS +1 格；分享加碼 +2 格；合共最多 6 個盲盒（節日加碼另計）。</li>
+      <li><strong>私隱</strong>：開盒前雙方都唔會見到對方身份；只有雙方都撳「想認識」先會交換 IG / Threads。</li>
+      <li><strong>互動</strong>：可以傳匿名紙仔（每句 80 字內）、略過（15 秒內可撤銷）、檢舉或封鎖。</li>
+      <li><strong>舊人</strong>：上一屆已登記嘅朋友，用 PIN 登入後一㩒入局，唔使再填表。</li>
+    </ul>
+  </details>`;
+}
+
+function privacyHtml() {
+  return `<details class="privacy-block">
+    <summary>🔒 私隱說明（收集咩・分享範圍・保存期限・刪除方法）</summary>
+    <p><strong>收集咩：</strong>IG／Threads 帳號、經加密雜湊嘅 4 位密碼（絕不明文儲存）、化名、性別、年齡段、身高、出沒區、食煙／飲酒習慣、交友目的、性格、理想對象年齡／身高、興趣。如你自願提供：WhatsApp／Email（開盒通知）、線下活動聯絡電話、行銷聯絡同意、合作夥伴分享同意。</p>
+    <p><strong>用嚟做咩：</strong>計算同顯示合拍對象、支援跨裝置用 PIN 登入睇返配對。只有你另外勾咗自願同意，先用嚟通知你線下活動／節目資訊，或分享俾線下活動合作夥伴聯絡你。唔勾自願項唔影響參加配對。</p>
+    <p><strong>分享範圍：</strong>配對對象只會睇到你嘅化名、性別、年齡段、身高、出沒區、習慣、性格同興趣；<strong>雙方互選後</strong>先會交換 IG／Threads 帳號。路邊團隊會睇到報名資料作配對同活動安排。未經你同意，我哋唔會將資料賣俾第三方。</p>
+    <p><strong>保存期限：</strong>資料會保存至你要求刪除為止，或最遲 2027 年 3 月 31 日；之後會刪除或只保留無法識別個人嘅統計數字。路邊配對係累積池，會跨屆使用；系統會自動排除你過往屆別見過嘅對象。</p>
+    <p><strong>點退出／刪除：</strong>任何時候可以喺「我的」撳「退出並刪除我嘅資料」即時刪除，或「暫停配對」。亦可 IG／Threads 私訊 @6bpodcasts，或電郵 hello@6bpodcasts.com 要求刪除、查詢或取消行銷同意。</p>
+  </details>`;
+}
+
+function visitorCtaHtml() {
+  const p = state.phase;
+  const open = p === 'recruiting';
+  const label = open ? '💛 1 分鐘免費參加'
+    : p === 'upcoming' ? `${fmtMDHM(state.round.starts_at)} 開始招募`
+    : '今屆新登記已截止';
+  return `<div class="card mt12">
+    <button type="button" class="btn-primary" data-act="open-signup" ${open ? '' : 'disabled'}>${esc(label)}</button>
+    <button type="button" class="btn-ghost" data-act="open-login" style="margin-top:9px;">已登記？用 IG／Threads 名＋4 位 PIN 登入</button>
+    <p class="fine">免費參加 · 唔使公開相 · 雙方互選先交換 IG / Threads · 1 步完成 3 組資料</p>
+  </div>`;
+}
+
+function joinRoundHtml() {
+  const pr = state.profile;
+  const p = state.phase;
+  const open = p === 'recruiting';
+  const meta = [pr.gender, pr.age_band ? `${pr.age_band} 歲` : '', pr.self_height || '', pr.district || ''].filter(Boolean).join(' · ');
+  return `<div class="card mt12">
+    <span class="pill-gold">🎆 舊人一㩒入局</span>
+    <h3 class="section-title" style="margin-top:8px;">你係路邊舊人，唔使再填表</h3>
+    <p class="section-sub">我哋已經有你嘅資料：<strong>${esc(pr.nickname)}</strong> · ${esc(meta)}${pr.personality_self ? ` · ${esc(personaTag(pr.personality_self))}` : ''}</p>
+    <label class="check" style="margin-top:10px;"><input type="checkbox" id="join-confirm"><span><strong>活躍確認</strong>：我確認資料仍然有效，並同意今屆（2026 除夕戀愛盲盒）繼續用我嘅資料配對。</span></label>
+    <div class="field"><input class="text-input" id="join-whatsapp" type="tel" inputmode="tel" autocomplete="off" placeholder="💬 WhatsApp（選填・開盒通知）" style="margin-bottom:8px;">
+      <input class="text-input" id="join-email" type="email" inputmode="email" autocomplete="off" placeholder="📧 Email（選填・開盒通知）"></div>
+    <label class="check"><input type="checkbox" id="join-offline"><span>🎙️（自願）優先通知我 2027 路邊線下活動早鳥位（感情／命理玄學／配對交友）</span></label>
+    <button type="button" class="btn-primary" data-act="join-round" ${open ? '' : 'disabled'} style="margin-top:8px;">${open ? '🎆 一㩒入局（沿用我嘅資料）' : '今屆登記已截止'}</button>
+    <p class="fine">想先改擇偶條件？去「我的」分頁修改，或者直接入局之後再改。</p>
+  </div>`;
+}
+
+function bonusHtml(center) {
+  const claimed = Boolean(center.bonus_slot_claimed);
+  const shared = Boolean(center.share_bonus_unlocked);
+  const closed = state.phase === 'closed';
+  return `<div class="card mt12">
+    <h3 class="section-title">🎁 加碼盲盒名額（最多 ${Number(center.max_slots) || 3} 格）</h3>
+    <div class="bonus-row">
+      <div class="info">BONUS 額外名額 +1 格<small>每人限領一次，跨裝置保留</small></div>
+      <button type="button" class="bonus-btn" data-act="claim-bonus" ${claimed || closed ? 'disabled' : ''}>${claimed ? '已領取 ✓' : '領取 BONUS（+1 格）'}</button>
+    </div>
+    <div class="bonus-row">
+      <div class="info">分享加碼 +2 格<small>下載人格卡或邀請朋友一齊玩</small></div>
+      <button type="button" class="bonus-btn" data-act="claim-share" ${shared || closed ? 'disabled' : ''}>${shared ? '已解鎖 ✓' : '領取分享加碼（+2 格）'}</button>
+    </div>
+  </div>`;
+}
+
+function candidateCardHtml(c) {
+  const shared = (c.shared_interests || []).filter(t => !['其他', '我冇所謂'].includes(t));
+  const reasons = [...(c.personality_reasons || [])];
+  if (shared.length) reasons.push(`你哋都鍾意 ${shared.slice(0, 2).map(interestLabel).join('、')}`);
+  const uniq = [...new Set(reasons)].slice(0, 4);
+  const cls = c.gender === '女仔' ? 'f' : 'm';
+  const mutualClosed = state.phase === 'closed' || (state.round && serverNow() >= Date.parse(state.round.mutual_closes_at));
+  const interests = (c.interests || []);
+  const sharedSet = new Set(shared);
+  return `<article class="match-card" data-card="${esc(c.profile_id)}">
+    <div class="card-top">
+      <span class="slot-badge">盲盒 #${esc(c.slot ?? '')}</span>
+      ${c.personality_badge ? '<span class="badge-mutual">💛 性格互選</span>' : ''}
+    </div>
+    <div class="head">
+      <div class="avatar ${cls}">${esc(String(c.nickname || '?').slice(0, 1).toUpperCase())}</div>
+      <div class="who">
+        <div class="name">${esc(c.nickname || '匿名')}</div>
+        <div class="meta">${esc(c.gender || '')}${c.age_band ? ` · ${esc(c.age_band)} 歲` : ''}${c.self_height ? ` · ${esc(c.self_height)}` : ''}${c.district ? ` · ${esc(c.district)}` : ''}</div>
+        <div class="tag-line">${c.personality_self ? `<span class="persona-tag">${esc(personaTag(c.personality_self))}</span>` : ''}${c.smoking ? `<span class="mini-tag">${esc(smokeLabel(c.smoking))}</span>` : ''}${c.drinking ? `<span class="mini-tag">${esc(drinkLabel(c.drinking))}</span>` : ''}</div>
+      </div>
+    </div>
+    <div class="score-line">條件符合度 ${Number(c.match_score) || 0}% <span>（按雙方填寫資料計算，唔代表戀愛成功率）</span></div>
+    ${uniq.map(r => `<p class="reason">${esc(r)}</p>`).join('')}
+    ${interests.length ? `<div class="tags">${interests.map(t => `<span class="tag ${sharedSet.has(t) ? 'hit' : ''}">${esc(interestTag(t))}</span>`).join('')}</div>` : ''}
+    <div class="card-actions">
+      ${c.interest_sent
+        ? '<button type="button" class="btn-primary-2" disabled>💛 已發送・等回覆</button>'
+        : `<button type="button" class="btn-primary-2" data-act="interest" data-id="${esc(c.profile_id)}" ${mutualClosed ? 'disabled' : ''}>${mutualClosed ? '互選已截止' : '💛 想認識'}</button>`}
+      <button type="button" class="btn-ghost-2" data-act="skip" data-id="${esc(c.profile_id)}">👋 略過</button>
+      <button type="button" class="btn-ghost-2" data-act="note" data-id="${esc(c.profile_id)}">💌 傳紙仔</button>
+    </div>
+    <div class="safety-row">
+      <button type="button" class="link-btn" data-act="block" data-id="${esc(c.profile_id)}">🚫 封鎖</button>
+      <button type="button" class="link-btn danger" data-act="report" data-id="${esc(c.profile_id)}">🚩 檢舉</button>
+    </div>
+  </article>`;
+}
+
+function mutualCardHtml(c) {
+  const handle = String(c.threads_handle || '');
+  const name = handle.replace(/^@+/, '');
+  const cls = c.gender === '女仔' ? 'f' : 'm';
+  return `<article class="match-card" data-card="${esc(c.profile_id)}">
+    <div class="card-top"><span class="slot-badge">💛 已互選</span>${c.personality_badge ? '<span class="badge-mutual">💛 性格互選</span>' : ''}</div>
+    <div class="head">
+      <div class="avatar ${cls}">${esc(String(c.nickname || '?').slice(0, 1).toUpperCase())}</div>
+      <div class="who">
+        <div class="name">${esc(c.nickname || '匿名')}</div>
+        <div class="meta">${esc(c.gender || '')}${c.age_band ? ` · ${esc(c.age_band)} 歲` : ''}${c.district ? ` · ${esc(c.district)}` : ''}</div>
+      </div>
+    </div>
+    <div class="handle-row"><span class="lbl">對方 IG／Threads 帳號</span><span class="val">${esc(handle)}</span></div>
+    <div class="duo-btns">
+      <a class="btn-ig" href="https://www.instagram.com/${encodeURIComponent(name)}/" target="_blank" rel="noopener noreferrer">📸 開啟 IG ↗</a>
+      <a class="btn-th" href="https://www.threads.com/@${encodeURIComponent(name)}" target="_blank" rel="noopener noreferrer">🧵 開啟 Threads ↗</a>
+    </div>
+    <div class="safety-row">
+      <button type="button" class="link-btn" data-act="block" data-id="${esc(c.profile_id)}">🚫 封鎖</button>
+      <button type="button" class="link-btn danger" data-act="report" data-id="${esc(c.profile_id)}">🚩 檢舉</button>
+    </div>
+  </article>`;
+}
+
+function blindboxBodyHtml() {
+  const c = state.center;
+  if (!c) return `<div class="card mt12"><div class="skel" style="height:110px;"></div></div>`;
+  if (!c.opted_in) return joinRoundHtml();
+  const r = state.round;
+  const revealed = serverNow() >= Date.parse(r.reveals_at);
+  let html = '';
+  if (c.paused) html += `<div class="card mt12" style="border-color:rgba(167,139,250,.35);"><strong>⏸ 已暫停配對</strong><p class="section-sub">你唔會出現喺其他人嘅盲盒，亦唔會收到新配對。去「我的」可以恢復配對。</p></div>`;
+  if (c.hidden) html += `<div class="card mt12"><strong>你嘅帳號目前已被隱藏</strong><p class="section-sub">如有疑問請 IG／Threads 私訊 @6bpodcasts。</p></div>`;
+
+  if (!revealed) {
+    html += `<div class="card mt12 locked-box">
+      <div class="big" aria-hidden="true">🎁</div>
+      <h3>${c.opened ? '' : '你嘅盲盒已準備中'}</h3>
+      <p class="section-sub">${fmtMDHM(r.reveals_at)} 準時開盒</p>
+      <div class="count-line">符合條件嘅候選人數：<span class="count-num">${Number(c.eligible_count) || 0}</span> 位</div>
+      <p class="count-sub">已入池 · 開盒時最多為你開 ${Number(c.max_slots) || 3} 個盲盒<br>${fmtMDHM(r.reveals_at)} 前，系統唔會向任何人顯示你嘅身份資料。</p>
+    </div>`;
+    html += bonusHtml(c);
+    return html;
+  }
+
+  if (!c.opened) {
+    html += `<div class="card mt12 locked-box">
+      <div class="big" aria-hidden="true">🎁</div>
+      <h3>盲盒已揭曉！</h3>
+      <p class="count-line">有 <span class="count-num">${Number(c.candidate_count) || 0}</span> 個盲盒準備好</p>
+      <p class="count-sub">撳一下開盒，就會見到今屆為你揀嘅合拍對象。</p>
+      <button type="button" class="btn-primary" data-act="open-box" style="margin-top:14px;" ${c.paused || c.hidden ? 'disabled' : ''}>🎁 開啟我嘅盲盒</button>
+    </div>`;
+    html += bonusHtml(c);
+    return html;
+  }
+
+  // opened
+  const box = Array.isArray(c.box) ? c.box : [];
+  const mutual = Array.isArray(c.mutual) ? c.mutual : [];
+  const waitingCount = (Array.isArray(c.waiting) ? c.waiting : []).length;
+  html += `<div class="card mt12">
+    <h3 class="section-title">🎁 你嘅除夕盲盒（${box.length} 位）</h3>
+    <p class="section-sub">已互選 ${mutual.length} 位${waitingCount ? ` · 等待回覆 ${waitingCount} 位` : ''}${c.inbox_count ? ` · 收到紙仔 ${c.inbox_count} 位` : ''}</p>
+  </div>`;
+  if (box.length) {
+    html += box.map(candidateCardHtml).join('');
+  } else if (!c.paused && !c.hidden) {
+    html += `<div class="card mt12 empty-state"><div class="big">🐸</div><div class="t">暫時未有合適人選</div><div class="s">有新朋友入池你就可以再返嚟睇。</div></div>`;
+  }
+  html += bonusHtml(c);
+  if (mutual.length) {
+    html += `<h3 class="section-title" style="margin:18px 2px 0;">💛 已互選對象（已交換 IG／Threads）</h3>`;
+    html += mutual.map(mutualCardHtml).join('');
+  }
+  return html;
+}
+
+function renderBlindbox() {
+  const el = $('bb-content');
+  if (!state.booted || !BACKEND_READY) {
+    el.innerHTML = state.booted && !BACKEND_READY
+      ? `<div class="card">連線準備中，請重新整理頁面。</div>`
+      : skeletonHtml();
     return;
   }
-  // 正式模式：載入 get_public_stats（12/26 遷移後可用）
-  fetch(`${cfg.SUPABASE_URL.replace(/\/$/,'')}/rest/v1/rpc/get_public_stats`, {
-    method:'POST', headers:{ apikey: cfg.SUPABASE_ANON_KEY, Authorization:`Bearer ${cfg.SUPABASE_ANON_KEY}`, 'Content-Type':'application/json' }, body:'{}'
-  }).then(r => r.ok ? r.json() : null).then(data => {
-    const row = Array.isArray(data) ? data[0] : data;
-    if (!row || !Number.isInteger(row.total)) return;
-    $('st-total').textContent = row.total;
-    $('st-male').textContent = row.male;
-    $('st-female').textContent = row.female;
-    const s = row.male + row.female;
-    const mp = s ? Math.round(row.male / s * 100) : 50;
-    $('ratio-m').style.width = mp + '%';
-    $('ratio-f').style.width = (100 - mp) + '%';
-  }).catch(() => {});
-}
-
-/* ---------- 示範數據 ---------- */
-const DEMO_MATCHES = [
-  { name:'阿晴', gender:'女仔', age:'28', height:'165cm', area:'九龍', personality:'slow_warm', shared:['飲啡','聽 Podcast','行山露營'], interests:['飲啡','聽 Podcast','行山露營','打卡'], reasons:['大家都鍾意飲啡同聽 Podcast','佢想搵慢熱真心型，你正正係','出沒區都喺九龍'] },
-  { name:'Yuki', gender:'女仔', age:'26', height:'160cm', area:'港島', personality:'flexible', shared:['飲啡','睇戲 / 演唱會'], interests:['飲啡','睇戲 / 演唱會','去旅行'], reasons:['大家都鍾意飲啡','佢想搵隨和百搭型'] },
-  { name:'Mandy', gender:'女仔', age:'31', height:'168cm', area:'新界', personality:'independent', shared:['做 Gym 跑步'], interests:['做 Gym 跑步','投資理財','去旅行'], reasons:['大家都鍾意做 Gym','獨立自主型互相吸引'] }
-];
-const DEMO_MUTUALS = [
-  { name:'阿晴', handle:'ching.612', gender:'女仔', age:'28', shared:['飲啡','聽 Podcast'] },
-  { name:'Yuki', handle:'yuki.hk', gender:'女仔', age:'26', shared:['飲啡'] }
-];
-const DEMO_NOTES = [
-  { from:'神秘男仔 · 30歲', txt:'見到我哋都鍾意飲啡，你放假最常去邊區坐？☕' },
-  { from:'神秘女仔 · 27歲', txt:'除夕你揀睇煙花倒數定搵間好嘢食？🎆' }
-];
-
-/* ---------- 渲染：盲盒 ---------- */
-function renderBlindBox() {
-  const cta = $('bb-cta');
-  const joined = $('bb-joined');
-  cta.hidden = state.joined;
-  joined.hidden = !state.joined;
-  if (!state.joined) return;
-
-  const list = $('bb-list');
-  list.innerHTML = '';
-  if (DEMO) {
-    // 示範：顯示「今日對象卡」＋ 已互選
-    DEMO_MATCHES.forEach(m => {
-      const card = document.createElement('div');
-      card.className = 'match-card';
-      card.style.marginTop = '12px';
-      const isF = m.gender === '女仔';
-      card.innerHTML = `
-        <div class="head">
-          <div class="avatar ${isF ? 'f' : 'm'}">${m.name.slice(0,1)}</div>
-          <div>
-            <div class="name">${m.name} <span style="font-size:12px;color:var(--muted);font-weight:600;">· 匿名</span></div>
-            <div class="meta">${m.gender} · ${m.age} 歲 · ${m.height} · ${m.area}</div>
-            <div class="persona-strip"><span class="persona-tag">${personaTag(m.personality)}</span></div>
-          </div>
-        </div>
-        <div class="body">
-          ${m.reasons.map(r => `<p class="reason">${r}</p>`).join('')}
-          <div>${m.interests.map(t => `<span class="tag ${m.shared.includes(t) ? 'hit' : ''}">${interestTag(t)}</span>`).join('')}</div>
-        </div>`;
-      list.appendChild(card);
-    });
-  } else {
-    // 正式模式：載入真實配對
-    list.innerHTML = '<div class="empty-state"><div class="big">🔎</div><div class="t">搵緊同你啱頻嘅人…</div><div class="s">配對結果會喺度顯示。</div></div>';
-    loadLiveMatches();
+  if (!state.round || state.phase === 'none') {
+    el.innerHTML = `<div class="card"><h3 class="section-title">⏳ 今屆活動準備中</h3><p class="section-sub">活動時間表暫時未能載入，請稍後再試。</p></div>`;
+    return;
   }
+  let html = heroHtml() + timelineHtml() + statsHtml() + trustHtml();
+  if (!state.profile) html += visitorCtaHtml() + howToHtml();
+  else html += blindboxBodyHtml();
+  html += privacyHtml();
+  el.innerHTML = html;
 }
 
-async function loadLiveMatches() {
-  try {
-    const results = await rpc('get_public_matches');
-    const list = $('bb-list');
-    list.innerHTML = '';
-    if (!Array.isArray(results) || !results.length) {
-      list.innerHTML = '<div class="empty-state"><div class="big">🐸</div><div class="t">啱頻嘅人可能仲喺路上</div><div class="s">有新朋友加入就可以再返嚟睇。</div></div>';
-      return;
-    }
-    results.forEach(m => {
-      const card = document.createElement('div');
-      card.className = 'match-card';
-      card.style.marginTop = '12px';
-      const isF = m.gender === '女仔';
-      const shared = (m.shared_interests || []).filter(t => !['其他','我冇所謂'].includes(t));
-      card.innerHTML = `
-        <div class="head">
-          <div class="avatar ${isF ? 'f' : 'm'}">${(m.nickname || '?').slice(0,1).toUpperCase()}</div>
-          <div>
-            <div class="name">${m.nickname || '匿名'}</div>
-            <div class="meta">${m.gender} · ${m.age_band} 歲${m.self_height ? ' · ' + m.self_height : ''}${m.district ? ' · ' + m.district : ''}</div>
-            <div class="persona-strip">${m.personality_self ? `<span class="persona-tag">${personaTag(m.personality_self)}</span>` : ''}</div>
-          </div>
-        </div>
-        <div class="body">
-          ${(m.shared_interests || []).length ? `<p class="reason">你哋都鍾意 ${m.shared_interests.slice(0,2).join('、')}</p>` : ''}
-        </div>`;
-      list.appendChild(card);
-    });
-  } catch {}
-}
-
-/* ---------- 渲染：紙仔 ---------- */
+/* ---------- Render: notes ---------- */
 function renderNotes() {
-  const list = $('notes-list');
-  const mutual = $('mutual-list');
-  list.innerHTML = '';
-  mutual.innerHTML = '';
-
-  if (DEMO) {
-    if (!state.joined) {
-      list.innerHTML = '<div class="empty-state"><div class="big">💌</div><div class="t">未加入盲盒</div><div class="s">加入後先會收到匿名紙仔。</div></div>';
-      return;
-    }
-    DEMO_NOTES.forEach(n => {
-      const item = document.createElement('div');
-      item.className = 'note-item';
-      item.innerHTML = `<div class="txt">${n.txt}<div class="from">${n.from}</div></div>`;
-      list.appendChild(item);
-    });
-    $('notes-dot').hidden = false;
-
-    // 已互選名單
-    mutual.innerHTML = '<h3 class="section-title" style="font-size:16px;margin-top:6px;">💛 已互選對象（可直連）</h3>';
-    DEMO_MUTUALS.forEach(m => {
-      const item = document.createElement('div');
-      item.className = 'note-item';
-      item.style.marginTop = '10px';
-      item.innerHTML = `
-        <div class="avatar ${m.gender === '女仔' ? 'f' : 'm'}">${m.name.slice(0,1)}</div>
-        <div style="flex:1;">
-          <div class="t" style="font-weight:800;">${m.name}</div>
-          <div class="from">${m.gender} · ${m.age} 歲 · 都鍾意 ${m.shared.join('、')}</div>
-          <div class="duo-btns" style="margin-top:9px;">
-            <button class="btn-ig">📸 開啟 IG</button>
-            <button class="btn-th">🧵 開啟 Threads</button>
-          </div>
-        </div>`;
-      mutual.appendChild(item);
-    });
+  const el = $('notes-content');
+  if (!state.booted || !state.round) { el.innerHTML = skeletonHtml(); return; }
+  if (!state.profile) {
+    el.innerHTML = `<div class="card"><h3 class="section-title">💌 收到嘅匿名紙仔</h3><p class="section-sub">登記或登入後，開盒收到嘅匿名紙仔會喺度顯示。紅點只代表真實未讀。</p>
+      <button type="button" class="btn-primary" data-act="open-signup" style="margin-top:12px;" ${state.phase === 'recruiting' ? '' : 'disabled'}>💛 1 分鐘免費參加</button>
+      <button type="button" class="btn-ghost" data-act="open-login" style="margin-top:8px;">已登記？PIN 登入</button></div>`;
     return;
   }
-  list.innerHTML = '<div class="empty-state"><div class="big">💌</div><div class="t">未有紙仔</div><div class="s">雙方互選後，紙仔同對象會喺度出現。</div></div>';
+  if (!state.center || !state.center.opted_in) {
+    el.innerHTML = `<div class="card"><h3 class="section-title">💌 匿名紙仔</h3><p class="section-sub">今屆入局之後，開盒就可以互相傳匿名紙仔。去「盲盒」分頁一㩒入局。</p></div>`;
+    return;
+  }
+  const c = state.center;
+  const inbox = Array.isArray(c.inbox) ? c.inbox : [];
+  const mutual = Array.isArray(c.mutual) ? c.mutual : [];
+  let html = `<div class="card"><h3 class="section-title">💌 收到嘅匿名紙仔</h3><p class="section-sub">雙方互選前都唔會見到對方 IG／Threads。撳入去可以回覆（每句 80 字內）。</p></div>`;
+  if (inbox.length) {
+    html += inbox.map(n => `<button type="button" class="note-item" data-act="note" data-id="${esc(n.profile_id)}">
+      <div class="avatar ${n.gender === '女仔' ? 'f' : 'm'}" style="width:42px;height:42px;font-size:17px;">${esc(String(n.nickname || '?').slice(0, 1).toUpperCase())}</div>
+      <div class="txt"><div><strong>${esc(n.nickname || '匿名')}</strong>：${esc(n.latest_note || '')}</div>
+        <div class="from">${esc(n.gender || '')}${n.age_band ? ` · ${esc(n.age_band)} 歲` : ''} · ${esc(n.latest_note_at ? fmtMDHM(n.latest_note_at) : '')}</div></div>
+      <span style="color:var(--gold);font-weight:900;align-self:center;">›</span>
+    </button>`).join('');
+  } else {
+    html += `<div class="card mt12 empty-state"><div class="big">💌</div><div class="t">暫時未有紙仔</div><div class="s">開盒後可以向盲盒對象傳第一句匿名紙仔。</div></div>`;
+  }
+  if (mutual.length) {
+    html += `<h3 class="section-title" style="margin:18px 2px 0;">💛 已互選對象（已交換 IG／Threads）</h3>` + mutual.map(mutualCardHtml).join('');
+  }
+  el.innerHTML = html;
 }
 
-/* ---------- 渲染：我的 ---------- */
+/* ---------- Render: events ---------- */
+function renderEvents() {
+  const el = $('events-content');
+  const p = state.profile;
+  const waitlisted = Boolean(p?.event_waitlist);
+  el.innerHTML = `
+    <div class="card">
+      <h3 class="section-title">☕ 路邊線下見面場・優先通知</h3>
+      <p class="section-sub">感情傾偈 / 命理玄學 / 配對交友線下活動，優先留位。</p>
+      ${!p ? `<button type="button" class="btn-primary" data-act="open-login" style="margin-top:12px;">登入／登記後留位</button>`
+        : waitlisted
+          ? `<p style="color:var(--ok);font-weight:800;margin:12px 0 0;">✅ 你已留位，有活動場次會優先通知你。</p>`
+          : `<div class="field" style="margin-top:12px;margin-bottom:0;">
+              <label for="contact-input">電話／WhatsApp <span class="req">*</span></label>
+              <div style="display:flex;gap:8px;">
+                <input class="text-input" id="contact-input" type="tel" inputmode="tel" autocomplete="off" placeholder="例如 9123 4567 或 +852 9123 4567" style="flex:1;">
+                <button type="button" class="note-send" data-act="submit-waitlist">留位</button>
+              </div>
+              <p class="hint">只接受香港 8 位手機／電話號碼，或 +國碼 國際號碼。留低聯絡即同意路邊只用佢通知你線下見面場詳情同留位安排，唔會用嚟做其他推廣，除非你另外喺登記時勾咗自願同意。</p>
+            </div>`}
+    </div>
+    <div class="card mt12">
+      <h3 class="section-title">🎙️ 等開盒聽住先｜路邊電台精選</h3>
+      <p class="section-sub" style="margin-bottom:4px;">配對完唔知點破冰？聽住香港最真實人物訪談搵話題。</p>
+      <a class="list-link" href="https://www.youtube.com/@6bpodcasts" target="_blank" rel="noopener noreferrer"><span><div class="t">🔥 YouTube 主台</div><div class="s">香港最真實兩性／都市人物訪談</div></span><span class="arrow">↗</span></a>
+      <a class="list-link" href="https://6bpodcasts.com/episodes" target="_blank" rel="noopener noreferrer"><span><div class="t">🎧 官網精選節目</div><div class="s">節目索引 ＋ 匿名感情樹窿投稿</div></span><span class="arrow">↗</span></a>
+      <a class="list-link" href="https://podcasts.apple.com/hk/podcast/id1595723029" target="_blank" rel="noopener noreferrer"><span><div class="t">🍎 Apple Podcasts</div><div class="s">通勤聽住學兩性溝通</div></span><span class="arrow">↗</span></a>
+    </div>
+    <div class="card mt12"><p class="section-sub" style="margin:0;">🛡️ <strong style="color:var(--text);">初次見面安全提醒：</strong>約見新朋友請揀商場、Café 等公眾地方，並話俾親友知行蹤；切勿轉帳或透露身份證、住址等敏感資料。</p></div>`;
+}
+
+/* ---------- Render: profile ---------- */
 function renderProfile() {
-  if (!state.joined) {
-    $('pf-name').textContent = '未加入';
-    $('pf-meta').textContent = '撳「1 分鐘免費參加」開始。';
-    $('pf-avatar').textContent = '路';
-    $('pf-persona').innerHTML = '';
+  const el = $('profile-content');
+  if (!state.booted || !state.round) { el.innerHTML = skeletonHtml(); return; }
+  const pr = state.profile;
+  if (!pr) {
+    el.innerHTML = `<div class="card"><h3 class="section-title">👤 我的</h3><p class="section-sub">登記或登入後，可以睇返你嘅資料、下載人格卡同管理配對設定。</p>
+      <button type="button" class="btn-primary" data-act="open-signup" style="margin-top:12px;" ${state.phase === 'recruiting' ? '' : 'disabled'}>💛 1 分鐘免費參加</button>
+      <button type="button" class="btn-ghost" data-act="open-login" style="margin-top:8px;">已登記？PIN 登入</button></div>`;
     return;
   }
-  $('pf-avatar').textContent = (state.nick || '路').slice(0,1).toUpperCase();
-  $('pf-name').textContent = state.nick || '匿名';
-  const meta = [state.selfGender, state.age ? state.age + ' 歲' : '', state.selfHeight, state.area].filter(Boolean).join(' · ');
-  $('pf-meta').textContent = meta || '@' + (state.threads || '—');
-  $('pf-persona').innerHTML = state.personalitySelf ? `<span class="persona-tag">${personaTag(state.personalitySelf)}</span>` : '';
+  const meta = [pr.gender, pr.age_band ? `${pr.age_band} 歲` : '', pr.self_height || '', pr.district || ''].filter(Boolean).join(' · ');
+  const interests = Array.isArray(pr.interests) ? pr.interests : [];
+  const paused = Boolean(pr.matching_paused);
+  el.innerHTML = `
+    <div class="card">
+      <div style="display:flex;gap:13px;align-items:center;">
+        <div class="avatar ${pr.gender === '女仔' ? 'f' : 'm'}" style="width:56px;height:56px;font-size:24px;">${esc(String(pr.nickname || '路').slice(0, 1).toUpperCase())}</div>
+        <div style="flex:1;min-width:0;">
+          <div style="font-size:18px;font-weight:900;">${esc(pr.nickname || '匿名')}</div>
+          <div class="meta" style="font-size:12.5px;color:var(--muted);margin-top:2px;">${esc(meta)}</div>
+          <div class="tag-line">${pr.personality_self ? `<span class="persona-tag">${esc(personaTag(pr.personality_self))}</span>` : ''}<span class="mini-tag">${esc(pr.threads_handle || '')}</span></div>
+        </div>
+      </div>
+      ${interests.length ? `<div class="tags">${interests.map(t => `<span class="tag">${esc(interestTag(t))}</span>`).join('')}</div>` : ''}
+      <div class="row-between" style="margin-top:12px;gap:8px;">
+        <button type="button" class="btn-ghost" data-act="toggle-prefs" style="flex:1;">✏️ 擇偶條件有變？修改設定</button>
+      </div>
+      ${state.prefsOpen ? renderPrefsDrawer(pr) : ''}
+    </div>
+
+    <div class="card mt12">
+      <h3 class="section-title">🎆 我嘅除夕跨年人格卡</h3>
+      <p class="section-sub">4:5 午夜藍紫 × 香檳金跨年卡，附專屬 QR Code。Share 去 IG Story / Threads 引朋友一齊拆盒。</p>
+      <div class="canvas-wrap"><canvas id="share-canvas" width="1080" height="1350"></canvas></div>
+      <div class="mini-actions">
+        <button type="button" class="mini-action gold" data-act="download-card">下載人格卡</button>
+        <button type="button" class="mini-action" data-act="copy-post">複製 Threads 文案</button>
+        <a class="mini-action" id="share-threads" href="#" target="_blank" rel="noopener noreferrer">邀請朋友一齊玩 ↗</a>
+      </div>
+      <p class="section-sub" id="share-status" style="margin-top:8px;color:var(--gold);"></p>
+    </div>
+
+    <div class="card mt12">
+      <h3 class="section-title">⚙️ 帳號設定</h3>
+      <button type="button" class="btn-ghost" data-act="toggle-pause" style="margin-top:10px;">${paused ? '▶️ 恢復配對' : '⏸ 暫停配對'}</button>
+      <p class="hint">${paused ? '現時已暫停：你唔會出現喺其他人嘅盲盒。' : '暫停後即時生效，你唔會出現喺其他人嘅盲盒，狀態會保留。'}</p>
+      <button type="button" class="btn-ghost" data-act="withdraw" style="margin-top:10px;color:#fca5a5;border-color:rgba(248,113,113,.3);">🗑️ 退出並刪除我嘅資料</button>
+      <button type="button" class="btn-ghost" data-act="logout" style="margin-top:8px;">登出</button>
+    </div>
+    ${privacyHtml()}`;
+  prepareShareLink();
   renderShareCard();
 }
+function renderPrefsDrawer(pr) {
+  const d = state.prefDraft || (state.prefDraft = {
+    datingGoal: pr.dating_goal || '', preferredAge: pr.preferred_age || '', preferredHeight: pr.preferred_height || '', district: pr.district || ''
+  });
+  const grp = (key, title, list) => `<div class="row"><label>${title}</label><div class="opt-grid">${list.map(v => `<button type="button" class="opt-btn ${d[key] === v ? 'on' : ''}" data-act="pref-pick" data-group="${key}" data-value="${esc(v)}">${esc(v)}</button>`).join('')}</div></div>`;
+  return `<div class="drawer">
+    ${grp('datingGoal', '💘 交友目的', GOAL_OPTIONS)}
+    ${grp('preferredAge', '🎂 想搵理想對象年齡', PREF_AGE_OPTIONS)}
+    ${grp('preferredHeight', '📏 想搵理想對象身高', PREF_HEIGHT_OPTIONS)}
+    ${grp('district', '📍 平時主要出沒區', DISTRICT_OPTIONS)}
+    <button type="button" class="btn-primary" data-act="save-prefs" style="margin-top:4px;">保存設定</button>
+  </div>`;
+}
 
-/* ---------- 分享人格卡 (Canvas) ---------- */
+/* ---------- Share card (canvas, 除夕風格：午夜藍紫 × 香檳金煙花) ---------- */
 function drawRoundRect(ctx, x, y, w, h, r) {
   ctx.beginPath();
   ctx.moveTo(x + r, y);
@@ -770,477 +1195,856 @@ function drawRoundRect(ctx, x, y, w, h, r) {
   ctx.arcTo(x, y, x + w, y, r);
   ctx.closePath();
 }
-
+function drawFirework(ctx, cx, cy, radius, color, rays) {
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.fillStyle = color;
+  for (let i = 0; i < rays; i++) {
+    const a = (Math.PI * 2 * i) / rays;
+    const r1 = radius * 0.25, r2 = radius * (0.75 + 0.25 * ((i % 3) / 2));
+    ctx.globalAlpha = 0.85;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1);
+    ctx.lineTo(cx + Math.cos(a) * r2, cy + Math.sin(a) * r2);
+    ctx.stroke();
+    ctx.globalAlpha = 0.95;
+    ctx.beginPath();
+    ctx.arc(cx + Math.cos(a) * r2, cy + Math.sin(a) * r2, 4, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+function shareDraftText() {
+  const pr = state.profile || {};
+  const persona = personaLabel(pr.personality_self);
+  const first = persona ? `我係${persona}型 🎆` : '我係路邊配對嘅除夕盲盒玩家 🥂';
+  const url = new URL(SITE);
+  url.searchParams.set('utm_source', 'threads_share');
+  return `${first}\n2026 除夕戀愛盲盒，12/31 晚上 8:00 開盒，跨年 2027！\n唔使公開相 · 雙方互選先交換 IG / Threads\n👉 ${url.href}\n\n#路邊配對 #除夕盲盒 #路邊Podcasts`;
+}
+function prepareShareLink() {
+  const a = $('share-threads');
+  if (!a) return;
+  const u = new URL('https://www.threads.com/intent/post');
+  u.searchParams.set('text', shareDraftText());
+  a.href = u.href;
+}
 function renderShareCard() {
   const canvas = $('share-canvas');
+  if (!canvas) return;
   const ctx = canvas.getContext('2d');
   const W = canvas.width, H = canvas.height;
+  const pr = state.profile || {};
   ctx.clearRect(0, 0, W, H);
 
-  // 背景
+  // 午夜藍紫漸層
   const bg = ctx.createLinearGradient(0, 0, 0, H);
-  bg.addColorStop(0, '#131738');
-  bg.addColorStop(0.5, '#0b0d1d');
-  bg.addColorStop(1, '#1a1430');
+  bg.addColorStop(0, '#171b3f');
+  bg.addColorStop(0.55, '#0a0c1e');
+  bg.addColorStop(1, '#1d1638');
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, W, H);
 
-  // 煙花光點
-  [[120,140,4],[290,90,3],[820,170,5],[960,310,3],[150,740,4],[920,860,4],[220,1180,3],[860,1240,5]].forEach(([x,y,r]) => {
-    ctx.fillStyle = 'rgba(255,212,90,0.5)';
-    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI*2); ctx.fill();
-  });
+  // 煙花
+  drawFirework(ctx, 870, 250, 170, 'rgba(255,212,90,0.9)', 18);
+  drawFirework(ctx, 170, 420, 130, 'rgba(167,139,250,0.9)', 16);
+  drawFirework(ctx, 250, 1010, 140, 'rgba(56,189,248,0.75)', 14);
+  drawFirework(ctx, 900, 1160, 110, 'rgba(255,212,90,0.75)', 12);
 
-  // 標題
+  // 邊框
+  ctx.strokeStyle = 'rgba(255,212,90,0.5)';
+  ctx.lineWidth = 3;
+  drawRoundRect(ctx, 40, 40, W - 80, H - 80, 36);
+  ctx.stroke();
+
   ctx.textAlign = 'center';
+  ctx.fillStyle = 'rgba(255,212,90,0.95)';
+  ctx.font = '800 34px "Noto Sans TC", "PingFang HK", sans-serif';
+  ctx.fillText('路邊配對 · 6B Podcasts 出品', W / 2, 140);
+
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '900 82px "Noto Sans TC", "PingFang HK", sans-serif';
+  ctx.fillText('2026 除夕盲盒', W / 2, 270);
+
   ctx.fillStyle = '#ffd45a';
-  ctx.font = '900 44px "Noto Sans TC", sans-serif';
-  ctx.fillText('我嘅 2027 除夕', W/2, 120);
-  ctx.fillText('戀愛人格卡', W/2, 180);
+  ctx.font = '900 108px "Noto Sans TC", "PingFang HK", sans-serif';
+  ctx.fillText('跨年 2027', W / 2, 400);
 
-  // 性格
-  const persona = personaLabel(state.personalitySelf);
+  // 人格
+  const persona = personaLabel(pr.personality_self);
   if (persona) {
-    ctx.fillStyle = '#a78bfa';
-    ctx.font = '800 40px "Noto Sans TC", sans-serif';
-    ctx.fillText(`${PERSONALITIES[state.personalitySelf].emoji} ${persona}型`, W/2, 250);
+    ctx.fillStyle = 'rgba(167,139,250,0.22)';
+    drawRoundRect(ctx, W / 2 - 260, 470, 520, 96, 48);
+    ctx.fill();
+    ctx.fillStyle = '#c4b5fd';
+    ctx.font = '900 54px "Noto Sans TC", "PingFang HK", sans-serif';
+    ctx.fillText(`${PERSONALITIES[pr.personality_self].emoji} ${persona}型`, W / 2, 537);
+    ctx.fillStyle = 'rgba(248,250,252,0.85)';
+    ctx.font = '500 32px "Noto Sans TC", "PingFang HK", sans-serif';
+    ctx.fillText(SHARE_QUOTES[pr.personality_self] || '', W / 2, 630);
   }
 
-  // 人格插畫
-  const imgKey = state.personalitySelf && PERSONALITIES[state.personalitySelf] ? state.personalitySelf : 'energetic';
-  const personaImg = new Image();
-  personaImg.onload = () => {
-    ctx.save();
-    drawRoundRect(ctx, 70, 300, W - 140, 620, 24);
-    ctx.clip();
-    ctx.drawImage(personaImg, 70, 300, W - 140, 620);
-    ctx.restore();
-    drawFooter(ctx, W, H);
-  };
-  personaImg.onerror = () => drawFooter(ctx, W, H);
-  personaImg.src = `assets/persona-${imgKey}.webp`;
+  // 名 + meta
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '900 72px "Noto Sans TC", "PingFang HK", sans-serif';
+  ctx.fillText((pr.nickname || '你嘅化名').slice(0, 12), W / 2, 810);
+  const meta = [pr.gender, pr.age_band ? `${pr.age_band} 歲` : '', pr.district || ''].filter(Boolean).join(' · ');
+  ctx.fillStyle = 'rgba(183,194,220,0.95)';
+  ctx.font = '500 40px "Noto Sans TC", "PingFang HK", sans-serif';
+  ctx.fillText(meta, W / 2, 875);
+  const its = Array.isArray(pr.interests) ? pr.interests.slice(0, 3).map(interestLabel).join(' · ') : '';
+  if (its) { ctx.fillStyle = 'rgba(255,212,90,0.9)'; ctx.font = '700 34px "Noto Sans TC", "PingFang HK", sans-serif'; ctx.fillText(its, W / 2, 935); }
 
-  function drawFooter(c, w, h) {
-    // 資料卡
-    c.textAlign = 'left';
-    c.fillStyle = '#f8fafc';
-    c.font = '700 34px "Noto Sans TC", sans-serif';
-    const name = state.nick || '你嘅化名';
-    c.fillText(name, 80, 1010);
-    const meta = [state.selfGender, state.age ? state.age + ' 歲' : '', state.area].filter(Boolean).join(' · ');
-    c.fillStyle = '#a9b4d0';
-    c.font = '500 28px "Noto Sans TC", sans-serif';
-    c.fillText(meta || '香港單身青年', 80, 1052);
+  // 底部
+  ctx.fillStyle = '#ffd45a';
+  ctx.font = '900 40px "Noto Sans TC", "PingFang HK", sans-serif';
+  ctx.fillText('12/31 晚上 8:00 開盒', W / 2, 1160);
+  ctx.fillStyle = 'rgba(248,250,252,0.85)';
+  ctx.font = '500 32px "Noto Sans TC", "PingFang HK", sans-serif';
+  ctx.fillText('match.6bpodcasts.com', W / 2, 1215);
 
-    // 底部浮水印
-    c.fillStyle = 'rgba(255,212,90,0.9)';
-    c.font = '800 30px "Noto Sans TC", sans-serif';
-    c.fillText('路邊配對 6B Podcasts 出品', 80, 1220);
-    c.fillStyle = 'rgba(169,180,208,0.8)';
-    c.font = '500 24px "Noto Sans TC", sans-serif';
-    c.fillText('12/31 20:00 跨年開盒 · 掃碼一齊玩', 80, 1260);
-
-    // QR Code
-    const qrSize = 150, qrX = w - qrSize - 60, qrY = h - qrSize - 70;
-    c.fillStyle = '#fff';
-    drawRoundRect(c, qrX - 12, qrY - 12, qrSize + 24, qrSize + 24, 16);
-    c.fill();
-    const qr = new Image();
-    qr.crossOrigin = 'anonymous';
-    qr.onload = () => c.drawImage(qr, qrX, qrY, qrSize, qrSize);
-    qr.onerror = () => { c.fillStyle = '#111'; c.fillText('QR', qrX + 55, qrY + 85); };
-    qr.src = 'https://api.qrserver.com/v1/create-qr-code/?size=180x180&margin=2&data=' + encodeURIComponent((cfg.PUBLIC_SITE_URL || 'https://match.6bpodcasts.com/') + '?utm_source=persona_card');
-  }
-}
-
-/* ---------- 下載 / 複製 / 分享 ---------- */
-$('download-card').addEventListener('click', () => {
-  const a = document.createElement('a');
-  a.download = '路邊配對-除夕人格卡.png';
-  a.href = $('share-canvas').toDataURL('image/png');
-  a.click();
-  toast('人格卡已下載！');
-});
-
-async function copyText(t) {
-  try { await navigator.clipboard.writeText(t); return true; }
-  catch { return false; }
-}
-
-function shareDraft() {
-  const persona = personaLabel(state.personalitySelf);
-  const first = persona ? `我係${persona}型 🎆` : '我係路邊配對嘅除夕盲盒玩家 🥂';
-  return `${first}\n2026 最後一晚唔好一個人倒數！12/31 晚上 8:00，一齊嚟開除夕戀愛盲盒（拍拖定搵飯腳都啱玩）👇\n\n#路邊配對 #除夕倒數 #路邊Podcasts\n\n${cfg.PUBLIC_SITE_URL || 'https://match.6bpodcasts.com/'}`;
-}
-
-$('copy-post').addEventListener('click', async () => {
-  if (await copyText(shareDraft())) { $('share-status').textContent = '已複製，可以貼到 Threads。'; }
-  else { $('share-status').textContent = '未能自動複製，請長按手動複製。'; }
-});
-
-$('share-threads').addEventListener('click', () => {
-  const u = new URL('https://www.threads.com/intent/post');
-  u.searchParams.set('text', shareDraft());
-  $('share-threads').href = u.href;
-});
-
-/* ---------- 活動留位 ---------- */
-$('submit-rsvp').addEventListener('click', () => {
-  const contact = $('contact-input').value.trim();
-  if (!/^(\+?\d[\d\s-]{6,14})$/.test(contact)) { toast('請輸入有效電話 / WhatsApp 號碼'); return; }
-  if (DEMO) {
-    $('contact-input').value = '';
-    $('rsvp-form').hidden = true;
-    $('rsvp-done').hidden = false;
-    toast('已登記線下見面場優先通知！');
-    return;
-  }
-  rpc('save_public_waitlist', { p_contact: contact }).then(() => {
-    $('contact-input').value = '';
-    $('rsvp-form').hidden = true;
-    $('rsvp-done').hidden = false;
-    toast('已登記線下見面場優先通知！');
-  }).catch(() => toast('暫時未能登記，請稍後再試。'));
-});
-
-/* ---------- 我的：編輯設定 ---------- */
-$('edit-prefs-btn').addEventListener('click', () => {
-  const d = $('prefs-drawer');
-  d.hidden = !d.hidden;
-});
-function bindPref(groupId, key) {
-  $(groupId).querySelectorAll('.seg-btn').forEach(b => b.addEventListener('click', () => {
-    $(groupId).querySelectorAll('.seg-btn').forEach(x => x.classList.remove('on'));
-    b.classList.add('on');
-    state[key] = b.dataset.v;
-  }));
-}
-bindPref('pref-goal', 'datingGoal');
-bindPref('pref-age', 'prefAge');
-bindPref('pref-height', 'height');
-bindPref('pref-district', 'area');
-$('save-prefs-btn').addEventListener('click', () => {
-  $('prefs-drawer').hidden = true;
-  if (!DEMO) {
-    rpc('save_nye_preferences', {
-      p_dating_goal: state.datingGoal || null,
-      p_preferred_age: state.prefAge || null,
-      p_preferred_height: state.height || null,
-      p_district: state.area || null
-    }).catch(() => {});
-  }
-  renderProfile();
-  toast('已更新擇偶條件！');
-});
-
-/* ---------- 暫停 / 退出 / 登出 ---------- */
-$('pause-btn').addEventListener('click', () => {
-  toast(DEMO ? '示範模式：暫停配對（演示）' : '已暫停配對');
-});
-$('withdraw-btn').addEventListener('click', () => {
-  if (!confirm('確定退出配對並刪除你嘅資料？')) return;
-  if (!DEMO) { rpc('delete_my_profile').catch(() => {}); }
-  resetAll();
-  toast('已退出配對。');
-});
-$('logout-btn').addEventListener('click', () => {
-  resetAll();
-  toast('已登出。');
-});
-
-function resetAll() {
-  state.joined = false;
-  state.nick = state.threads = state.pin = '';
-  state.personalitySelf = ''; state.personalityWant = [];
-  state.interests = new Set();
-  renderBlindBox();
-  renderNotes();
-  renderProfile();
-  showOnboarding();
+  // QR（指向正式站）
+  const qrSize = 168, qrX = W - qrSize - 70, qrY = H - qrSize - 80;
+  ctx.fillStyle = '#ffffff';
+  drawRoundRect(ctx, qrX - 12, qrY - 12, qrSize + 24, qrSize + 24, 16);
+  ctx.fill();
+  const qr = new Image();
+  qr.crossOrigin = 'anonymous';
+  qr.onload = () => ctx.drawImage(qr, qrX, qrY, qrSize, qrSize);
+  qr.onerror = () => { ctx.fillStyle = '#111'; ctx.font = '700 24px sans-serif'; ctx.fillText('match.6bpodcasts.com', qrX + 4, qrY + 90); };
+  qr.src = 'https://api.qrserver.com/v1/create-qr-code/?size=200x200&margin=2&data=' + encodeURIComponent(SITE + '?utm_source=persona_card');
 }
 
 /* =========================================================
-   Onboarding（全屏單題式，似 Hinge）
+   Signup（3 步分組：我係邊個 / 想識邊種人 / 性格興趣＋同意）
    ========================================================= */
-const OB_STEPS = [
-  { key:'nick', q:'點稱呼你？', hint:'配對卡只會顯示化名，唔會公開真名。', type:'input', placeholder:'你嘅化名' },
-  { key:'threads', q:'你嘅 IG 或 Threads 帳號？', hint:'事但填一個都得。互選後先會交換。', type:'handle', placeholder:'英文帳號（例如 ray_hk6b）' },
-  { key:'selfGender', q:'我係…', hint:'揀返你嘅性別。', type:'select', options:['男仔','女仔'] },
-  { key:'age', q:'你幾多歲？', hint:'揀你嘅年齡段。', type:'select', options:['18–24','25–29','30–35','36–40','41–45','46–50','51+'] },
-  { key:'selfHeight', q:'你幾高？', hint:'用嚟做身高配對。', type:'select', options:['150–159cm','160–169cm','170–179cm','180cm 以上'] },
-  { key:'area', q:'平時主要出沒邊區？', hint:'香港三區揀一個。', type:'select', options:['港島','九龍','新界'] },
-  { key:'datingGoal', q:'你想搵咩關係？', hint:'拍拖定搵飯腳／行街傾偈都啱玩。', type:'select', options:['認真拍拖','由朋友開始','隨緣'] },
-  { key:'height', q:'想搵理想對象幾高？', hint:'可以揀「唔介意」。', type:'select', options:['159cm 以下','160–170cm','171–180cm','181cm 以上','唔介意'] },
-  { key:'prefAge', q:'想搵理想對象幾多歲？', hint:'可以揀「唔介意」。', type:'select', options:['18–24','25–29','30–35','36–40','41–45','46–50','51+','唔介意'] },
-  { key:'personalitySelf', q:'你係邊種性格？', hint:'揀最似你嘅一個。', type:'personality' },
-  { key:'personalityWant', q:'想搵邊種性格？', hint:'最多揀兩個，或揀「冇所謂」。', type:'personalityWant' },
-  { key:'interests', q:'你有咩興趣？', hint:'揀最少 1 個，可揀多個。', type:'interests' },
-  { key:'smoking', q:'你食唔食煙？', hint:'', type:'select', options:['完全唔食','偶爾食','經常食'] },
-  { key:'drinking', q:'你飲唔飲酒？', hint:'', type:'select', options:['完全唔飲','偶爾飲','經常飲'] },
-  { key:'christmasWish', q:'除夕夜想點過？', hint:'', type:'select', options:['維港倒數','飲酒 Chill','掃街食好西','有人傾計就得'] },
-  { key:'pin', q:'設定 4 位密碼', hint:'用嚟之後登入睇返配對。', type:'pin' }
-];
-let obIndex = 0;
-
-function showOnboarding() {
-  obIndex = 0;
-  $('onboarding').hidden = false;
-  renderObStep();
+function newDraft() {
+  return { nick: '', handle: '', gender: '', age: '', selfHeight: '', district: '', pin: '', pin2: '',
+    datingGoal: '', prefAge: '', prefHeight: '', smoking: '', drinking: '',
+    personalitySelf: '', personalityWant: [], interests: [] };
 }
-function hideOnboarding() { $('onboarding').hidden = true; }
-
-function renderObStep() {
-  const step = OB_STEPS[obIndex];
-  const body = $('ob-body');
-  $('ob-count').textContent = `第 ${obIndex + 1} 步 / 共 ${OB_STEPS.length} 步`;
-  $('ob-progress').style.width = Math.round((obIndex + 1) / OB_STEPS.length * 100) + '%';
-  $('ob-back').hidden = obIndex === 0;
-  $('ob-next').textContent = obIndex === OB_STEPS.length - 1 ? '🎆 加入除夕盲盒' : '繼續';
-  $('ob-next').disabled = false;
-
-  let html = `<h2 class="ob-question">${step.q}</h2>`;
-  if (step.hint) html += `<p class="ob-hint">${step.hint}</p>`;
-
-  if (step.type === 'input' || step.type === 'handle' || step.type === 'pin') {
-    const t = step.type === 'pin' ? 'password' : 'text';
-    const extra = step.type === 'handle' ? 'autocapitalize="off" spellcheck="false"' : step.type === 'pin' ? 'inputmode="numeric" maxlength="4" pattern="[0-9]*"' : '';
-    html += `<input class="text-input" id="ob-input" type="${t}" ${extra} placeholder="${step.placeholder}" value="${state[step.key] || ''}">`;
-    html += `<p class="error" id="ob-error" hidden></p>`;
-  } else if (step.type === 'select') {
-    html += `<div class="seg-grid cols-2">`;
-    step.options.forEach(o => {
-      const on = state[step.key] === o ? ' on' : '';
-      html += `<button class="seg-btn${on}" data-v="${o}">${o}</button>`;
-    });
-    html += `</div>`;
-    html += `<p class="error" id="ob-error" hidden></p>`;
-  } else if (step.type === 'personality') {
-    html += `<div class="seg-grid">`;
-    Object.entries(PERSONALITIES).forEach(([k, p]) => {
-      if (k === 'any') return;
-      const on = state.personalitySelf === k ? ' on' : '';
-      html += `<button class="seg-btn${on}" data-v="${k}" style="text-align:left;"><strong>${p.emoji} ${p.label}</strong><br><span style="font-size:11px;color:var(--muted);font-weight:500;">${p.desc}</span></button>`;
-    });
-    html += `</div>`;
-  } else if (step.type === 'personalityWant') {
-    html += `<div class="seg-grid">`;
-    Object.entries(PERSONALITIES).forEach(([k, p]) => {
-      const on = state.personalityWant.includes(k) ? ' on' : '';
-      html += `<button class="seg-btn${on}" data-v="${k}" style="text-align:left;"><strong>${p.emoji} ${p.label}</strong><br><span style="font-size:11px;color:var(--muted);font-weight:500;">${p.desc}</span></button>`;
-    });
-    html += `</div>`;
-  } else if (step.type === 'interests') {
-    html += `<div class="chip-row">`;
-    INTERESTS.forEach(it => {
-      const on = state.interests.has(it) ? ' on' : '';
-      html += `<button class="chip${on}" data-v="${it}">${interestTag(it)}</button>`;
-    });
-    html += `</div>`;
-    html += `<p class="error" id="ob-error" hidden></p>`;
-  }
-
-  body.innerHTML = html;
-  bindObStep(step);
+function openSignup() {
+  if (state.phase !== 'recruiting') { toast(state.phase === 'upcoming' ? '招募期仲未開始，12/26 00:00 開始。' : '今屆新登記已截止。'); return; }
+  state.draft = newDraft();
+  state.suStep = 1;
+  state.handleCheck = { value: '', status: '' };
+  openSheet('參加 2026 除夕戀愛盲盒', '<div id="su-root"></div>');
+  renderSignupStep();
+  track('signup_start');
 }
-
-function bindObStep(step) {
-  const input = $('ob-input');
-  if (input) {
-    input.addEventListener('input', () => {
-      state[step.key] = input.value;
-      if (step.key === 'threads') state.threads = input.value.trim().replace(/^@+/, '');
-    });
-    if (step.key === 'pin') input.addEventListener('input', () => { input.value = input.value.replace(/\D/g, '').slice(0,4); state.pin = input.value; });
-    return;
+function suOpts(group, list, cur) {
+  return `<div class="opt-grid">${list.map(v => `<button type="button" class="opt-btn ${cur === v ? 'on' : ''}" data-act="su-pick" data-group="${group}" data-value="${esc(v)}">${esc(v)}</button>`).join('')}</div>`;
+}
+function renderSignupStep() {
+  const root = $('su-root');
+  if (!root) return;
+  const d = state.draft;
+  const step = state.suStep;
+  let title = '', sub = '', body = '';
+  if (step === 1) {
+    title = '我係邊個？';
+    sub = '基本資料＋登入用嘅 4 位密碼（之後用嚟睇返配對）。';
+    body = `
+      <div class="field"><label for="su-nick">化名 <span class="req">*</span></label>
+        <input class="text-input" id="su-nick" maxlength="20" autocomplete="off" placeholder="配對卡會顯示呢個名（1–20 字）" value="${esc(d.nick)}"></div>
+      <div class="field"><label for="su-handle">IG 或 Threads 帳號 <span class="req">*</span> <span class="opt-tag">事但填一個</span></label>
+        <input class="text-input" id="su-handle" maxlength="30" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="英文帳號（例如 ray_hk6b）" value="${esc(d.handle)}">
+        <p class="handle-msg" id="su-handle-msg" aria-live="polite"></p>
+        <p class="hint">互選後先會交換。請填真實帳號；假帳號經舉報會被隱藏。</p></div>
+      <div class="field"><span class="field-label">我係 <span class="req">*</span></span>${suOpts('gender', ['男仔', '女仔'], d.gender)}</div>
+      <div class="field"><span class="field-label">年齡段 <span class="req">*</span></span>${suOpts('age', AGE_OPTIONS, d.age)}</div>
+      <div class="field"><span class="field-label">身高 <span class="req">*</span></span>${suOpts('selfHeight', SELF_HEIGHT_OPTIONS, d.selfHeight)}</div>
+      <div class="field"><span class="field-label">平時主要出沒區 <span class="req">*</span></span>${suOpts('district', DISTRICT_OPTIONS, d.district)}</div>
+      <div class="field"><label for="su-pin">設定 4 位數字密碼 <span class="req">*</span></label>
+        <input class="text-input" id="su-pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="new-password" placeholder="4 位數字" value="${esc(d.pin)}" style="margin-bottom:8px;">
+        <label for="su-pin2" style="margin-top:4px;">再輸入一次確認密碼 <span class="req">*</span></label>
+        <input class="text-input" id="su-pin2" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="new-password" placeholder="再輸入 4 位數字" value="${esc(d.pin2)}">
+        <p class="hint">🔑 忘記 PIN？可以 IG／Threads 私訊 @6bpodcasts，或電郵 hello@6bpodcasts.com 聯絡我哋重設。我哋唔會用電話／電郵主動問你攞 PIN。</p></div>`;
+  } else if (step === 2) {
+    title = '想識邊種人？';
+    sub = '呢啲條件會影響配對排序（唔會硬性篩走人）。';
+    body = `
+      <div class="field"><span class="field-label">交友目的 <span class="req">*</span></span>${suOpts('datingGoal', GOAL_OPTIONS, d.datingGoal)}</div>
+      <div class="field"><span class="field-label">想搵理想對象年齡 <span class="req">*</span></span>${suOpts('prefAge', PREF_AGE_OPTIONS, d.prefAge)}</div>
+      <div class="field"><span class="field-label">想搵理想對象身高 <span class="req">*</span></span>${suOpts('prefHeight', PREF_HEIGHT_OPTIONS, d.prefHeight)}</div>
+      <div class="field"><span class="field-label">食煙習慣 <span class="req">*</span></span>${suOpts('smoking', SMOKE_OPTIONS, d.smoking)}</div>
+      <div class="field"><span class="field-label">飲酒習慣 <span class="req">*</span></span>${suOpts('drinking', DRINK_OPTIONS, d.drinking)}</div>`;
+  } else {
+    title = '性格・興趣・同意';
+    sub = '最後一步！揀完就可以加入今晚嘅盲盒。';
+    const pSelf = PERSONALITY_KEYS.map(k => `<button type="button" class="opt-btn ${d.personalitySelf === k ? 'on' : ''}" data-act="su-pick" data-group="personalitySelf" data-value="${k}" style="flex:1 1 46%;text-align:left;padding:11px 12px;"><strong>${PERSONALITIES[k].emoji} ${PERSONALITIES[k].label}</strong><br><span style="font-size:11px;color:var(--muted);font-weight:500;">${PERSONALITIES[k].desc}</span></button>`).join('');
+    const pWant = [...PERSONALITY_KEYS, 'any'].map(k => `<button type="button" class="opt-btn ${d.personalityWant.includes(k) ? 'on' : ''}" data-act="su-pick" data-group="personalityWant" data-value="${k}" style="flex:1 1 46%;text-align:left;padding:11px 12px;"><strong>${PERSONALITIES[k].emoji} ${PERSONALITIES[k].label}</strong></button>`).join('');
+    const its = INTERESTS.map(it => `<button type="button" class="chip ${d.interests.includes(it) ? 'on' : ''}" data-act="su-pick" data-group="interests" data-value="${esc(it)}">${esc(interestTag(it))}</button>`).join('');
+    body = `
+      <div class="field"><span class="field-label">你嘅性格 <span class="req">*</span> <span class="opt-tag">揀最似你嘅一個</span></span><div style="display:flex;flex-wrap:wrap;gap:8px;">${pSelf}</div></div>
+      <div class="field"><span class="field-label">想搵邊種性格 <span class="req">*</span> <span class="opt-tag">最多 2 個，或揀「冇所謂」</span></span><div style="display:flex;flex-wrap:wrap;gap:8px;">${pWant}</div></div>
+      <div class="field"><span class="field-label">興趣 <span class="req">*</span> <span class="opt-tag">揀 1–4 個</span></span><div class="chip-row">${its}</div><p class="counter" id="su-interest-count">已揀 ${d.interests.length} / 4</p></div>
+      <div class="card" style="background:var(--surface2);padding:12px 14px;">
+        <label class="check" style="padding-top:0;"><input type="checkbox" id="su-age"><span><strong>18+ 及配對資料分享同意（必需）</strong>：我已滿 18 歲，並同意路邊儲存我嘅配對資料（化名、性別、年齡段、身高、出沒區、習慣、性格、興趣、理想對象條件），按私隱說明用嚟配對同向合拍對象顯示。</span></label>
+        <label class="check"><input type="checkbox" id="su-marketing"><span>（自願）我想收到路邊電台線下活動、配對場同節目相關資訊（可經 Threads／IG 私訊、WhatsApp 或 Email 聯絡我）。唔勾唔影響登記。</span></label>
+        <label class="check"><input type="checkbox" id="su-partner"><span>（自願）同意路邊將我嘅稱呼、IG／Threads 帳號同我提供嘅聯絡方式，分享俾線下活動合作夥伴聯絡我講活動詳情。唔勾唔影響登記。</span></label>
+      </div>
+      ${privacyHtml()}`;
   }
-  const err = $('ob-error');
-  document.querySelectorAll('#ob-body [data-v]').forEach(b => b.addEventListener('click', () => {
-    if (step.type === 'select' || step.type === 'personality') {
-      document.querySelectorAll('#ob-body [data-v]').forEach(x => x.classList.remove('on'));
-      b.classList.add('on');
-      state[step.key] = b.dataset.v;
-      if (step.key === 'personalitySelf') state.personalitySelf = b.dataset.v;
-      if (err) err.hidden = true;
-    } else if (step.type === 'personalityWant') {
-      const v = b.dataset.v;
-      if (v === 'any') { state.personalityWant = ['any']; document.querySelectorAll('#ob-body [data-v]').forEach(x => x.classList.toggle('on', x.dataset.v === 'any')); }
-      else {
-        state.personalityWant = state.personalityWant.filter(x => x !== 'any');
-        if (state.personalityWant.includes(v)) state.personalityWant = state.personalityWant.filter(x => x !== v);
-        else { if (state.personalityWant.length >= 2) { toast('最多揀兩個性格'); return; } state.personalityWant.push(v); }
-        b.classList.toggle('on');
-      }
-    } else if (step.type === 'interests') {
-      const v = b.dataset.v;
-      if (state.interests.has(v)) state.interests.delete(v);
-      else state.interests.add(v);
-      b.classList.toggle('on');
+  root.innerHTML = `
+    <div class="su-progress"><span>第 ${step} 步 / 共 3 步</span><div class="progress-track"><div class="progress-fill" style="width:${Math.round(step / 3 * 100)}%"></div></div></div>
+    <h3 class="su-h">${esc(title)}</h3>
+    <p class="su-hint">${esc(sub)}</p>
+    ${body}
+    <p class="error" id="su-error" role="alert" hidden></p>
+    <div class="su-nav ${step > 1 ? '' : 'single'}">
+      ${step > 1 ? '<button type="button" class="btn-back" data-act="su-back">← 上一步</button>' : ''}
+      <button type="button" class="btn-primary" data-act="${step < 3 ? 'su-next' : 'su-submit'}" id="su-next">${step < 3 ? '繼續' : '🎆 加入 2026 除夕戀愛盲盒'}</button>
+    </div>`;
+  const nick = $('su-nick'); if (nick) nick.addEventListener('input', () => { state.draft.nick = nick.value; });
+  const handle = $('su-handle');
+  if (handle) handle.addEventListener('input', () => { state.draft.handle = handle.value; state.handleCheck = { value: '', status: '' }; updateSuHandleUI(); scheduleHandleCheck(); });
+  const pin = $('su-pin'); if (pin) pin.addEventListener('input', () => { pin.value = pin.value.replace(/\D/g, '').slice(0, 4); state.draft.pin = pin.value; });
+  const pin2 = $('su-pin2'); if (pin2) pin2.addEventListener('input', () => { pin2.value = pin2.value.replace(/\D/g, '').slice(0, 4); state.draft.pin2 = pin2.value; });
+  updateSuHandleUI();
+}
+function updateSuHandleUI() {
+  const el = $('su-handle-msg');
+  if (!el) return;
+  const h = String(state.draft.handle || '').trim().replace(/^@+/, '');
+  if (!h) { el.textContent = ''; el.className = 'handle-msg'; return; }
+  if (!/^[A-Za-z0-9_.]{3,30}$/.test(h)) { el.textContent = '請填英文帳號（3–30 位，只可用字母、數字、底線、點號）'; el.className = 'handle-msg bad'; return; }
+  if (state.handleCheck.value !== h) { el.textContent = '檢查緊有冇人用過…'; el.className = 'handle-msg'; return; }
+  const lower = h.toLowerCase();
+  if (state.handleCheck.status === 'ok') {
+    el.innerHTML = `✅ 可以使用 <strong>@${esc(lower)}</strong> · <a href="https://www.threads.com/@${esc(lower)}" target="_blank" rel="noopener noreferrer">預覽 Threads ↗</a> · <a href="https://www.instagram.com/${esc(lower)}/" target="_blank" rel="noopener noreferrer">IG ↗</a>`;
+    el.className = 'handle-msg good';
+  } else if (state.handleCheck.status === 'taken') {
+    el.textContent = '❌ 呢個帳號已經登記過，請直接用 PIN 登入。';
+    el.className = 'handle-msg bad';
+  } else {
+    el.textContent = '暫時檢查唔到，提交時會再檢查。';
+    el.className = 'handle-msg';
+  }
+}
+function scheduleHandleCheck() {
+  clearTimeout(state.handleTimer);
+  const h = String(state.draft.handle || '').trim().replace(/^@+/, '');
+  if (!/^[A-Za-z0-9_.]{3,30}$/.test(h)) return;
+  state.handleTimer = setTimeout(async () => {
+    try {
+      const ok = await rpcAnon('check_handle_available', { p_handle: h });
+      if (state.draft.handle.trim().replace(/^@+/, '') !== h) return;
+      state.handleCheck = { value: h, status: ok ? 'ok' : 'taken' };
+    } catch {
+      state.handleCheck = { value: h, status: 'error' };
     }
-  }));
+    updateSuHandleUI();
+  }, 450);
 }
-
-function validateObStep() {
-  const step = OB_STEPS[obIndex];
-  const err = $('ob-error');
-  const setErr = m => { if (err) { err.textContent = m; err.hidden = false; } else toast(m); return false; };
-
-  switch (step.key) {
-    case 'nick': if (!state.nick.trim() || state.nick.trim().length < 1) return setErr('請填你嘅化名。'); break;
-    case 'threads': {
-      const h = state.threads;
-      if (!/^[A-Za-z0-9_.]{3,30}$/.test(h)) return setErr('請填英文 IG / Threads 帳號（只可用字母、數字、底線或點號）。');
-      break;
+function suError(msg) {
+  const el = $('su-error');
+  if (!el) { toast(msg); return; }
+  el.textContent = msg;
+  el.hidden = false;
+  el.scrollIntoView({ block: 'nearest' });
+}
+async function validateSuStep(step) {
+  const d = state.draft;
+  if (step === 1) {
+    if (d.nick.trim().length < 1 || d.nick.trim().length > 20) return '請填化名（1–20 字）。';
+    const h = d.handle.trim().replace(/^@+/, '');
+    if (!/^[A-Za-z0-9_.]{3,30}$/.test(h)) return '請填英文 IG／Threads 帳號（3–30 位，只可用字母、數字、底線、點號）。';
+    if (state.handleCheck.value !== h || state.handleCheck.status !== 'ok') {
+      try {
+        if (state.handleCheck.value !== h || state.handleCheck.status === '') {
+          const ok = await rpcAnon('check_handle_available', { p_handle: h });
+          state.handleCheck = { value: h, status: ok ? 'ok' : 'taken' };
+          updateSuHandleUI();
+        }
+      } catch { state.handleCheck = { value: h, status: 'error' }; updateSuHandleUI(); }
+      if (state.handleCheck.status === 'taken') return '呢個帳號已經登記過，請直接登入。';
     }
-    case 'selfGender': if (!state.selfGender) return setErr('請揀你嘅性別。'); break;
-    case 'age': if (!state.age) return setErr('請揀年齡段。'); break;
-    case 'selfHeight': if (!state.selfHeight) return setErr('請揀身高。'); break;
-    case 'area': if (!state.area) return setErr('請揀出沒區。'); break;
-    case 'personalitySelf': if (!state.personalitySelf) return setErr('請揀你嘅性格。'); break;
-    case 'personalityWant': if (!state.personalityWant.length) return setErr('請揀想搵嘅性格。'); break;
-    case 'interests': if (!state.interests.size) return setErr('請揀至少一個興趣。'); break;
-    case 'smoking': if (!state.smoking) return setErr('請揀食煙習慣。'); break;
-    case 'drinking': if (!state.drinking) return setErr('請揀飲酒習慣。'); break;
-    case 'pin': if (!/^\d{4}$/.test(state.pin)) return setErr('請設定 4 位數字密碼。'); break;
+    if (!d.gender) return '請揀「我係」。';
+    if (!d.age) return '請揀年齡段。';
+    if (!d.selfHeight) return '請揀身高。';
+    if (!d.district) return '請揀「平時主要出沒區」。';
+    if (!/^\d{4}$/.test(d.pin)) return '請設定 4 位數字密碼。';
+    if (d.pin2 !== d.pin) return '兩次輸入嘅 4 位密碼唔一致。';
+    return '';
   }
-  if (err) err.hidden = true;
-  return true;
+  if (step === 2) {
+    if (!d.datingGoal) return '請揀交友目的。';
+    if (!d.prefAge) return '請揀想搵理想對象年齡。';
+    if (!d.prefHeight) return '請揀想搵理想對象身高。';
+    if (!d.smoking) return '請揀食煙習慣。';
+    if (!d.drinking) return '請揀飲酒習慣。';
+    return '';
+  }
+  if (!d.personalitySelf) return '請揀你嘅性格。';
+  if (!d.personalityWant.length) return '請揀想搵邊種性格（最多 2 個）。';
+  if (d.interests.length < 1) return '請揀至少 1 個興趣。';
+  if (d.interests.length > 4) return '興趣最多揀 4 個。';
+  if (!$('su-age')?.checked) return '請確認 18+ 及配對資料分享同意。';
+  return '';
 }
-
-$('ob-next').addEventListener('click', async () => {
-  if (!validateObStep()) return;
-  if (obIndex < OB_STEPS.length - 1) { obIndex++; renderObStep(); return; }
-  await submitSignup();
-});
-
-$('ob-back').addEventListener('click', () => { if (obIndex > 0) { obIndex--; renderObStep(); } });
-
-$('ob-skip').addEventListener('click', () => {
-  // 快速示範：跳過填表，直接睇示範數據
-  state.joined = true;
-  state.nick = state.nick || '示範用戶';
-  state.selfGender = state.selfGender || '男仔';
-  state.age = state.age || '28';
-  state.area = state.area || '九龍';
-  state.personalitySelf = state.personalitySelf || 'energetic';
-  hideOnboarding();
-  renderBlindBox();
-  renderNotes();
-  renderProfile();
-  toast('已進入示範模式，可以自由瀏覽 4 個分頁。');
-});
-
-$('bb-join').addEventListener('click', () => showOnboarding());
-
+function mapSignupError(msg) {
+  if (!msg) return '暫時未能提交，請稍後再試。';
+  if (msg.includes('profiles_public_threads_handle_key') || msg.includes('duplicate key')) return '呢個 IG／Threads 帳號已登記，請用 PIN 登入。';
+  if (msg.includes('registration_closed')) return '今屆新登記已截止。';
+  if (msg.includes('invalid_personality') || msg.includes('invalid_profile')) return '有欄位格式唔啱，請檢查後再試。';
+  if (msg.includes('session_or_consent_required')) return '請重新整理頁面再試。';
+  if (msg.includes('session_failed') || msg.includes('backend_unavailable')) return '連線暫時有問題，請稍後再試。';
+  return '暫時未能提交，請稍後再試。';
+}
 async function submitSignup() {
-  const btn = $('ob-next');
-  btn.disabled = true;
-  btn.textContent = '加入中…';
-
-  if (DEMO) {
-    await sleep(700);
-    state.joined = true;
-    hideOnboarding();
-    renderBlindBox();
-    renderNotes();
-    renderProfile();
-    toast(`🎆 ${state.nick}，已成功加入除夕盲盒！`);
-    switchTab('blindbox');
-    return;
-  }
-
-  // 正式模式：真實提交
+  const err = await validateSuStep(3);
+  if (err) { suError(err); return; }
+  if (state.busy) return;
+  state.busy = true;
+  const btn = $('su-next');
+  if (btn) { btn.disabled = true; btn.textContent = '提交中…'; }
+  const d = state.draft;
   try {
+    await ensureSession();
+    const utm = new URLSearchParams(location.search).get('utm_source') || 'direct';
     await rpc('submit_public_profile', {
       p_consent: true,
-      p_threads_handle: state.threads,
-      p_nickname: state.nick.trim(),
-      p_gender: state.selfGender,
-      p_looking_for: state.selfGender === '男仔' ? '女仔' : '男仔',
-      p_age_band: state.age,
-      p_self_height: state.selfHeight,
-      p_district: state.area,
-      p_preferred_height: state.height,
-      p_preferred_age: state.prefAge,
-      p_smoking: state.smoking,
-      p_drinking: state.drinking,
-      p_pin: state.pin,
-      p_dating_goal: state.datingGoal || null,
-      p_christmas_wish: state.christmasWish || null,
-      p_interests: Array.from(state.interests),
-      p_personality_self: state.personalitySelf,
-      p_personality_want: [...state.personalityWant]
+      p_threads_handle: d.handle.trim().replace(/^@+/, ''),
+      p_nickname: d.nick.trim(),
+      p_gender: d.gender,
+      p_looking_for: d.gender === '男仔' ? '女仔' : '男仔',
+      p_age_band: d.age,
+      p_district: d.district,
+      p_interests: d.interests,
+      p_personality_self: d.personalitySelf,
+      p_personality_want: d.personalityWant,
+      p_utm_source: utm,
+      p_marketing_consent: !!$('su-marketing')?.checked,
+      p_partner_share_consent: !!$('su-partner')?.checked,
+      p_smoking: d.smoking,
+      p_drinking: d.drinking,
+      p_preferred_height: d.prefHeight,
+      p_self_height: d.selfHeight,
+      p_preferred_age: d.prefAge,
+      p_pin: d.pin,
+      p_dating_goal: d.datingGoal,
+      p_reply_speed: null,
+      p_ideal_date: null,
+      p_christmas_wish: null
     });
-    state.joined = true;
-    hideOnboarding();
-    renderBlindBox();
-    renderNotes();
-    renderProfile();
-    toast(`🎆 已成功加入除夕盲盒！`);
+    try { await rpc('join_active_round', {}); } catch (e) { /* 已登記；入局提示會喺首頁顯示 */ }
+    state.profile = await rpc('get_my_round_profile');
+    await reloadCenter(false);
+    state.draft = null;
+    closeSheet();
     switchTab('blindbox');
+    toast(`🎆 ${d.nick.trim()}，已成功加入 2026 除夕戀愛盲盒！`);
+    track('signup_complete', { personality: d.personalitySelf });
   } catch (e) {
-    btn.disabled = false;
-    btn.textContent = '🎆 加入除夕盲盒';
-    toast(e?.message?.includes('profiles_public_threads_handle_key') ? '呢個帳號已登記，請用密碼登入。' : '暫時未能提交，請稍後再試。');
+    suError(mapSignupError(e.message));
+    if (btn) { btn.disabled = false; btn.textContent = '🎆 加入 2026 除夕戀愛盲盒'; }
+  } finally {
+    state.busy = false;
   }
 }
 
-/* ---------- 正式模式：Supabase ---------- */
-let session, sessionPromise;
-const supabaseBase = hasSupabase ? cfg.SUPABASE_URL.replace(/\/$/, '') : '';
-
-async function openSession() {
-  const res = await fetch(supabaseBase + '/auth/v1/signup', {
-    method:'POST', headers:{ 'Content-Type':'application/json', apikey: cfg.SUPABASE_ANON_KEY }, body: JSON.stringify({ data: {} })
+/* ---------- Login sheet ---------- */
+function openLogin() {
+  if (state.profile) { toast('你已經登入緊。'); return; }
+  openSheet('用 PIN 登入', `
+    <div class="field"><label for="lg-handle">IG 或 Threads 帳號 <span class="req">*</span></label>
+      <input class="text-input" id="lg-handle" autocapitalize="off" autocomplete="off" spellcheck="false" maxlength="30" placeholder="你登記時填嘅帳號（例如 ray_hk6b）"></div>
+    <div class="field"><label for="lg-pin">4 位數字密碼 <span class="req">*</span></label>
+      <input class="text-input" id="lg-pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="4 位數字"></div>
+    <p class="error" id="lg-error" role="alert" hidden></p>
+    <button type="button" class="btn-primary" id="lg-submit" style="margin-top:6px;">登入睇返配對</button>
+    <p class="hint">🔑 忘記 PIN？可以 IG／Threads 私訊 @6bpodcasts，或電郵 hello@6bpodcasts.com 聯絡我哋重設。基於私隱，登入錯誤唔會講明係帳號定 PIN 錯。</p>
+    <p class="hint">仲未登記？<button type="button" class="link-btn" data-act="open-signup" style="color:var(--gold);text-decoration:underline;padding:0;">去免費參加 →</button></p>`);
+  const pin = $('lg-pin'); if (pin) pin.addEventListener('input', () => { pin.value = pin.value.replace(/\D/g, '').slice(0, 4); });
+  const submit = $('lg-submit');
+  if (submit) submit.addEventListener('click', submitLogin);
+}
+async function submitLogin() {
+  const handle = ($('lg-handle')?.value || '').trim().replace(/^@+/, '');
+  const pin = ($('lg-pin')?.value || '').trim();
+  const errEl = $('lg-error');
+  const showErr = m => { if (errEl) { errEl.textContent = m; errEl.hidden = false; } else toast(m); };
+  if (!handle || !/^\d{4}$/.test(pin)) { showErr('請輸入 IG／Threads 帳號同 4 位數字密碼。'); return; }
+  if (errEl) errEl.hidden = true;
+  const btn = $('lg-submit');
+  if (btn) { btn.disabled = true; btn.textContent = '登入中…'; }
+  try {
+    await ensureSession();
+    const rows = await rpc('login_with_pin', { p_threads_handle: handle, p_pin: pin });
+    const prof = Array.isArray(rows) ? rows[0] : rows;
+    if (!prof) { showErr('帳號或 PIN 唔正確（或者短時間內試過太多次），請再試一次。'); return; }
+    state.profile = await rpc('get_my_round_profile');
+    if (!state.profile) { showErr('暫時未能載入資料，請再試一次。'); return; }
+    await reloadCenter(false);
+    closeSheet();
+    switchTab('blindbox');
+    toast('已登入，幫你載入返資料。');
+    track('return_visit');
+  } catch (e) {
+    showErr('暫時未能登入，請稍後再試。');
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = '登入睇返配對'; }
+  }
+}
+async function logout() {
+  clearStored();
+  state.profile = null; state.center = null; state.prefsOpen = false; state.prefDraft = null; state.thread = null;
+  switchTab('blindbox');
+  toast('已登出。');
+}
+async function withdraw() {
+  const ok = await openConfirm({
+    title: '退出並刪除我嘅資料？',
+    body: '<p>刪除後會即時移除你嘅配對資料（包括性格、興趣、配對紀錄同已收到嘅紙仔），<strong>無法復原</strong>，之後同一帳號可以重新登記。</p>',
+    okLabel: '確認永久刪除', cancelLabel: '取消', danger: true
   });
-  if (!res.ok) throw new Error(await res.text());
-  const s = await res.json();
-  return { access_token: s.access_token, refresh_token: s.refresh_token };
+  if (!ok) return;
+  try {
+    await rpc('withdraw_public_profile');
+    clearStored();
+    state.profile = null; state.center = null; state.undo = null; state.prefsOpen = false;
+    switchTab('blindbox');
+    toast('已退出配對並刪除你嘅資料。');
+  } catch (e) {
+    toast('暫時未能刪除，請稍後再試或私訊 @6bpodcasts。');
+  }
 }
 
-async function rpc(name, body = {}) {
-  if (!sessionPromise) sessionPromise = openSession().then(s => session = s).finally(() => { sessionPromise = null; });
-  await sessionPromise;
-  const res = await fetch(`${supabaseBase}/rest/v1/rpc/${name}`, {
-    method:'POST', headers:{ 'Content-Type':'application/json', apikey: cfg.SUPABASE_ANON_KEY, Authorization:`Bearer ${session.access_token}` }, body: JSON.stringify(body)
+/* ---------- Blind box actions ---------- */
+async function doJoinRound() {
+  const chk = $('join-confirm');
+  if (!chk?.checked) { toast('請先勾選「活躍確認」。'); return; }
+  const wa = ($('join-whatsapp')?.value || '').trim();
+  const em = ($('join-email')?.value || '').trim();
+  if (em && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) { toast('Email 格式唔啱，請檢查。'); return; }
+  if (state.busy) return;
+  state.busy = true;
+  try {
+    await rpc('join_active_round', {
+      p_whatsapp: wa || null,
+      p_email: em || null,
+      p_offline_priority: !!$('join-offline')?.checked
+    });
+    state.profile = await rpc('get_my_round_profile');
+    await reloadCenter(false);
+    renderAll();
+    toast('🎆 已一㩒入局！等 12/31 晚上 8:00 開盒。');
+  } catch (e) {
+    const m = e.message || '';
+    if (m.includes('registration_closed')) toast('今屆登記已截止。');
+    else if (m.includes('invalid_email')) toast('Email 格式唔啱，請檢查。');
+    else if (m.includes('invalid_whatsapp')) toast('請輸入有效 WhatsApp 號碼（8 位以上）。');
+    else toast('暫時未能入局，請稍後再試。');
+  } finally { state.busy = false; }
+}
+async function doOpenBox() {
+  if (state.busy) return;
+  state.busy = true;
+  try {
+    await reloadCenter(true);
+    renderAll();
+    track('box_open');
+    if (state.center?.opened) {
+      const n = (state.center.box || []).length;
+      toast(n ? `🎁 已開盒，幫你揀咗 ${n} 位合拍對象！` : '今次暫時未有合適人選，遲啲再返嚟睇。');
+    }
+  } catch (e) { toast('暫時未能開盒，請稍後再試。'); }
+  finally { state.busy = false; }
+}
+function findCandidate(id) {
+  const c = state.center;
+  if (!c) return null;
+  for (const list of [c.box, c.waiting, c.mutual, c.inbox]) {
+    if (Array.isArray(list)) { const hit = list.find(x => x.profile_id === id); if (hit) return hit; }
+  }
+  return null;
+}
+async function doInterest(id) {
+  if (state.busy) return;
+  const c = findCandidate(id);
+  state.busy = true;
+  try {
+    await rpc('round_save_interest', { p_target: id });
+    await reloadCenter(false);
+    renderAll();
+    const after = findCandidate(id);
+    if (after?.threads_handle) { toast(`💛 對方都想認識你！已交換 ${after.threads_handle}`); track('mutual_match'); }
+    else toast(`💛 已對 ${c?.nickname || '對方'} 發送「想認識」，等對方回覆。`);
+    track('like_candidate');
+  } catch (e) {
+    const m = e.message || '';
+    if (m.includes('interest_closed')) toast('互選期已結束。');
+    else if (m.includes('interest_limit_reached')) toast('今日「想認識」已到上限，聽日再試。');
+    else if (m.includes('not_revealed')) toast('仲未開盒。');
+    else if (m.includes('candidate_unavailable')) { toast('呢個對象暫時唔可以操作。'); await reloadCenter(false); renderAll(); }
+    else toast('暫時未能發送，請稍後再試。');
+  } finally { state.busy = false; }
+}
+async function doSkip(id) {
+  if (state.busy) return;
+  const c = findCandidate(id);
+  state.busy = true;
+  try {
+    const ok = await rpc('round_skip_candidate', { p_target: id });
+    if (!ok) { toast('暫時未能略過。'); return; }
+    state.undo = { id, name: c?.nickname || '呢位對象', deadline: Date.now() + 15000 };
+    await reloadCenter(false);
+    renderAll();
+    renderUndoBar();
+  } catch (e) { toast('暫時未能略過，請稍後再試。'); }
+  finally { state.busy = false; }
+}
+async function doUndoSkip() {
+  const u = state.undo;
+  if (!u) return;
+  state.undo = null;
+  try {
+    const ok = await rpc('round_undo_skip', { p_target: u.id });
+    await reloadCenter(false);
+    renderAll();
+    renderUndoBar();
+    toast(ok ? '已撤銷略過，對象已返返盲盒。' : '15 秒已過，撤銷唔到。');
+  } catch (e) { toast('暫時未能撤銷。'); }
+}
+async function doClaimBonus(kind) {
+  if (state.busy) return;
+  state.busy = true;
+  try {
+    if (kind === 'bonus') await rpc('claim_bonus_slot', {});
+    else await rpc('claim_share_bonus', {});
+    await reloadCenter(false);
+    renderAll();
+    track('bonus_claim', { channel: kind });
+    toast(kind === 'bonus' ? '🎁 已領取 BONUS（+1 格）！' : '🎁 已解鎖分享加碼（+2 格）！');
+  } catch (e) { toast('暫時未能領取，請稍後再試。'); }
+  finally { state.busy = false; }
+}
+async function doPause() {
+  if (!state.profile || state.busy) return;
+  const next = !state.profile.matching_paused;
+  state.busy = true;
+  try {
+    const ok = await rpc('set_profile_paused', { p_paused: next });
+    if (ok !== true) throw new Error('not_saved');
+    state.profile.matching_paused = next;
+    await reloadCenter(false);
+    renderAll();
+    toast(next ? '已暫停配對，你唔會出現喺其他人嘅盲盒。' : '已恢復配對。');
+  } catch (e) { toast('暫時未能更新配對狀態，請稍後再試。'); }
+  finally { state.busy = false; }
+}
+async function savePrefs() {
+  const d = state.prefDraft;
+  if (!d) return;
+  try {
+    await rpc('round_update_preferences', {
+      p_dating_goal: d.datingGoal || null,
+      p_preferred_age: d.preferredAge || null,
+      p_preferred_height: d.preferredHeight || null,
+      p_district: d.district || null
+    });
+    state.profile = await rpc('get_my_round_profile');
+    state.prefsOpen = false;
+    await reloadCenter(false);
+    renderAll();
+    toast('✅ 已更新擇偶條件。');
+  } catch (e) { toast('暫時未能儲存，請稍後再試。'); }
+}
+
+/* ---------- Notes thread ---------- */
+async function openThread(targetId) {
+  const c = findCandidate(targetId);
+  state.thread = { targetId };
+  state.notes = [];
+  const name = c?.nickname || '匿名對象';
+  openSheet(`💌 匿名紙仔 · ${name}`, `<div id="th-root"><div class="skel" style="height:80px;"></div></div>`);
+  try {
+    const rows = await rpc('round_get_notes', { p_target: targetId });
+    state.notes = Array.isArray(rows) ? rows : [];
+  } catch { state.notes = []; }
+  renderThread();
+}
+function renderThread() {
+  const root = $('th-root');
+  if (!root || !state.thread) return;
+  const c = findCandidate(state.thread.targetId);
+  const closed = state.phase === 'closed' || (state.round && serverNow() >= Date.parse(state.round.mutual_closes_at));
+  const msgs = state.notes.map(n => `<div class="msg ${n.sender_is_me ? 'me' : 'them'}">${esc(n.body)}<span class="msg-time">${esc(fmtMDHM(n.created_at))}</span></div>`).join('');
+  root.innerHTML = `
+    ${c ? `<div class="head" style="margin-bottom:8px;"><div class="avatar ${c.gender === '女仔' ? 'f' : 'm'}">${esc(String(c.nickname || '?').slice(0, 1).toUpperCase())}</div><div class="who"><div class="name" style="font-size:15px;">${esc(c.nickname || '匿名')}</div><div class="meta">${esc(c.gender || '')}${c.age_band ? ` · ${esc(c.age_band)} 歲` : ''}${c.district ? ` · ${esc(c.district)}` : ''}</div></div></div>` : ''}
+    <div class="msg-list" id="th-msgs">${msgs || '<p class="section-sub">仲未有紙仔。傳第一句打招呼啦（80 字內）。</p>'}</div>
+    ${closed ? '<p class="hint">互選期已結束，只可以睇返對話。</p>' : `
+    <div class="note-form">
+      <input class="text-input" id="th-input" maxlength="80" placeholder="傳一句匿名紙仔（限 80 字）…" autocomplete="off">
+      <button type="button" class="note-send" data-act="send-note">傳紙仔</button>
+    </div>
+    <div class="chip-row" style="margin-top:10px;">
+      <button type="button" class="chip" data-act="th-quick" data-v="Hi！除夕準備點過呀？🎆">🎆 除夕點過？</button>
+      <button type="button" class="chip" data-act="th-quick" data-v="見我哋幾啱頻，純粹打個招呼唔好怕醜哈哈 👋">👋 打個招呼</button>
+      <button type="button" class="chip" data-act="th-quick" data-v="平時放假最鍾意去邊區行下或者飲啡？☕">☕ 放假去邊？</button>
+    </div>
+    <p class="hint">規則：未收到對方回覆前只可以主動傳 1 句；同一對象最多 5 句；每句 80 字內；封鎖後即時隱藏。</p>
+    <p class="error" id="th-error" role="alert" hidden></p>`}
+    ${c?.threads_handle ? `<div class="handle-row" style="margin-top:12px;"><span class="lbl">已互選 · 對方帳號</span><span class="val">${esc(c.threads_handle)}</span></div>
+      <div class="duo-btns"><a class="btn-ig" href="https://www.instagram.com/${encodeURIComponent(String(c.threads_handle).replace(/^@+/, ''))}/" target="_blank" rel="noopener noreferrer">📸 開啟 IG ↗</a><a class="btn-th" href="https://www.threads.com/@${encodeURIComponent(String(c.threads_handle).replace(/^@+/, ''))}" target="_blank" rel="noopener noreferrer">🧵 開啟 Threads ↗</a></div>` : ''}`;
+  const msgsEl = $('th-msgs');
+  if (msgsEl) msgsEl.scrollTop = msgsEl.scrollHeight;
+}
+async function sendNote(body) {
+  const t = state.thread;
+  if (!t) return;
+  const text = (body || '').trim();
+  const errEl = $('th-error');
+  const showErr = m => { if (errEl) { errEl.textContent = m; errEl.hidden = false; } else toast(m); };
+  if (!text) { showErr('請輸入紙仔內容。'); return; }
+  if (text.length > 80) { showErr('紙仔最多 80 字。'); return; }
+  try {
+    await rpc('round_send_note', { p_target: t.targetId, p_body: text });
+    const rows = await rpc('round_get_notes', { p_target: t.targetId });
+    state.notes = Array.isArray(rows) ? rows : [];
+    await reloadCenter(false);
+    renderThread();
+    renderAll();
+  } catch (e) {
+    const m = e.message || '';
+    if (m.includes('wait_for_reply')) showErr('未收到對方回覆前，只可以主動傳 1 句紙仔。等對方回覆先可以再傳。');
+    else if (m.includes('note_pair_limit_reached')) showErr('你哋之間嘅紙仔已達 5 句上限。');
+    else if (m.includes('note_limit_reached')) showErr('今日紙仔數量已達上限，聽日再試。');
+    else if (m.includes('invalid_note_length')) showErr('紙仔要 1–80 字。');
+    else if (m.includes('interest_closed')) showErr('互選期已結束，唔可以再傳紙仔。');
+    else if (m.includes('candidate_unavailable')) showErr('暫時未能傳送（對方可能已封鎖或不在你盲盒）。');
+    else showErr('暫時未能傳送，請稍後再試。');
+  }
+}
+
+/* ---------- Report / block ---------- */
+function openReport(id) {
+  const c = findCandidate(id);
+  state.reportTarget = id;
+  openSheet(`🚩 檢舉 · ${c?.nickname || '呢位對象'}`, `
+    <p class="section-sub">提交後路邊團隊會核查呢個帳號。提交檢舉會同時封鎖對方（雙方唔會再見到大家）。</p>
+    <div class="field" style="margin-top:12px;"><label for="rp-reason">檢舉原因 <span class="req">*</span></label>
+      <select class="text-input" id="rp-reason">
+        <option value="">請揀一個原因</option>
+        ${REPORT_REASONS.map(r => `<option value="${esc(r)}">${esc(r)}</option>`).join('')}
+      </select></div>
+    <div class="field"><label for="rp-detail">補充詳情 <span class="opt-tag">（選填，最多 300 字）</span></label>
+      <textarea class="text-input" id="rp-detail" rows="3" maxlength="300" placeholder="例如：個 IG 搵唔到、帳號似假 AC…"></textarea></div>
+    <p class="error" id="rp-error" role="alert" hidden></p>
+    <button type="button" class="btn-primary" data-act="submit-report">確認提交檢舉</button>`);
+}
+async function submitReport() {
+  const id = state.reportTarget;
+  const reason = $('rp-reason')?.value || '';
+  const detail = ($('rp-detail')?.value || '').trim();
+  const errEl = $('rp-error');
+  if (!reason) { if (errEl) { errEl.textContent = '請揀一個檢舉原因。'; errEl.hidden = false; } return; }
+  try {
+    const ok = await rpc('round_block_or_report', { p_target_profile: id, p_reason: reason, p_is_report: true, p_detail: detail || null });
+    if (ok !== true) throw new Error('not_saved');
+    state.reportTarget = null;
+    closeSheet();
+    await reloadCenter(false);
+    renderAll();
+    toast('已提交檢舉並封鎖對方，路邊團隊會跟進。');
+  } catch (e) { if (errEl) { errEl.textContent = '暫時未能提交，請稍後再試。'; errEl.hidden = false; } }
+}
+async function doBlock(id) {
+  const c = findCandidate(id);
+  const ok = await openConfirm({
+    title: '封鎖呢位對象？',
+    body: `<p>封鎖「${esc(c?.nickname || '呢位對象')}」之後，雙方唔會再見到對方嘅配對卡，現有配對同「想認識」會即時失效。</p>`,
+    okLabel: '確認封鎖', cancelLabel: '取消', danger: true
   });
-  if (!res.ok) throw new Error(await res.text());
-  if (res.status === 204) return null;
-  return res.json();
+  if (!ok) return;
+  try {
+    const saved = await rpc('round_block_or_report', { p_target_profile: id, p_reason: '用戶主動封鎖', p_is_report: false });
+    if (saved !== true) throw new Error('not_saved');
+    await reloadCenter(false);
+    renderAll();
+    toast('已封鎖，雙方唔會再見到對方嘅配對卡。');
+  } catch (e) { toast('暫時未能封鎖，請稍後再試。'); }
+}
+
+/* ---------- Waitlist (活動) ---------- */
+function validPhone(value) {
+  return /^(?:[456789]\d{7}|\+852[456789]\d{7}|\+(?!852)[1-9]\d{7,14})$/.test(String(value || '').trim().replace(/[()\s-]/g, ''));
+}
+async function submitWaitlist() {
+  const field = $('contact-input');
+  const contact = (field?.value || '').trim();
+  if (!validPhone(contact)) { toast('請輸入香港 8 位電話（例如 9123 4567），或 +國碼 國際號碼。'); field?.focus(); return; }
+  try {
+    const ok = await rpc('save_public_waitlist', { p_contact: contact });
+    if (ok !== true) throw new Error('not_saved');
+    state.profile = await rpc('get_my_round_profile');
+    renderEvents();
+    toast('✅ 已登記線下見面場優先通知！');
+  } catch (e) { toast('暫時未能登記，請稍後再試。'); }
+}
+
+/* ---------- Share actions ---------- */
+async function copyText(t) {
+  try { await navigator.clipboard.writeText(t); return true; }
+  catch {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      const ok = document.execCommand('copy'); ta.remove(); return ok;
+    } catch { return false; }
+  }
+}
+async function copySharePost() {
+  const ok = await copyText(shareDraftText());
+  const st = $('share-status');
+  if (st) st.textContent = ok ? '已複製，可以貼到 Threads。' : '未能自動複製，請長按手動複製。';
+  if (ok) track('share_click', { channel: 'copy' });
+}
+function downloadCard() {
+  const canvas = $('share-canvas');
+  if (!canvas) return;
+  try {
+    const a = document.createElement('a');
+    a.download = '路邊配對-2026除夕戀愛盲盒-人格卡.png';
+    a.href = canvas.toDataURL('image/png');
+    a.click();
+    track('persona_card_download');
+    toast('人格卡已下載！');
+  } catch { toast('未能下載，請長按圖片儲存。'); }
 }
 
 /* =========================================================
-   啟動
+   Event delegation
    ========================================================= */
-function init() {
-  updateCountdown();
-  setInterval(updateCountdown, 1000);
-  renderStats();
-  renderBlindBox();
-  renderNotes();
-  renderProfile();
+document.addEventListener('click', async e => {
+  const tabBtn = e.target.closest('.tab-btn');
+  if (tabBtn) { switchTab(tabBtn.dataset.tab); return; }
+  const btn = e.target.closest('[data-act]');
+  if (!btn) return;
+  const act = btn.dataset.act;
+  const id = btn.dataset.id;
+  if (btn.disabled) return;
 
-  // 首次進入：示範模式直接顯示示範；正式模式顯示 onboarding
-  if (DEMO) {
-    // 預載入一個示範狀態，方便投資者一眼睇到完整版面
-    state.joined = true;
-    state.nick = '示範用戶';
-    state.selfGender = '男仔';
-    state.age = '28';
-    state.selfHeight = '175cm';
-    state.area = '九龍';
-    state.personalitySelf = 'energetic';
-    state.interests = new Set(['飲啡','聽 Podcast','行山露營']);
-    renderBlindBox();
-    renderNotes();
+  if (act === 'open-signup') { openSignup(); return; }
+  if (act === 'open-login') { openLogin(); return; }
+  if (act === 'join-round') { await doJoinRound(); return; }
+  if (act === 'open-box') { await doOpenBox(); return; }
+  if (act === 'interest') { await doInterest(id); return; }
+  if (act === 'skip') { await doSkip(id); return; }
+  if (act === 'note') { await openThread(id); return; }
+  if (act === 'block') { await doBlock(id); return; }
+  if (act === 'report') { openReport(id); return; }
+  if (act === 'claim-bonus') { await doClaimBonus('bonus'); return; }
+  if (act === 'claim-share') { await doClaimBonus('share'); return; }
+  if (act === 'toggle-pause') { await doPause(); return; }
+  if (act === 'withdraw') { await withdraw(); return; }
+  if (act === 'logout') { await logout(); return; }
+  if (act === 'toggle-prefs') {
+    state.prefsOpen = !state.prefsOpen;
+    state.prefDraft = null;
     renderProfile();
-    switchTab('blindbox');
-    hideOnboarding();
-  } else {
-    showOnboarding();
+    return;
   }
+  if (act === 'pref-pick') {
+    if (!state.prefDraft) state.prefDraft = {};
+    state.prefDraft[btn.dataset.group] = btn.dataset.value;
+    renderProfile();
+    return;
+  }
+  if (act === 'save-prefs') { await savePrefs(); return; }
+  if (act === 'download-card') { downloadCard(); return; }
+  if (act === 'copy-post') { await copySharePost(); return; }
+  if (act === 'submit-waitlist') { await submitWaitlist(); return; }
+  if (act === 'submit-report') { await submitReport(); return; }
+  if (act === 'send-note') {
+    const inp = $('th-input');
+    const v = inp?.value || '';
+    await sendNote(v);
+    if (inp) inp.value = '';
+    return;
+  }
+  if (act === 'th-quick') {
+    const inp = $('th-input');
+    if (inp) { inp.value = btn.dataset.v || ''; inp.focus(); }
+    return;
+  }
+  if (act === 'su-pick') {
+    const g = btn.dataset.group, v = btn.dataset.value;
+    const d = state.draft;
+    if (g === 'personalityWant') {
+      if (v === 'any') { d.personalityWant = d.personalityWant.includes('any') ? [] : ['any']; }
+      else {
+        d.personalityWant = d.personalityWant.filter(x => x !== 'any');
+        if (d.personalityWant.includes(v)) d.personalityWant = d.personalityWant.filter(x => x !== v);
+        else if (d.personalityWant.length >= 2) { toast('想搵嘅性格最多揀 2 個。'); return; }
+        else d.personalityWant.push(v);
+      }
+    } else if (g === 'interests') {
+      if (d.interests.includes(v)) d.interests = d.interests.filter(x => x !== v);
+      else if (d.interests.length >= 4) { toast('興趣最多揀 4 個。'); return; }
+      else d.interests.push(v);
+    } else {
+      d[g] = v;
+    }
+    renderSignupStep();
+    return;
+  }
+  if (act === 'su-next') {
+    const err = await validateSuStep(state.suStep);
+    if (err) { suError(err); return; }
+    track(state.suStep === 1 ? 'step_1_complete' : 'step_2_complete');
+    state.suStep = Math.min(3, state.suStep + 1);
+    renderSignupStep();
+    return;
+  }
+  if (act === 'su-back') {
+    state.suStep = Math.max(1, state.suStep - 1);
+    renderSignupStep();
+    return;
+  }
+  if (act === 'su-submit') { await submitSignup(); return; }
+});
+
+/* Sheet / modal backdrop close */
+$('sheet-close').addEventListener('click', closeSheet);
+$('sheet-backdrop').addEventListener('click', e => { if (e.target === $('sheet-backdrop')) closeSheet(); });
+$('modal-backdrop').addEventListener('click', e => { if (e.target === $('modal-backdrop')) { $('modal-backdrop').hidden = true; } });
+$('undo-btn').addEventListener('click', doUndoSkip);
+
+/* ---------- Timers ---------- */
+function tick() {
+  if (state.round) {
+    const pm = phaseMeta();
+    const el = $('cd-time');
+    if (el) el.textContent = countdownText(pm.target);
+  }
+  if (state.undo) renderUndoBar();
+}
+setInterval(tick, 1000);
+
+setInterval(async () => {
+  if (!state.booted || !BACKEND_READY) return;
+  await loadPublic();
+  if (state.tab === 'blindbox') renderBlindbox();
+  else if (state.tab === 'profile') { /* no need */ }
+}, 60000);
+
+setInterval(() => { if (document.visibilityState === 'visible') loadStats().then(() => { if (state.tab === 'blindbox') renderBlindbox(); }); }, 60000);
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') {
+    loadStats().then(() => { if (state.tab === 'blindbox') renderBlindbox(); });
+  }
+});
+
+/* ---------- PWA service worker (https only) ---------- */
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  window.addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').catch(() => {}); });
 }
 
-init();
+boot().catch(() => { state.booted = true; state.phase = 'none'; renderAll(); });
 </script>
 </body>
 </html>

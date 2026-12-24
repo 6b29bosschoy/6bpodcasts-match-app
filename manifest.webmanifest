@@ -1,13 +1,14 @@
 {
-  "id": "6bpodcasts-match-app",
-  "name": "路邊配對 2.0",
+  "id": "rd-match-v2",
+  "name": "路邊配對 · 2026 除夕戀愛盲盒",
   "short_name": "路邊配對",
   "lang": "zh-Hant-HK",
   "start_url": "./",
+  "scope": "./",
   "display": "standalone",
   "background_color": "#070916",
   "theme_color": "#070916",
   "icons": [
-    { "src": "assets/logo.jpg", "sizes": "any", "type": "image/jpeg" }
+    { "src": "assets/logo.jpg", "sizes": "any", "type": "image/jpeg", "purpose": "any" }
   ]
 }
