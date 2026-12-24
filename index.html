@@ -882,16 +882,20 @@ function privacyHtml() {
   </details>`;
 }
 
+function signupOpen() {
+  // 正式屆別：招募期先可以登記；QA 沙盒（qa_live）任何時間都可以登記
+  return state.phase === 'recruiting' || (QA && state.phase === 'revealed');
+}
 function signupCtaLabel() {
   const p = state.phase;
-  if (p === 'recruiting') return '💛 1 分鐘免費參加';
+  if (signupOpen()) return '💛 1 分鐘免費參加';
   if (p === 'upcoming' && state.round) return `${fmtMDHM(state.round.starts_at)} 開始招募`;
   return '今屆新登記已截止';
 }
-function signupCtaDisabled() { return state.phase !== 'recruiting' ? 'disabled' : ''; }
+function signupCtaDisabled() { return signupOpen() ? '' : 'disabled'; }
 
 function visitorCtaHtml() {
-  const open = state.phase === 'recruiting';
+  const open = signupOpen();
   return `<div class="card mt12">
     <button type="button" class="btn-primary" data-act="open-signup" ${open ? '' : 'disabled'}>${esc(signupCtaLabel())}</button>
     <button type="button" class="btn-ghost" data-act="open-login" style="margin-top:9px;">已登記？用 IG／Threads 名＋4 位 PIN 登入</button>
@@ -913,8 +917,7 @@ function qaBannerHtml() {
 
 function joinRoundHtml() {
   const pr = state.profile;
-  const p = state.phase;
-  const open = p === 'recruiting';
+  const open = signupOpen();
   const meta = [pr.gender, pr.age_band ? `${pr.age_band} 歲` : '', pr.self_height || '', pr.district || ''].filter(Boolean).join(' · ');
   return `<div class="card mt12">
     <span class="pill-gold">🎆 舊人一㩒入局</span>
@@ -1363,7 +1366,7 @@ function newDraft() {
     personalitySelf: '', personalityWant: [], interests: [] };
 }
 function openSignup() {
-  if (state.phase !== 'recruiting') { toast(state.phase === 'upcoming' ? '招募期仲未開始，12/26 00:00 開始。' : '今屆新登記已截止。'); return; }
+  if (!signupOpen()) { toast(state.phase === 'upcoming' ? '招募期仲未開始，12/26 00:00 開始。' : '今屆新登記已截止。'); return; }
   state.draft = newDraft();
   state.suStep = 1;
   state.handleCheck = { value: '', status: '' };
