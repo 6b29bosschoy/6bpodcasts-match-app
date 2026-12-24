@@ -2741,6 +2741,7 @@ async function sendNote(body) {
     else if (m.includes('candidate_unavailable')) showErr('暫時未能傳送（對方可能已封鎖或不在你盲盒）。');
     else showErr('暫時未能傳送，請稍後再試。');
     if (btn) { btn.disabled = false; btn.textContent = '傳送紙仔'; }
+    state.busy = false;
     return false;
   }
   // 已成功送出：先清輸入框（之後就算拉最新對話失敗，都唔會當成傳送失敗要你重打）
