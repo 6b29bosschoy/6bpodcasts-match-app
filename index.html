@@ -238,9 +238,6 @@
   .stat-box .l { font-size: 11px; color: var(--muted); margin-top: 1px; }
   .stat-box.male .n { color: var(--male); }
   .stat-box.female .n { color: var(--female); }
-  .ratio-bar { display: flex; height: 8px; border-radius: 99px; overflow: hidden; margin-top: 10px; background: var(--surface2); }
-  .ratio-m { background: var(--male); }
-  .ratio-f { background: var(--female); }
   .mutual-line { margin-top: 10px; font-size: 13px; font-weight: 700; }
   .mutual-line strong { color: var(--gold); font-size: 16px; }
   .calc-note { font-size: 11.5px; color: var(--muted); line-height: 1.5; margin: 6px 0 0; }
@@ -595,6 +592,7 @@ const state = {
   hideName: false,        // 人格卡隱藏化名版本
   publicPreview: false,   // 「其他人睇到嘅我」預覽
   draftRestored: false,
+  draftNeedPin: false,
   suExtra: { ageOk: false, marketing: false, partner: false }
 };
 
@@ -957,7 +955,7 @@ function prelaunchHtml() {
   return `<div class="card mt12 prelaunch-card">
     <span class="pill-gold">🎆 除夕版預告</span>
     <h3 class="section-title" style="margin-top:8px;">${esc(fmtMDHM(state.round.starts_at))} 招募開始 · ${esc(fmtMDHM(state.round.reveals_at))} 開盒</h3>
-    <p class="section-sub">聖誕屆真成績：<strong>${s ? Number(s.total).toLocaleString() : '—'}</strong> 人登記 · <strong>${h ? Number(h.mutual_pairs) : '—'}</strong> 對成功互選（真數字，無加底數）。<br>填過唔使再填 —— 舊人用 PIN 登入，一㩒入局；12/26 招募一開即刻入池。</p>
+    <p class="section-sub">歷屆真成績：<strong>${s ? Number(s.total).toLocaleString() : '—'}</strong> 人登記 · <strong>${h ? Number(h.mutual_pairs) : '—'}</strong> 對成功互選（真數字，無加底數）。<br>填過唔使再填 —— 舊人用 PIN 登入，一㩒入局；12/26 招募一開即刻入池。</p>
   </div>`;
 }
 function successCardHtml() {
@@ -1113,7 +1111,15 @@ async function saveNotify(on) {
     if (wa && waVal.replace(/\D/g, '').length < 8) { toast('請填有效 WhatsApp 號碼（8 位數以上）。'); return; }
     if (em && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(emVal)) { toast('Email 格式唔啱（例如 you@gmail.com）。'); return; }
     if (waVal || emVal) {
-      try { await rpc('join_active_round', { p_whatsapp: waVal || null, p_email: emVal || null, ...rkArg() }); } catch (e) {}
+      // 獨立 RPC：唔受「截止登記」限制，開盒日都可以補／改 WhatsApp／Email 提醒
+      try {
+        await rpc('save_notify_contacts', { p_whatsapp: waVal || null, p_email: emVal || null });
+      } catch (e) {
+        const m = e.message || '';
+        if (m.includes('invalid_whatsapp')) { toast('WhatsApp 號碼格式唔啱（要 8 位數以上，例如 9123 4567）。'); return; }
+        if (m.includes('invalid_email')) { toast('Email 格式唔啱（例如 you@gmail.com）。'); return; }
+        // 其他錯誤照繼續（save_round_notify_prefs 會再檢查 missing_whatsapp／missing_email）
+      }
     }
     let pushOk = false;
     if (push && 'Notification' in window) {
@@ -1155,7 +1161,7 @@ function phaseMeta() {
   const p = state.phase;
   if (p === 'upcoming') return { label: '距離招募開始', note: `${fmtMDHM(r.starts_at)} 開始招募，到時記得返嚟`, target: r.starts_at };
   if (p === 'recruiting') return { label: '距離截止登記', note: `${fmtMDHM(r.signup_closes_at)} 截止登記（香港時間）`, target: r.signup_closes_at };
-  if (p === 'locked') return { label: '距離開盒', note: `已截止登記 · ${fmtMDHM(r.reveals_at)} 晚上開盒`, target: r.reveals_at };
+  if (p === 'locked') return { label: '距離開盒', note: `已截止登記 · ${fmtMDHM(r.reveals_at)} 開盒`, target: r.reveals_at };
   if (p === 'revealed') return { label: '🎉 已開盒 · 距離截止互選', note: `${fmtMDHM(r.mutual_closes_at)} 截止互選`, target: r.mutual_closes_at };
   return { label: '今屆已結束', note: '多謝參與，下一屆再見', target: null };
 }
@@ -1358,12 +1364,10 @@ function candidateCardHtml(c) {
   const interests = (c.interests || []);
   const sharedSet = new Set(shared);
   const flew = state.flyPartners && state.flyPartners.has(c.profile_id);
-  const safetyRow = mutualClosed
-    ? '<p class="hint" style="margin-top:8px;">已截止互選：只可以睇返結果。</p>'
-    : `<div class="safety-row">
+  const safetyRow = `<div class="safety-row">
       <button type="button" class="btn-safety" data-act="block" data-id="${esc(c.profile_id)}">🚫 封鎖</button>
       <button type="button" class="btn-safety danger" data-act="report" data-id="${esc(c.profile_id)}">🚩 檢舉</button>
-    </div>`;
+    </div>${mutualClosed ? '<p class="hint" style="margin-top:8px;">已截止互選：只可以睇返結果；仍然可以封鎖或檢舉（對方唔會知係你檢舉）。</p>' : ''}`;
   const badges = `<span style="display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end;">${c.personality_badge ? '<span class="badge-mutual">💛 性格互選</span>' : ''}${flew ? '<span class="mini-tag fly-tag">💌 你哋飛過紙仔</span>' : ''}</span>`;
   const who = `<div class="head">
       <div class="avatar ${cls}">${esc(String(c.nickname || '?').slice(0, 1).toUpperCase())}</div>
@@ -1448,12 +1452,10 @@ function mutualCardHtml(c) {
       <button type="button" class="btn-ghost-2" data-act="note" data-id="${esc(c.profile_id)}">💌 匿名對話</button>
       <button type="button" class="btn-ghost-2" data-act="close-account" data-id="${esc(c.profile_id)}" ${mutualClosed ? 'disabled' : ''}>↩️ 取消開放帳戶</button>
     </div>
-    ${mutualClosed
-      ? ''
-      : `<div class="safety-row">
+    <div class="safety-row">
       <button type="button" class="btn-safety" data-act="block" data-id="${esc(c.profile_id)}">🚫 封鎖</button>
       <button type="button" class="btn-safety danger" data-act="report" data-id="${esc(c.profile_id)}">🚩 檢舉</button>
-    </div>`}
+    </div>
   </article>`;
 }
 
@@ -1500,14 +1502,18 @@ function blindboxBodyHtml() {
   const mutual = Array.isArray(c.mutual) ? c.mutual : [];
   const waiting = Array.isArray(c.waiting) ? c.waiting : [];
   const mutualWait = waiting.filter(w => w.mutual && !w.threads_handle);
-  const pendingCount = mutualWait.length + box.filter(b => b.mutual && !b.threads_handle).length;
+  // 互選成功但未雙方確認嘅人：server 會同時放喺 box 同 waiting；只喺「等確認」區顯示一次，避免重複卡／重複計數
+  const boxRows = box.filter(b => !(b.mutual && !b.threads_handle));
+  const pendingCount = mutualWait.length;
   const waitingCount = waiting.filter(w => !(w.mutual && !w.threads_handle)).length;
   html += `<div class="card mt12">
-    <h3 class="section-title">🎁 你嘅除夕盲盒（${box.length} 位）</h3>
+    <h3 class="section-title">🎁 你嘅除夕盲盒（${boxRows.length} 位）</h3>
     <p class="section-sub">已互選・已交換 ${mutual.length} 位${pendingCount ? ` · 互選成功等確認 ${pendingCount} 位` : ''}${waitingCount ? ` · 等待回覆 ${waitingCount} 位` : ''}${c.inbox_count ? ` · 收到紙仔 ${c.inbox_count} 位` : ''}</p>
   </div>`;
-  if (box.length) {
-    html += box.map(candidateCardHtml).join('');
+  if (boxRows.length) {
+    html += boxRows.map(candidateCardHtml).join('');
+  } else if (pendingCount) {
+    html += '';
   } else if (!c.paused && !c.hidden) {
     html += `<div class="card mt12 empty-state"><div class="big">🐸</div><div class="t">暫時未有合適人選</div><div class="s">有新朋友入池你就可以再返嚟睇。</div></div>`;
   }
@@ -1557,6 +1563,7 @@ function flyCardHtml() {
   const enabled = f.enabled !== false;
   const today = f.today || null;
   const incoming = Array.isArray(f.incoming) ? f.incoming : [];
+  const outgoing = Array.isArray(f.outgoing) ? f.outgoing : [];
   const active = !!f.active;
   const header = `<div class="fly-head"><h3 class="section-title" style="margin:0;">✈️ 飛紙仔</h3><span class="pill-soft">每日 1 張・隨機匿名・最多 3 輪</span></div>`;
   const intro = `<p class="section-sub" style="margin-top:6px;">每日系統隨機派 <strong>1 位異性</strong>俾你飛一張匿名紙仔（唔可以自己揀人、冇人可以主動 DM 你）。對方可以回 1 句，來回最多 3 輪（6 句）就自動封存。唔可以留 IG／電話／連結或帳號，系統會自動攔截；對方唔知你係邊個，檢舉即封鎖。</p>`;
@@ -1565,8 +1572,9 @@ function flyCardHtml() {
   if (!enabled) {
     return `<div class="card mt12 fly-card">${header}${intro}
       <p class="fly-status good">你已關閉接收飛紙仔：系統唔會派新紙仔俾你，你亦唔會收到人哋嘅紙仔。</p>${toggleBtn}
-      ${today || incoming.length ? '<p class="hint">之前已開始嘅紙仔對話仍然可以喺下面睇返。</p>' : ''}
+      ${today || incoming.length || outgoing.length ? '<p class="hint">之前已開始嘅紙仔對話仍然可以喺下面睇返。</p>' : ''}
       ${today ? flyThreadHtml(today, false, false) : ''}
+      ${outgoing.map(t => flyThreadHtml(t, false, false)).join('')}
       ${incoming.map(t => flyThreadHtml(t, true, false)).join('')}
       ${errEl}
     </div>`;
@@ -1574,9 +1582,10 @@ function flyCardHtml() {
   let body = '';
   if (today) body += flyThreadHtml(today, false, active);
   else if (active) body += `<p class="fly-status">今日未派到對象：可能係池入面暫時未有合適嘅異性，聽日再返嚟睇。</p>`;
+  if (outgoing.length) body += `<p class="fly-incoming-title">📤 你之前飛出嘅紙仔（${outgoing.length} 張・未封存）</p>` + outgoing.map(t => flyThreadHtml(t, false, active)).join('');
   if (incoming.length) body += `<p class="fly-incoming-title">📨 人哋飛俾你嘅紙仔（${incoming.length} 張）</p>` + incoming.map(t => flyThreadHtml(t, true, active)).join('');
-  if (!active && (today || incoming.length)) body = `<p class="fly-status">🔒 已開盒：飛紙仔只開放到開盒前，以下係封存咗嘅對話（只可以睇返）。</p>` + body;
-  if (!active && !today && !incoming.length) body = `<p class="fly-status">⏳ 飛紙仔會喺招募開始後每日派發；開盒後就會封存，只可以睇返。</p>`;
+  if (!active && (today || incoming.length || outgoing.length)) body = `<p class="fly-status">🔒 已開盒：飛紙仔只開放到開盒前，以下係封存咗嘅對話（只可以睇返）。</p>` + body;
+  if (!active && !today && !incoming.length && !outgoing.length) body = `<p class="fly-status">⏳ 飛紙仔會喺招募開始後每日派發；開盒後就會封存，只可以睇返。</p>`;
   return `<div class="card mt12 fly-card">${header}${intro}<div class="fly-body">${body}</div>${errEl}${toggleBtn}</div>`;
 }
 function flyThreadHtml(t, isIncoming, active) {
@@ -1608,7 +1617,7 @@ function flyThreadHtml(t, isIncoming, active) {
     <div class="fly-meta">
       <div class="avatar ${cls}">${esc(String(o.nickname || '?').slice(0, 1).toUpperCase())}</div>
       <div class="who"><div class="name">${esc(o.nickname || '匿名')}</div>
-        <div class="meta">${esc(o.gender || '')}${o.age_band ? ` · ${esc(o.age_band)} 歲` : ''}${o.district ? ` · ${esc(o.district)}` : ''}${isIncoming ? ' · 飛俾你' : ' · 今日隨機配對'}</div></div>
+        <div class="meta">${esc(o.gender || '')}${o.age_band ? ` · ${esc(o.age_band)} 歲` : ''}${o.district ? ` · ${esc(o.district)}` : ''}${isIncoming ? ' · 飛俾你' : ((state.fly && state.fly.today && state.fly.today.id === t.id) ? ' · 今日隨機配對' : ' · 之前飛出')}</div></div>
     </div>
     ${msgsHtml}
     <p class="fly-status ${t.sealed ? 'good' : ''}">${esc(status)}</p>
@@ -1966,11 +1975,18 @@ function newDraft() {
     personalitySelf: '', personalityWant: [], interests: [] };
 }
 function newSuExtra() { return { ageOk: false, marketing: false, partner: false }; }
+function hasDraftContent(d) {
+  if (!d) return false;
+  return ['nick', 'handle', 'gender', 'age', 'selfHeight', 'district', 'datingGoal', 'prefAge', 'prefHeight', 'smoking', 'drinking', 'personalitySelf']
+    .some(k => String(d[k] || '').trim() !== '') || (Array.isArray(d.interests) && d.interests.length > 0) || (Array.isArray(d.personalityWant) && d.personalityWant.length > 0);
+}
 function saveSignupDraft() {
   if (!state.draft) return;
   try {
+    // 安全：PIN 唔會寫入 localStorage（只留喺記憶體）；還原草稿後要重新輸入 PIN
+    const { pin, pin2, ...safe } = state.draft;
     localStorage.setItem(SIGNUP_DRAFT_KEY, JSON.stringify({
-      draft: state.draft, step: state.suStep, extra: state.suExtra || newSuExtra(), savedAt: Date.now()
+      draft: safe, step: state.suStep, extra: state.suExtra || newSuExtra(), savedAt: Date.now()
     }));
   } catch (e) {}
 }
@@ -1978,34 +1994,42 @@ function readSignupDraft() {
   try {
     const j = JSON.parse(localStorage.getItem(SIGNUP_DRAFT_KEY) || 'null');
     if (!j || !j.draft || typeof j.draft !== 'object') return null;
-    const d = { ...newDraft(), ...j.draft };
+    const d = { ...newDraft(), ...j.draft, pin: '', pin2: '' };
     if (!Array.isArray(d.personalityWant)) d.personalityWant = [];
     if (!Array.isArray(d.interests)) d.interests = [];
-    const filled = ['nick', 'handle', 'gender', 'age', 'selfHeight', 'district', 'datingGoal', 'prefAge', 'prefHeight', 'smoking', 'drinking', 'personalitySelf']
-      .some(k => String(d[k] || '').trim() !== '') || d.interests.length > 0 || d.personalityWant.length > 0;
-    if (!filled) return null;
-    return { draft: d, step: Math.min(3, Math.max(1, Number(j.step) || 1)), extra: { ...newSuExtra(), ...(j.extra || {}) } };
+    if (!hasDraftContent(d)) return null;
+    const step = Math.min(3, Math.max(1, Number(j.step) || 1));
+    const needPin = step > 1; // PIN 冇存 → 由第 1 步（已預填）重新輸入 PIN 再繼續
+    return { draft: d, step: needPin ? 1 : step, extra: { ...newSuExtra(), ...(j.extra || {}) }, needPin };
   } catch (e) { return null; }
 }
 function clearSignupDraft() { try { localStorage.removeItem(SIGNUP_DRAFT_KEY); } catch (e) {} }
 function openSignup() {
   if (!signupOpen()) { toast(state.phase === 'upcoming' && state.round ? `招募期仲未開始，${fmtMDHM(state.round.starts_at)} 開始。` : '今屆新登記已截止。'); return; }
+  // 同一個 session 內關閉再開：直接用記憶體入面嘅草稿（PIN 都仲喺度）；頁面 reload 後先用 localStorage 草稿（冇 PIN，要重新輸入）
+  const mem = (state.draft && hasDraftContent(state.draft))
+    ? { draft: state.draft, step: state.suStep, extra: state.suExtra || newSuExtra(), needPin: false }
+    : null;
   const saved = readSignupDraft();
-  if (saved) {
-    state.draft = saved.draft;
-    state.suStep = saved.step;
-    state.suExtra = saved.extra;
+  const use = mem || saved;
+  if (use) {
+    state.draft = { ...newDraft(), ...use.draft };
+    state.suStep = Math.min(3, Math.max(1, Number(use.step) || 1));
+    state.suExtra = { ...newSuExtra(), ...(use.extra || {}) };
     state.draftRestored = true;
+    state.draftNeedPin = !!use.needPin;
+    if (use.needPin) state.suStep = 1;
   } else {
     state.draft = newDraft();
     state.suStep = 1;
     state.suExtra = newSuExtra();
     state.draftRestored = false;
+    state.draftNeedPin = false;
   }
   state.handleCheck = { value: '', status: '' };
   openSheet('參加 2026 除夕戀愛盲盒', '<div id="su-root"></div>');
   renderSignupStep();
-  if (saved) toast('💾 幫你留返上次填到嘅嘢，可以繼續。');
+  if (use) toast('💾 幫你留返上次填到嘅嘢，可以繼續。');
   track('signup_start');
 }
 function suOpts(group, list, cur) {
@@ -2067,7 +2091,7 @@ function renderSignupStep() {
   }
   root.innerHTML = `
     <div class="su-progress"><span>第 ${step} 步 / 共 3 步</span><div class="progress-track"><div class="progress-fill" style="width:${Math.round(step / 3 * 100)}%"></div></div></div>
-    ${state.draftRestored ? `<div class="su-draft-note"><span>💾 幫你留返上次填到嘅嘢，可以繼續。</span><button type="button" data-act="su-clear-draft">清除草稿・重新填</button></div>` : ''}
+    ${state.draftRestored ? `<div class="su-draft-note"><span>${state.draftNeedPin ? '💾 幫你留返上次填到嘅嘢（為安全起見 PIN 唔會儲存，請重新輸入密碼再繼續）。' : '💾 幫你留返上次填到嘅嘢，可以繼續。'}</span><button type="button" data-act="su-clear-draft">清除草稿・重新填</button></div>` : ''}
     <h3 class="su-h">${esc(title)}</h3>
     <p class="su-hint">${esc(sub)}</p>
     ${body}
@@ -2229,6 +2253,7 @@ async function submitSignup() {
     state.instantRevealed = false;
     state.draft = null;
     state.draftRestored = false;
+    state.draftNeedPin = false;
     state.suExtra = newSuExtra();
     clearSignupDraft();
     state.undo = null; state.thread = null; state.prefsOpen = false; state.prefDraft = null; state.reportTarget = null;
@@ -2373,9 +2398,18 @@ async function doOpenBox() {
 }
 function findCandidate(id) {
   const c = state.center;
-  if (!c) return null;
-  for (const list of [c.box, c.waiting, c.mutual, c.inbox]) {
-    if (Array.isArray(list)) { const hit = list.find(x => x.profile_id === id); if (hit) return hit; }
+  if (c) {
+    for (const list of [c.box, c.waiting, c.mutual, c.inbox]) {
+      if (Array.isArray(list)) { const hit = list.find(x => x.profile_id === id); if (hit) return hit; }
+    }
+  }
+  // 飛紙仔對象（未入盲盒／未互選）都拎到化名等資料（封鎖／檢舉彈窗標題用）
+  const f = state.fly;
+  if (f && id) {
+    const ths = [f.today, ...(Array.isArray(f.incoming) ? f.incoming : []), ...(Array.isArray(f.outgoing) ? f.outgoing : [])].filter(Boolean);
+    for (const t of ths) {
+      if (t.other && t.other.profile_id === id) return { ...t.other, _fly: true };
+    }
   }
   return null;
 }
@@ -2541,10 +2575,11 @@ function renderThread() {
     </div>` : ''}
     ${c?.threads_handle ? `<div class="handle-row" style="margin-top:12px;"><span class="lbl">已互選・雙方已確認開放</span><span class="val">${esc(c.threads_handle)}</span></div>
       <div class="duo-btns"><a class="btn-ig" href="https://www.instagram.com/${encodeURIComponent(String(c.threads_handle).replace(/^@+/, ''))}/" target="_blank" rel="noopener noreferrer">📸 開啟 IG ↗</a><a class="btn-th" href="https://www.threads.com/@${encodeURIComponent(String(c.threads_handle).replace(/^@+/, ''))}" target="_blank" rel="noopener noreferrer">🧵 開啟 Threads ↗</a></div>` : ''}
-    ${closed ? '<p class="hint" style="margin-top:10px;">互選期已結束：只可以睇返對話。</p>' : `<div class="safety-row">
+    <div class="safety-row">
       <button type="button" class="btn-safety" data-act="block" data-id="${esc(state.thread.targetId)}">🚫 封鎖</button>
       <button type="button" class="btn-safety danger" data-act="report" data-id="${esc(state.thread.targetId)}">🚩 檢舉</button>
-    </div>`}`;
+    </div>
+    ${closed ? '<p class="hint" style="margin-top:8px;">互選期已結束：只可以睇返對話；仍然可以封鎖或檢舉（對方唔會知係你檢舉）。</p>' : ''}`;
   const msgsEl = $('th-msgs');
   if (msgsEl) msgsEl.scrollTop = msgsEl.scrollHeight;
 }
@@ -2554,8 +2589,12 @@ async function sendNote(body) {
   const text = (body || '').trim();
   const errEl = $('th-error');
   const showErr = m => { if (errEl) { errEl.textContent = m; errEl.hidden = false; } else toast(m); };
-  if (!text) { showErr('請輸入紙仔內容。'); return; }
-  if (text.length > 80) { showErr('紙仔最多 80 字。'); return; }
+  if (!text) { showErr('請輸入紙仔內容。'); return false; }
+  if (text.length > 80) { showErr('紙仔最多 80 字。'); return false; }
+  if (state.busy) return false;
+  state.busy = true;
+  const btn = document.querySelector('#th-root [data-act="send-note"]');
+  if (btn) { btn.disabled = true; btn.textContent = '傳送中…'; }
   try {
     await rpc('round_send_note', { p_target: t.targetId, p_body: text, ...rkArg() });
     const rows = await rpc('round_get_notes', { p_target: t.targetId });
@@ -2563,6 +2602,7 @@ async function sendNote(body) {
     await reloadCenter(false);
     renderThread();
     renderAll();
+    return true;
   } catch (e) {
     const m = e.message || '';
     if (m.includes('wait_for_reply')) showErr('未收到對方回覆前，只可以主動傳 1 句紙仔。等對方回覆先可以再傳。');
@@ -2572,7 +2612,9 @@ async function sendNote(body) {
     else if (m.includes('interest_closed')) showErr('互選期已結束，唔可以再傳紙仔。');
     else if (m.includes('candidate_unavailable')) showErr('暫時未能傳送（對方可能已封鎖或不在你盲盒）。');
     else showErr('暫時未能傳送，請稍後再試。');
-  }
+    if (btn) { btn.disabled = false; btn.textContent = '傳紙仔'; }
+    return false;
+  } finally { state.busy = false; }
 }
 
 /* ---------- Report / block ---------- */
@@ -2738,8 +2780,8 @@ document.addEventListener('click', async e => {
   if (act === 'send-note') {
     const inp = $('th-input');
     const v = inp?.value || '';
-    await sendNote(v);
-    if (inp) inp.value = '';
+    const ok = await sendNote(v);
+    if (ok && inp) inp.value = '';
     return;
   }
   if (act === 'th-quick') {
@@ -2789,7 +2831,7 @@ document.addEventListener('click', async e => {
   }
   if (act === 'su-clear-draft') {
     clearSignupDraft();
-    state.draft = newDraft(); state.suStep = 1; state.suExtra = newSuExtra(); state.draftRestored = false; state.handleCheck = { value: '', status: '' };
+    state.draft = newDraft(); state.suStep = 1; state.suExtra = newSuExtra(); state.draftRestored = false; state.draftNeedPin = false; state.handleCheck = { value: '', status: '' };
     renderSignupStep();
     const sb3 = $('sheet-body'); if (sb3) sb3.scrollTop = 0;
     return;
