@@ -2,13 +2,26 @@
   "id": "rd-match-v2",
   "name": "路邊配對 · 2026 除夕戀愛盲盒",
   "short_name": "路邊配對",
+  "description": "路邊配對 2026 除夕戀愛盲盒：12/31 晚上 8:00 開盒・跨年 2027。18+ 限定。",
   "lang": "zh-Hant-HK",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
+  "orientation": "portrait",
   "background_color": "#070916",
   "theme_color": "#070916",
   "icons": [
-    { "src": "assets/logo.jpg", "sizes": "any", "type": "image/jpeg", "purpose": "any" }
+    {
+      "src": "assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
   ]
 }

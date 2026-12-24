@@ -11,8 +11,8 @@
 <meta property="og:description" content="12/31 晚上 8:00 開盒 · 跨年 2027 · 唔使公開相 · 互選先交換 IG / Threads">
 <meta property="og:image" content="https://match.6bpodcasts.com/assets/logo.jpg">
 <meta property="og:type" content="website">
-<link rel="icon" href="assets/logo.jpg">
-<link rel="apple-touch-icon" href="assets/logo.jpg">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -213,6 +213,11 @@
   .cd-label { display: block; font-size: 11.5px; color: var(--muted); font-weight: 700; }
   .cd-time { display: block; font-size: 28px; font-weight: 900; letter-spacing: .02em; margin-top: 2px; font-variant-numeric: tabular-nums; }
   .hero-note { font-size: 12px; color: var(--muted); margin: 8px 0 0; }
+  .hero-age { display: inline-block; margin-top: 8px; font-size: 11.5px; font-weight: 800; color: #fca5a5; background: rgba(248,113,113,.12); border: 1px solid rgba(248,113,113,.35); border-radius: 999px; padding: 4px 11px; }
+  .qa-banner { margin-bottom: 12px; padding: 10px 12px; border-radius: 14px; background: rgba(56,189,248,.12); border: 1px dashed rgba(56,189,248,.55); color: #bae6fd; font-size: 12px; font-weight: 800; line-height: 1.5; }
+  .qa-links { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .qa-links a, .qa-links button { font-size: 12px; font-weight: 800; padding: 7px 10px; border-radius: 10px; background: rgba(7,9,22,.55); border: 1px solid rgba(56,189,248,.4); color: #e0f2fe; text-decoration: none; min-height: 36px; display: inline-flex; align-items: center; }
+  .qa-links a.on { background: #38bdf8; color: #062233; border-color: #38bdf8; }
 
   .timeline { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 0; }
   .tl-item { display: grid; grid-template-columns: 22px 1fr auto; gap: 10px; align-items: center; padding: 9px 0; border-bottom: 1px dashed rgba(255,255,255,.08); }
@@ -437,6 +442,13 @@ const KEY = cfg.SUPABASE_ANON_KEY || '';
 const SITE = cfg.PUBLIC_SITE_URL || 'https://match.6bpodcasts.com/';
 const STORAGE_KEY = 'rd-match-session-v2';
 const BACKEND_READY = Boolean(SUPA && KEY);
+// QA 沙盒：?qa=recruit（招募中・未開盒）或 ?qa=live（已開盒・可互動）＋ code
+const QS = new URLSearchParams(location.search);
+const QA_PARAM = (QS.get('qa') || '').toLowerCase();
+const QA = (QA_PARAM === 'recruit' || QA_PARAM === 'live')
+  ? { roundKey: 'qa_' + QA_PARAM, code: QS.get('code') || '' }
+  : null;
+const rkArg = () => (QA ? { p_round_key: QA.roundKey } : {});
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -522,9 +534,10 @@ function computePhase() {
   const now = serverNow();
   const r = state.round;
   if (now < Date.parse(r.starts_at)) return 'upcoming';
+  if (now >= Date.parse(r.reveals_at) && now < Date.parse(r.mutual_closes_at)) return 'revealed';
+  if (now >= Date.parse(r.reveals_at)) return 'closed';
   if (now < Date.parse(r.signup_closes_at)) return 'recruiting';
   if (now < Date.parse(r.reveals_at)) return 'locked';
-  if (now < Date.parse(r.mutual_closes_at)) return 'revealed';
   return 'closed';
 }
 
@@ -676,7 +689,7 @@ function renderTab(name) {
 /* ---------- Boot / data ---------- */
 async function loadPublic() {
   try {
-    const r = await rpcAnon('get_active_round');
+    const r = await rpcAnon('get_active_round', QA ? { p_round_key: QA.roundKey } : {});
     if (r && r.round_key) {
       state.round = r;
       state.clockOffset = Date.parse(r.server_now) - Date.now();
@@ -705,7 +718,7 @@ async function loadStats() {
 async function reloadCenter(open = false) {
   if (!state.profile) { state.center = null; return; }
   try {
-    state.center = await rpc('get_round_center', { p_open: !!open });
+    state.center = await rpc('get_round_center', { p_open: !!open, ...rkArg() });
   } catch (e) {
     if (e.message === 'profile_required') { state.profile = null; state.center = null; }
   }
@@ -787,6 +800,7 @@ function heroHtml() {
     <div class="hero-k">🎆 路邊配對 · 除夕跨年限定</div>
     <h1 class="hero-title">2026 除夕戀愛盲盒</h1>
     <div class="hero-sub">12/31 晚上 8:00 開盒 · 跨年 2027</div>
+    <div class="hero-age">🔞 18+ 限定 · 只限年滿 18 歲人士參加</div>
     <div class="countdown-box">
       <span class="cd-label">${esc(pm.label)}</span>
       <span class="cd-time" id="cd-time">${esc(countdownText(pm.target))}</span>
@@ -839,7 +853,7 @@ function statsHtml() {
 }
 
 function trustHtml() {
-  return `<div class="trust-row"><span class="trust-chip">🙈 唔使公開相</span><span class="trust-chip">💛 互選先交換 IG / Threads</span><span class="trust-chip">🇭🇰 香港限定</span></div>`;
+  return `<div class="trust-row"><span class="trust-chip">🔞 18+ 限定</span><span class="trust-chip">🙈 唔使公開相</span><span class="trust-chip">💛 互選先交換 IG / Threads</span><span class="trust-chip">🇭🇰 香港限定</span></div>`;
 }
 
 function howToHtml() {
@@ -866,17 +880,33 @@ function privacyHtml() {
   </details>`;
 }
 
-function visitorCtaHtml() {
+function signupCtaLabel() {
   const p = state.phase;
-  const open = p === 'recruiting';
-  const label = open ? '💛 1 分鐘免費參加'
-    : p === 'upcoming' ? `${fmtMDHM(state.round.starts_at)} 開始招募`
-    : '今屆新登記已截止';
+  if (p === 'recruiting') return '💛 1 分鐘免費參加';
+  if (p === 'upcoming' && state.round) return `${fmtMDHM(state.round.starts_at)} 開始招募`;
+  return '今屆新登記已截止';
+}
+function signupCtaDisabled() { return state.phase !== 'recruiting' ? 'disabled' : ''; }
+
+function visitorCtaHtml() {
+  const open = state.phase === 'recruiting';
   return `<div class="card mt12">
-    <button type="button" class="btn-primary" data-act="open-signup" ${open ? '' : 'disabled'}>${esc(label)}</button>
+    <button type="button" class="btn-primary" data-act="open-signup" ${open ? '' : 'disabled'}>${esc(signupCtaLabel())}</button>
     <button type="button" class="btn-ghost" data-act="open-login" style="margin-top:9px;">已登記？用 IG／Threads 名＋4 位 PIN 登入</button>
-    <p class="fine">免費參加 · 唔使公開相 · 雙方互選先交換 IG / Threads · 1 步完成 3 組資料</p>
+    <p class="fine">免費參加 · 3 步完成（約 1 分鐘）· 🔞 18+ 限定 · 唔使公開相 · 互選先交換 IG / Threads</p>
   </div>`;
+}
+
+function qaBannerHtml() {
+  if (!QA) return '';
+  const code = encodeURIComponent(QA.code);
+  const here = QA.roundKey === 'qa_lock' ? 'recruit' : 'live';
+  return `<div class="qa-banner">🧪 QA 測試沙盒（獨立測試池・唔計入真數字・唔影響真用戶）
+    <div class="qa-links">
+      <a href="?qa=recruit&code=${code}" class="${here === 'recruit' ? 'on' : ''}">① 招募中（未開盒）</a>
+      <a href="?qa=live&code=${code}" class="${here === 'live' ? 'on' : ''}">② 已開盒（可互動）</a>
+      <button type="button" data-act="qa-clean">🧹 清除 QA 測試資料</button>
+    </div></div>`;
 }
 
 function joinRoundHtml() {
@@ -1042,12 +1072,18 @@ function renderBlindbox() {
     return;
   }
   if (!state.round || state.phase === 'none') {
-    el.innerHTML = `<div class="card"><h3 class="section-title">⏳ 今屆活動準備中</h3><p class="section-sub">活動時間表暫時未能載入，請稍後再試。</p></div>`;
+    el.innerHTML = QA
+      ? `<div class="card"><h3 class="section-title">🧪 QA 測試連結無效</h3><p class="section-sub">請用包含正確 code 嘅 QA 連結（例如 ?qa=recruit&code=…）。</p></div>`
+      : `<div class="card"><h3 class="section-title">⏳ 今屆活動準備中</h3><p class="section-sub">活動時間表暫時未能載入，請稍後再試。</p></div>`;
     return;
   }
-  let html = heroHtml() + timelineHtml() + statsHtml() + trustHtml();
-  if (!state.profile) html += visitorCtaHtml() + howToHtml();
-  else html += blindboxBodyHtml();
+  let html = qaBannerHtml();
+  if (!state.profile) {
+    // 訪客首屏：CTA 緊接 hero，唔使捲都見到（18+ 標示 + 時間軸 + 真數字放後面）
+    html += heroHtml() + visitorCtaHtml() + trustHtml() + statsHtml() + timelineHtml() + howToHtml();
+  } else {
+    html += heroHtml() + timelineHtml() + statsHtml() + trustHtml() + blindboxBodyHtml();
+  }
   html += privacyHtml();
   el.innerHTML = html;
 }
@@ -1058,7 +1094,7 @@ function renderNotes() {
   if (!state.booted || !state.round) { el.innerHTML = skeletonHtml(); return; }
   if (!state.profile) {
     el.innerHTML = `<div class="card"><h3 class="section-title">💌 收到嘅匿名紙仔</h3><p class="section-sub">登記或登入後，開盒收到嘅匿名紙仔會喺度顯示。紅點只代表真實未讀。</p>
-      <button type="button" class="btn-primary" data-act="open-signup" style="margin-top:12px;" ${state.phase === 'recruiting' ? '' : 'disabled'}>💛 1 分鐘免費參加</button>
+      <button type="button" class="btn-primary" data-act="open-signup" style="margin-top:12px;" ${signupCtaDisabled()}>${esc(signupCtaLabel())}</button>
       <button type="button" class="btn-ghost" data-act="open-login" style="margin-top:8px;">已登記？PIN 登入</button></div>`;
     return;
   }
@@ -1124,7 +1160,7 @@ function renderProfile() {
   const pr = state.profile;
   if (!pr) {
     el.innerHTML = `<div class="card"><h3 class="section-title">👤 我的</h3><p class="section-sub">登記或登入後，可以睇返你嘅資料、下載人格卡同管理配對設定。</p>
-      <button type="button" class="btn-primary" data-act="open-signup" style="margin-top:12px;" ${state.phase === 'recruiting' ? '' : 'disabled'}>💛 1 分鐘免費參加</button>
+      <button type="button" class="btn-primary" data-act="open-signup" style="margin-top:12px;" ${signupCtaDisabled()}>${esc(signupCtaLabel())}</button>
       <button type="button" class="btn-ghost" data-act="open-login" style="margin-top:8px;">已登記？PIN 登入</button></div>`;
     return;
   }
@@ -1489,6 +1525,8 @@ function mapSignupError(msg) {
   if (msg.includes('profiles_public_threads_handle_key') || msg.includes('duplicate key')) return '呢個 IG／Threads 帳號已登記，請用 PIN 登入。';
   if (msg.includes('registration_closed')) return '今屆新登記已截止。';
   if (msg.includes('invalid_personality') || msg.includes('invalid_profile')) return '有欄位格式唔啱，請檢查後再試。';
+  if (msg.includes('qa_forbidden')) return 'QA code 唔啱，請用包含正確 code 嘅 QA 連結。';
+  if (msg.includes('qa_real_profile_conflict')) return '呢個瀏覽器已經登入咗真實帳號；請用無痕視窗或另一個瀏覽器測試 QA 沙盒。';
   if (msg.includes('session_or_consent_required')) return '請重新整理頁面再試。';
   if (msg.includes('session_failed') || msg.includes('backend_unavailable')) return '連線暫時有問題，請稍後再試。';
   return '暫時未能提交，請稍後再試。';
@@ -1504,32 +1542,55 @@ async function submitSignup() {
   try {
     await ensureSession();
     const utm = new URLSearchParams(location.search).get('utm_source') || 'direct';
-    await rpc('submit_public_profile', {
-      p_consent: true,
-      p_threads_handle: d.handle.trim().replace(/^@+/, ''),
-      p_nickname: d.nick.trim(),
-      p_gender: d.gender,
-      p_looking_for: d.gender === '男仔' ? '女仔' : '男仔',
-      p_age_band: d.age,
-      p_district: d.district,
-      p_interests: d.interests,
-      p_personality_self: d.personalitySelf,
-      p_personality_want: d.personalityWant,
-      p_utm_source: utm,
-      p_marketing_consent: !!$('su-marketing')?.checked,
-      p_partner_share_consent: !!$('su-partner')?.checked,
-      p_smoking: d.smoking,
-      p_drinking: d.drinking,
-      p_preferred_height: d.prefHeight,
-      p_self_height: d.selfHeight,
-      p_preferred_age: d.prefAge,
-      p_pin: d.pin,
-      p_dating_goal: d.datingGoal,
-      p_reply_speed: null,
-      p_ideal_date: null,
-      p_christmas_wish: null
-    });
-    try { await rpc('join_active_round', {}); } catch (e) { /* 已登記；入局提示會喺首頁顯示 */ }
+    if (QA) {
+      await rpc('qa_register', {
+        p_qa_code: QA.code,
+        p_threads_handle: d.handle.trim().replace(/^@+/, ''),
+        p_nickname: d.nick.trim(),
+        p_gender: d.gender,
+        p_age_band: d.age,
+        p_district: d.district,
+        p_interests: d.interests,
+        p_personality_self: d.personalitySelf,
+        p_personality_want: d.personalityWant,
+        p_smoking: d.smoking,
+        p_drinking: d.drinking,
+        p_self_height: d.selfHeight,
+        p_preferred_height: d.prefHeight,
+        p_preferred_age: d.prefAge,
+        p_pin: d.pin,
+        p_dating_goal: d.datingGoal,
+        p_marketing_consent: !!$('su-marketing')?.checked,
+        p_partner_share_consent: !!$('su-partner')?.checked
+      });
+    } else {
+      await rpc('submit_public_profile', {
+        p_consent: true,
+        p_threads_handle: d.handle.trim().replace(/^@+/, ''),
+        p_nickname: d.nick.trim(),
+        p_gender: d.gender,
+        p_looking_for: d.gender === '男仔' ? '女仔' : '男仔',
+        p_age_band: d.age,
+        p_district: d.district,
+        p_interests: d.interests,
+        p_personality_self: d.personalitySelf,
+        p_personality_want: d.personalityWant,
+        p_utm_source: utm,
+        p_marketing_consent: !!$('su-marketing')?.checked,
+        p_partner_share_consent: !!$('su-partner')?.checked,
+        p_smoking: d.smoking,
+        p_drinking: d.drinking,
+        p_preferred_height: d.prefHeight,
+        p_self_height: d.selfHeight,
+        p_preferred_age: d.prefAge,
+        p_pin: d.pin,
+        p_dating_goal: d.datingGoal,
+        p_reply_speed: null,
+        p_ideal_date: null,
+        p_christmas_wish: null
+      });
+    }
+    try { await rpc('join_active_round', { ...rkArg() }); } catch (e) { /* 已登記；入局提示會喺首頁顯示 */ }
     state.profile = await rpc('get_my_round_profile');
     await reloadCenter(false);
     state.draft = null;
@@ -1572,7 +1633,9 @@ async function submitLogin() {
   if (btn) { btn.disabled = true; btn.textContent = '登入中…'; }
   try {
     await ensureSession();
-    const rows = await rpc('login_with_pin', { p_threads_handle: handle, p_pin: pin });
+    const rows = QA
+      ? await rpc('qa_login_with_pin', { p_qa_code: QA.code, p_threads_handle: handle, p_pin: pin })
+      : await rpc('login_with_pin', { p_threads_handle: handle, p_pin: pin });
     const prof = Array.isArray(rows) ? rows[0] : rows;
     if (!prof) { showErr('帳號或 PIN 唔正確（或者短時間內試過太多次），請再試一次。'); return; }
     state.profile = await rpc('get_my_round_profile');
@@ -1612,6 +1675,25 @@ async function withdraw() {
   }
 }
 
+async function doQaClean() {
+  if (!QA) return;
+  const ok = await openConfirm({
+    title: '清除所有 QA 測試資料？',
+    body: '<p>會刪除所有用 QA 沙盒登記嘅測試帳號（包括配對、紙仔、封鎖紀錄）。種子同預設測試帳號會保留。</p>',
+    okLabel: '清除', cancelLabel: '取消', danger: true
+  });
+  if (!ok) return;
+  try {
+    const n = await rpc('qa_cleanup', { p_qa_code: QA.code });
+    clearStored();
+    state.profile = null; state.center = null; state.undo = null;
+    await loadStats();
+    await reloadCenter(false);
+    renderAll();
+    toast(`🧹 已清除 ${Number(n) || 0} 個 QA 測試帳號。`);
+  } catch (e) { toast('暫時未能清除，請稍後再試。'); }
+}
+
 /* ---------- Blind box actions ---------- */
 async function doJoinRound() {
   const chk = $('join-confirm');
@@ -1625,7 +1707,8 @@ async function doJoinRound() {
     await rpc('join_active_round', {
       p_whatsapp: wa || null,
       p_email: em || null,
-      p_offline_priority: !!$('join-offline')?.checked
+      p_offline_priority: !!$('join-offline')?.checked,
+      ...rkArg()
     });
     state.profile = await rpc('get_my_round_profile');
     await reloadCenter(false);
@@ -1666,7 +1749,7 @@ async function doInterest(id) {
   const c = findCandidate(id);
   state.busy = true;
   try {
-    await rpc('round_save_interest', { p_target: id });
+    await rpc('round_save_interest', { p_target: id, ...rkArg() });
     await reloadCenter(false);
     renderAll();
     const after = findCandidate(id);
@@ -1687,7 +1770,7 @@ async function doSkip(id) {
   const c = findCandidate(id);
   state.busy = true;
   try {
-    const ok = await rpc('round_skip_candidate', { p_target: id });
+    const ok = await rpc('round_skip_candidate', { p_target: id, ...rkArg() });
     if (!ok) { toast('暫時未能略過。'); return; }
     state.undo = { id, name: c?.nickname || '呢位對象', deadline: Date.now() + 15000 };
     await reloadCenter(false);
@@ -1701,7 +1784,7 @@ async function doUndoSkip() {
   if (!u) return;
   state.undo = null;
   try {
-    const ok = await rpc('round_undo_skip', { p_target: u.id });
+    const ok = await rpc('round_undo_skip', { p_target: u.id, ...rkArg() });
     await reloadCenter(false);
     renderAll();
     renderUndoBar();
@@ -1801,7 +1884,7 @@ async function sendNote(body) {
   if (!text) { showErr('請輸入紙仔內容。'); return; }
   if (text.length > 80) { showErr('紙仔最多 80 字。'); return; }
   try {
-    await rpc('round_send_note', { p_target: t.targetId, p_body: text });
+    await rpc('round_send_note', { p_target: t.targetId, p_body: text, ...rkArg() });
     const rows = await rpc('round_get_notes', { p_target: t.targetId });
     state.notes = Array.isArray(rows) ? rows : [];
     await reloadCenter(false);
@@ -1842,7 +1925,7 @@ async function submitReport() {
   const errEl = $('rp-error');
   if (!reason) { if (errEl) { errEl.textContent = '請揀一個檢舉原因。'; errEl.hidden = false; } return; }
   try {
-    const ok = await rpc('round_block_or_report', { p_target_profile: id, p_reason: reason, p_is_report: true, p_detail: detail || null });
+    const ok = await rpc('round_block_or_report', { p_target_profile: id, p_reason: reason, p_is_report: true, p_detail: detail || null, ...rkArg() });
     if (ok !== true) throw new Error('not_saved');
     state.reportTarget = null;
     closeSheet();
@@ -1860,7 +1943,7 @@ async function doBlock(id) {
   });
   if (!ok) return;
   try {
-    const saved = await rpc('round_block_or_report', { p_target_profile: id, p_reason: '用戶主動封鎖', p_is_report: false });
+    const saved = await rpc('round_block_or_report', { p_target_profile: id, p_reason: '用戶主動封鎖', p_is_report: false, ...rkArg() });
     if (saved !== true) throw new Error('not_saved');
     await reloadCenter(false);
     renderAll();
@@ -1928,6 +2011,7 @@ document.addEventListener('click', async e => {
   const id = btn.dataset.id;
   if (btn.disabled) return;
 
+  if (act === 'qa-clean') { await doQaClean(); return; }
   if (act === 'open-signup') { openSignup(); return; }
   if (act === 'open-login') { openLogin(); return; }
   if (act === 'join-round') { await doJoinRound(); return; }
