@@ -445,9 +445,11 @@ const BACKEND_READY = Boolean(SUPA && KEY);
 // QA 沙盒：?qa=recruit（招募中・未開盒）或 ?qa=live（已開盒・可互動）＋ code
 const QS = new URLSearchParams(location.search);
 const QA_PARAM = (QS.get('qa') || '').toLowerCase();
-const QA = (QA_PARAM === 'recruit' || QA_PARAM === 'live')
-  ? { roundKey: 'qa_' + QA_PARAM, code: QS.get('code') || '' }
-  : null;
+const QA = QA_PARAM === 'recruit'
+  ? { roundKey: 'qa_lock', code: QS.get('code') || '' }
+  : QA_PARAM === 'live'
+    ? { roundKey: 'qa_live', code: QS.get('code') || '' }
+    : null;
 const rkArg = () => (QA ? { p_round_key: QA.roundKey } : {});
 
 const $ = id => document.getElementById(id);
