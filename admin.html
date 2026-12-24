@@ -499,7 +499,13 @@
         <label style="font-size:12px;color:var(--muted);">截止登記（香港時間）<input id="roundSignupClose" class="input" type="datetime-local" /></label>
         <label style="font-size:12px;color:var(--muted);">開盒（香港時間）<input id="roundReveal" class="input" type="datetime-local" /></label>
         <label style="font-size:12px;color:var(--muted);">截止互選（香港時間）<input id="roundMutualClose" class="input" type="datetime-local" /></label>
+        <label style="font-size:12px;color:var(--muted);">主題描述（hero 副標）<input id="roundDesc" class="input" type="text" placeholder="12/31 晚上 8:00 開盒 · 跨年 2027" /></label>
+        <label style="font-size:12px;color:var(--muted);">主題圖 URL（選填）<input id="roundTheme" class="input" type="text" placeholder="https://…/theme.jpg" /></label>
+        <label style="font-size:12px;color:var(--muted);">節日加碼格數（holiday_bonus_slots）<input id="roundHoliday" class="input" type="number" min="0" max="5" value="0" /></label>
+        <label style="font-size:12px;color:var(--muted);">開盒前預告時數（teaser_hours，預設 24）<input id="roundTeaser" class="input" type="number" min="0" max="5000" value="24" /></label>
+        <label style="font-size:12px;color:var(--muted);flex:1 1 100%;">每日紙仔題（每行一條；>1 條會按日輪替）<textarea id="roundPrompts" class="input" rows="4" placeholder="每行一條題目"></textarea></label>
         <button id="roundSaveBtn" class="btn-coral" type="submit">儲存屆別設定</button>
+        <button id="roundCadenceBtn" class="btn-coral" type="button" title="預設 48–72 小時一屆：週五晚招募、週日晚開盒">套用預設節奏（週五晚招募／週日晚開盒）</button>
       </form>
       <div id="roundMsg" class="ok-msg"></div>
     </section>
@@ -1024,6 +1030,8 @@
       const consentMsg = document.getElementById('consentMsg');
       const consentTable = document.getElementById('consentTable');
       let currentRoundKey = null;
+      let currentPrompts = [];
+      let roundPromptsLoaded = false;
       let consentRows = [];
 
       function toLocalInput(iso) {
@@ -1044,6 +1052,12 @@
           document.getElementById('roundSignupClose').value = toLocalInput(r.signup_closes_at);
           document.getElementById('roundReveal').value = toLocalInput(r.reveals_at);
           document.getElementById('roundMutualClose').value = toLocalInput(r.mutual_closes_at);
+          document.getElementById('roundDesc').value = r.description || '';
+          document.getElementById('roundTheme').value = r.theme_image || '';
+          document.getElementById('roundHoliday').value = Number(r.holiday_bonus_slots) || 0;
+          document.getElementById('roundTeaser').value = (r.teaser_hours == null ? 24 : Number(r.teaser_hours));
+          currentPrompts = Array.isArray(currentPrompts) ? currentPrompts : [];
+          roundPromptsLoaded = false;
         } catch (e) { roundInfo.textContent = '載入屆別設定失敗：' + e.message; }
       }
       roundForm.addEventListener('submit', async (e) => {
@@ -1060,12 +1074,38 @@
             p_starts_at: hk(document.getElementById('roundStarts').value),
             p_signup_closes_at: hk(document.getElementById('roundSignupClose').value),
             p_reveals_at: hk(document.getElementById('roundReveal').value),
-            p_mutual_closes_at: hk(document.getElementById('roundMutualClose').value)
+            p_mutual_closes_at: hk(document.getElementById('roundMutualClose').value),
+            p_description: document.getElementById('roundDesc').value.trim() || null,
+            p_theme_image: document.getElementById('roundTheme').value.trim() || null,
+            p_holiday_bonus_slots: Number(document.getElementById('roundHoliday').value || 0),
+            p_teaser_hours: Number(document.getElementById('roundTeaser').value || 24),
+            p_daily_prompts: (function () {
+              var lines = (document.getElementById('roundPrompts').value || '').split('\n').map(function (x) { return x.trim(); }).filter(Boolean);
+              return lines.length ? lines : null;
+            })()
           });
           roundMsg.textContent = ok ? '✅ 已儲存屆別設定（即時生效）' : '❌ 儲存失敗';
           await loadRoundSettings();
         } catch (err) { roundMsg.textContent = '❌ ' + err.message; }
         finally { roundSaveBtn.disabled = false; }
+      });
+      document.getElementById('roundCadenceBtn').addEventListener('click', function () {
+        // 預設 48–72 小時一屆：下一個週五 21:00（HKT）招募 → 週日 20:00 開盒 → 週二 23:59 截止互選
+        var now = new Date();
+        var hk = new Date(now.getTime() + 8 * 3600000); // 用 UTC 欄位睇 HKT 鐘面
+        var day = hk.getUTCDay(); // 0=Sun … 5=Fri
+        var add = (5 - day + 7) % 7;
+        if (add === 0 && hk.getUTCHours() >= 21) add = 7;
+        var fri = new Date(Date.UTC(hk.getUTCFullYear(), hk.getUTCMonth(), hk.getUTCDate() + add, 21, 0));
+        function fmt(d) { return d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0') + '-' + String(d.getUTCDate()).padStart(2, '0') + 'T' + String(d.getUTCHours()).padStart(2, '0') + ':' + String(d.getUTCMinutes()).padStart(2, '0'); }
+        var sun = new Date(fri.getTime() + 47 * 3600000); // 週日 20:00
+        var tue = new Date(fri.getTime() + 98 * 3600000); // 週二 23:00 → 用 23:59
+        tue.setUTCMinutes(59);
+        document.getElementById('roundStarts').value = fmt(fri);
+        document.getElementById('roundSignupClose').value = fmt(new Date(sun.getTime() - 60000));
+        document.getElementById('roundReveal').value = fmt(sun);
+        document.getElementById('roundMutualClose').value = fmt(tue);
+        roundMsg.textContent = '已套用預設節奏（未儲存，確認後撳「儲存屆別設定」）';
       });
       consentLoadBtn.addEventListener('click', async () => {
         const code = sessionStorage.getItem(STORAGE_KEY);

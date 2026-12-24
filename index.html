@@ -377,6 +377,24 @@
   .skel { border-radius: 14px; background: linear-gradient(90deg, #141830 25%, #1c2242 37%, #141830 63%); background-size: 400% 100%; animation: sk 1.3s ease infinite; }
   @keyframes sk { 0% { background-position: 100% 0; } 100% { background-position: 0 0; } }
 
+  /* ---------- 留存：成功頁 / 即時盲盒 / 每日紙仔 / teaser / 預告 ---------- */
+  .success-card { border-color: rgba(74, 222, 128, .45); background: linear-gradient(180deg, rgba(74,222,128,.10), var(--surface)); }
+  .success-head { font-size: 16px; font-weight: 900; color: var(--ok); }
+  .success-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+  .success-grid > div { background: var(--surface2); border: 1px solid var(--line); border-radius: 12px; padding: 10px; display: grid; gap: 2px; font-size: 13px; }
+  .success-grid strong { font-size: 16px; }
+  .instant-card { margin-top: 10px; padding: 14px; border-radius: 14px; text-align: center; background: linear-gradient(135deg, rgba(167,139,250,.18), rgba(255,212,90,.14)); border: 1px solid var(--line); }
+  .instant-card .ic-emoji { font-size: 34px; }
+  .instant-card .ic-title { font-size: 15px; font-weight: 900; margin: 6px 0 4px; color: var(--gold); }
+  .instant-card .ic-text { font-size: 13px; line-height: 1.6; color: var(--text); }
+  .daily-q { font-size: 15px; font-weight: 800; line-height: 1.5; margin: 10px 0; }
+  .daily-done { font-size: 13.5px; color: var(--ok); line-height: 1.5; margin: 6px 0; }
+  .daily-samples { margin-top: 8px; display: grid; gap: 5px; }
+  .daily-sample { font-size: 12.5px; color: var(--muted); background: var(--surface2); border-radius: 10px; padding: 8px 10px; line-height: 1.5; }
+  .teaser-card { border-color: rgba(255,212,90,.5); background: linear-gradient(180deg, rgba(255,212,90,.12), var(--surface)); }
+  .prelaunch-card { border-color: rgba(255,212,90,.5); background: linear-gradient(180deg, rgba(255,212,90,.12), var(--surface)); }
+  .bonus-done { font-size: 12px; font-weight: 800; color: var(--gold); white-space: nowrap; }
+
   @media (prefers-reduced-motion: reduce) {
     .screen, .toast, .progress-fill, .skel { transition: none !important; animation: none !important; }
   }
@@ -449,7 +467,11 @@ const QA = QA_PARAM === 'recruit'
   ? { roundKey: 'qa_lock', code: QS.get('code') || '' }
   : QA_PARAM === 'live'
     ? { roundKey: 'qa_live', code: QS.get('code') || '' }
-    : null;
+    : QA_PARAM === 'soon'
+      ? { roundKey: 'qa_soon', code: QS.get('code') || '' }
+      : QA_PARAM === 'pre'
+        ? { roundKey: 'qa_pre', code: QS.get('code') || '' }
+        : null;
 const rkArg = () => (QA ? { p_round_key: QA.roundKey } : {});
 
 const $ = id => document.getElementById(id);
@@ -514,7 +536,13 @@ const state = {
   handleTimer: null,
   thread: null,        // {targetId}
   notes: [],
-  reportTarget: null
+  reportTarget: null,
+  pool: null,
+  daily: null,
+  teaser: null,
+  notifyPrefs: null,
+  justJoined: false,
+  instantRevealed: false
 };
 
 /* ---------- 小工具：時間（伺服器時間 Asia/Hong_Kong） ---------- */
@@ -718,12 +746,13 @@ async function loadStats() {
   } catch {}
 }
 async function reloadCenter(open = false) {
-  if (!state.profile) { state.center = null; return; }
+  if (!state.profile) { state.center = null; await loadExtras(); return; }
   try {
     state.center = await rpc('get_round_center', { p_open: !!open, ...rkArg() });
   } catch (e) {
     if (e.message === 'profile_required') { state.profile = null; state.center = null; }
   }
+  await loadExtras();
 }
 async function tryRestore() {
   if (!readStored()) { state.profile = null; state.center = null; return; }
@@ -746,6 +775,7 @@ async function boot() {
   renderAll();
   if (!BACKEND_READY) { state.booted = true; renderAll(); return; }
   await Promise.all([loadPublic(), loadStats(), tryRestore()]);
+  await loadExtras();
   state.booted = true;
   renderAll();
   track('landing_view');
@@ -768,6 +798,229 @@ function renderUndoBar() {
   if (left <= 0) { state.undo = null; bar.hidden = true; return; }
   $('undo-text').textContent = `已略過 ${state.undo.name}・${left} 秒內可撤銷`;
   bar.hidden = false;
+}
+
+/* ---------- 留存機制：即時盲盒 / 每日紙仔 / teaser / 提醒 / 日曆 / PWA ---------- */
+const INSTANT_CARDS = [
+  { emoji: '🎆', title: '緣分小卡・今晚嘅你', text: '你唔使特登討好邊個；做返自己，啱頻嘅人自然會行埋嚟。' },
+  { emoji: '🥂', title: '緣分小卡・除夕倒數', text: '今年最後一晚，搵個你可以靜靜哋一齊食碗麵嘅人，好過搵個最靚嘅。' },
+  { emoji: '☕', title: '緣分小卡・慢熱都有市場', text: '唔識主動唔緊要；肯回覆、肯聽人講嘢，已經係好多人想要嘅特質。' },
+  { emoji: '⛰️', title: '緣分小卡・放假去邊', text: '你鍾意嘅嘢，總有人都鍾意。行多一步，就係一句「不如一齊去？」' },
+  { emoji: '💌', title: '緣分小卡・一句就夠', text: '唔使自己開場好叻；一句「你好，見你都係九龍人」已經可以開始。' },
+  { emoji: '🌙', title: '緣分小卡・深夜限定', text: '你最想有人聽你講廢話嘅時候，往往係夜晚十一點後。記得瞓覺，聽日再傾。' },
+  { emoji: '🧭', title: '緣分小卡・唔使急', text: '配對唔係考試；今次唔啱，仲有下一屆，系統會自動幫你避開見過嘅人。' },
+  { emoji: '🎁', title: '緣分小卡・驚喜位', text: '最夾嘅人，通常唔係你以為嘅類型。留返個位俾意料之外。' },
+  { emoji: '🍜', title: '緣分小卡・搵飯腳都得', text: '唔一定係拍拖；有人一齊食好西、行下山、睇場戲，都係好好嘅除夕。' },
+  { emoji: '✨', title: '緣分小卡・做自己', text: '你嘅性格本身就係賣點。唔好為咗配對而變成另一個人。' }
+];
+function todayHK() {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Hong_Kong', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+}
+function instantCard() {
+  const seedStr = (state.profile?.profile_id || '') + '|' + todayHK() + '|' + (state.round?.round_key || '');
+  let h = 0;
+  for (let i = 0; i < seedStr.length; i++) h = (h * 31 + seedStr.charCodeAt(i)) >>> 0;
+  return INSTANT_CARDS[h % INSTANT_CARDS.length];
+}
+function poolStatsHtml() {
+  const p = state.pool;
+  if (!p || !p.round_key) return '';
+  const total = Number(p.total) || 0, male = Number(p.male) || 0, female = Number(p.female) || 0;
+  const sum = male + female;
+  const mp = sum ? Math.round(male / sum * 100) : 50;
+  return `<div class="card mt12 pool-card">
+    <div class="row-between"><h3 class="section-title" style="margin:0;white-space:nowrap;flex:none;">📊 今屆池</h3><span class="muted" style="font-size:11px;">真數字 · 唔計測試帳號</span></div>
+    <div class="stat-strip">
+      <div class="stat-box total"><div class="n">${total.toLocaleString()}</div><div class="l">已入池</div></div>
+      <div class="stat-box male"><div class="n">${male.toLocaleString()}</div><div class="l">男仔</div></div>
+      <div class="stat-box female"><div class="n">${female.toLocaleString()}</div><div class="l">女仔</div></div>
+    </div>
+    <div class="ratio-bar" aria-hidden="true"><div class="ratio-m" style="width:${mp}%"></div><div class="ratio-f" style="width:${100 - mp}%"></div></div>
+    <p class="calc-note">今日新增 <strong>${Number(p.today_new) || 0}</strong> 人（男 +${Number(p.today_male) || 0} · 女 +${Number(p.today_female) || 0}）· 最後更新 ${esc(p.as_of ? fmtHMTs(p.as_of) : '—')}（香港時間）</p>
+  </div>`;
+}
+function teaserHtml() {
+  const t = state.teaser;
+  if (!t || !t.active) return '';
+  const dc = t.district_counts || {};
+  const parts = ['九龍', '港島', '新界'].filter(k => Number(dc[k]) > 0).map(k => `${k} ${Number(dc[k])} 位`);
+  return `<div class="card mt12 teaser-card">
+    <span class="pill-gold">⏳ 開盒前預告</span>
+    <h3 class="section-title" style="margin-top:8px;">開盒前 24 小時・率先睇到少少風聲</h3>
+    <p class="count-line">有 <span class="count-num">${Number(t.personality_match_count) || 0}</span> 位候選人同你<strong>性格互選</strong>（性格互相啱頻）</p>
+    <p class="count-sub">候選人主要地區分佈：${parts.length ? esc(parts.join(' · ')) : '未有資料'}</p>
+    <p class="count-sub">只顯示統計數字；開盒前唔會顯示任何暱稱／帳號／相片。</p>
+  </div>`;
+}
+function dailyPromptHtml() {
+  const d = state.daily;
+  if (!d || !d.active) return '';
+  const answered = !!d.my_answer;
+  const samples = Array.isArray(d.sample_answers) ? d.sample_answers : [];
+  return `<div class="card mt12 daily-card" id="daily-card">
+    <div class="row-between"><h3 class="section-title" style="margin:0;">💌 今日紙仔題</h3><span class="pill-soft">第 ${Number(d.seq) || 1} 日 · 唔答都得</span></div>
+    <p class="daily-q">「${esc(d.prompt || '')}」</p>
+    ${answered
+      ? `<p class="daily-done">✅ 你今日已答：<strong>${esc(d.my_answer)}</strong></p>`
+      : `<div class="note-form"><input class="text-input" id="daily-input" maxlength="120" placeholder="一句就夠（120 字內）…" autocomplete="off"><button type="button" class="note-send" data-act="daily-answer">答</button></div>`}
+    <p class="hint">今日已有 ${Number(d.answered_count) || 0} 人答過 · 你今屆累計答咗 ${Number(d.my_total) || 0} 日（唔答唔會罰，亦唔影響配對）。</p>
+    ${samples.length ? `<div class="daily-samples"><span class="muted small">匿名隊友今日講：</span>${samples.map(a => `<div class="daily-sample">「${esc(a)}」</div>`).join('')}</div>` : ''}
+  </div>`;
+}
+function prelaunchHtml() {
+  if (state.phase !== 'upcoming' || !state.round) return '';
+  const s = state.stats, h = state.highlights;
+  return `<div class="card mt12 prelaunch-card">
+    <span class="pill-gold">🎆 除夕版預告</span>
+    <h3 class="section-title" style="margin-top:8px;">${esc(fmtMDHM(state.round.starts_at))} 招募開始 · ${esc(fmtMDHM(state.round.reveals_at))} 開盒</h3>
+    <p class="section-sub">聖誕屆真成績：<strong>${s ? Number(s.total).toLocaleString() : '—'}</strong> 人登記 · <strong>${h ? Number(h.mutual_pairs) : '—'}</strong> 對成功互選（真數字，無加底數）。<br>填過唔使再填 —— 舊人用 PIN 登入，一㩒入局；12/26 招募一開即刻入池。</p>
+  </div>`;
+}
+function successCardHtml() {
+  if (!state.justJoined || !state.center || !state.center.opted_in) return '';
+  const pr = state.profile || {};
+  const pool = state.pool || {};
+  const open = state.instantRevealed;
+  const card = instantCard();
+  return `<div class="card mt12 success-card" id="success-card">
+    <div class="success-head">✅ 已成功入池！你嘅盲盒已準備好</div>
+    <div class="success-grid">
+      <div><span class="muted small">今屆池（真數字）</span><strong>${(Number(pool.total) || 0).toLocaleString()} 人</strong><span class="muted small">男 ${Number(pool.male) || 0} · 女 ${Number(pool.female) || 0}</span></div>
+      <div><span class="muted small">你嘅性格卡</span><strong>${esc(personaTag(pr.personality_self) || '未設定')}</strong><span class="muted small">${esc(pr.nickname || '')}</span></div>
+    </div>
+    <button type="button" class="btn-primary" data-act="instant-box" style="margin-top:10px;">${open ? '🎁 即時盲盒已拆開' : '🎁 拆開你嘅即時盲盒（唔使等開盒日）'}</button>
+    ${open ? `<div class="instant-card"><div class="ic-emoji">${card.emoji}</div><div class="ic-title">${esc(card.title)}</div><div class="ic-text">${esc(card.text)}</div></div>` : ''}
+    <div class="mini-actions">
+      <button type="button" class="mini-action" data-act="add-calendar">📅 加入行事曆</button>
+      <button type="button" class="mini-action" data-act="install-pwa">📲 加入主畫面</button>
+      <button type="button" class="mini-action" data-act="go-persona">🃏 睇我嘅性格卡</button>
+      <button type="button" class="mini-action" data-act="go-daily">💌 今日紙仔題</button>
+    </div>
+    <p class="fine">開盒倒數喺上面 ⏳；之後每日有 1 條匿名紙仔題（答唔答都得）。提醒渠道可以隨時喺「我的 → 🔔 開盒提醒」改或取消。</p>
+  </div>`;
+}
+function icsHref() {
+  const r = state.round;
+  if (!r) return '#';
+  const d = new Date(r.reveals_at);
+  const pad = n => String(n).padStart(2, '0');
+  const fmt = dt => dt.getUTCFullYear() + pad(dt.getUTCMonth() + 1) + pad(dt.getUTCDate()) + 'T' + pad(dt.getUTCHours()) + pad(dt.getUTCMinutes()) + '00Z';
+  const start = fmt(d);
+  const end = fmt(new Date(d.getTime() + 30 * 60000));
+  const title = '🎁 路邊配對 · 除夕盲盒開盒';
+  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Roadside Match//NYE2026//ZH', 'BEGIN:VEVENT',
+    'UID:nye-' + r.round_key + '@6bpodcasts.com', 'DTSTAMP:' + fmt(new Date()), 'DTSTART:' + start, 'DTEND:' + end,
+    'SUMMARY:' + title, 'DESCRIPTION:你嘅盲盒準備好，記得返嚟開盒！ https://match.6bpodcasts.com/', 'BEGIN:VALARM',
+    'TRIGGER:-PT60M', 'ACTION:DISPLAY', 'DESCRIPTION:你嘅盲盒準備好', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+  return 'data:text/calendar;charset=utf-8,' + encodeURIComponent(ics);
+}
+function gcalHref() {
+  const r = state.round;
+  if (!r) return '#';
+  const d = new Date(r.reveals_at);
+  const pad = n => String(n).padStart(2, '0');
+  const fmt = dt => dt.getUTCFullYear() + pad(dt.getUTCMonth() + 1) + pad(dt.getUTCDate()) + 'T' + pad(dt.getUTCHours()) + pad(dt.getUTCMinutes()) + '00Z';
+  const u = new URL('https://calendar.google.com/calendar/render');
+  u.searchParams.set('action', 'TEMPLATE');
+  u.searchParams.set('text', '🎁 路邊配對 · 除夕盲盒開盒');
+  u.searchParams.set('dates', fmt(d) + '/' + fmt(new Date(d.getTime() + 30 * 60000)));
+  u.searchParams.set('details', '你嘅盲盒準備好，記得返嚟開盒！ https://match.6bpodcasts.com/');
+  return u.href;
+}
+function openCalendarSheet() {
+  openSheet('📅 加入行事曆', `<p class="section-sub">開盒時間：<strong>${esc(state.round ? fmtMDHM(state.round.reveals_at) : '')}</strong>（香港時間）。到時會提你「你嘅盲盒準備好」。</p>
+    <a class="btn-primary" href="${icsHref()}" download="路邊配對-除夕盲盒開盒.ics" style="text-decoration:none;margin-top:12px;">📅 下載 .ics（iPhone 行事曆／Outlook）</a>
+    <a class="btn-ghost" href="${gcalHref()}" target="_blank" rel="noopener noreferrer" style="text-decoration:none;margin-top:9px;">🗓️ 加入 Google 行事曆 ↗</a>
+    <p class="hint">加咗之後就算唔開 App，電話行事曆都會提你。</p>`);
+}
+let deferredInstall = null;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredInstall = e; });
+async function promptInstall() {
+  if (deferredInstall) {
+    try { deferredInstall.prompt(); await deferredInstall.userChoice; } catch (e) {}
+    deferredInstall = null;
+    return;
+  }
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
+  openSheet('📲 加入主畫面', ios
+    ? '<p class="section-sub">iPhone／iPad（用 Safari）：撳底部 <strong>分享 ⬆️</strong> → <strong>加入主畫面</strong> → 加入。之後可以一㩒開盲盒。</p>'
+    : '<p class="section-sub">Chrome／Edge：撳右上角 <strong>⋮</strong> → <strong>安裝應用程式／加入主畫面</strong>。如果瀏覽器未彈到安裝選項，可以先用「加入行事曆」做提醒。</p>');
+}
+async function loadExtras() {
+  try { state.pool = await rpcAnon('get_round_pool_stats', QA ? { p_round_key: QA.roundKey } : {}); } catch (e) {}
+  if (!state.profile) { state.daily = null; state.teaser = null; state.notifyPrefs = null; return; }
+  try { state.notifyPrefs = await rpc('get_round_notify_prefs', rkArg()); } catch (e) { state.notifyPrefs = null; }
+  if (state.center && state.center.opted_in) {
+    try { state.daily = await rpc('get_daily_prompt', rkArg()); } catch (e) { state.daily = null; }
+    try { state.teaser = await rpc('get_reveal_teaser', rkArg()); } catch (e) { state.teaser = null; }
+  } else { state.daily = null; state.teaser = null; }
+}
+async function answerDaily() {
+  const inp = $('daily-input');
+  const text = (inp?.value || '').trim();
+  if (!text) { toast('寫一句先（120 字內）。'); return; }
+  try {
+    await rpc('submit_daily_answer', { p_body: text, ...rkArg() });
+    await loadExtras();
+    renderAll();
+    toast('✅ 已答今日紙仔題，已記錄（唔答都唔會罰）。');
+  } catch (e) {
+    const m = e.message || '';
+    if (m.includes('invalid_answer_length')) toast('紙仔題答案要 1–120 字。');
+    else if (m.includes('daily_closed')) toast('今日紙仔題已完結。');
+    else if (m.includes('not_joined')) toast('請先加入今屆盲盒。');
+    else toast('暫時未能提交，請稍後再試。');
+  }
+}
+function notifyCardHtml() {
+  const np = state.notifyPrefs || {};
+  return `<div class="card mt12">
+    <h3 class="section-title">🔔 開盒提醒（自願）</h3>
+    <p class="section-sub">只會喺：開盒前 24 小時、開盒前 1 小時、開盒一刻、有人互選成功 先通知。文案低調（例：「你嘅盲盒準備好」）。唔開都唔影響配對。</p>
+    <label class="check"><input type="checkbox" id="np-push" ${np.push ? 'checked' : ''}><span>📱 PWA 推播（要瀏覽器通知授權）</span></label>
+    <label class="check"><input type="checkbox" id="np-wa" ${np.whatsapp ? 'checked' : ''}><span>💬 WhatsApp</span></label>
+    <label class="check"><input type="checkbox" id="np-em" ${np.email ? 'checked' : ''}><span>📧 Email</span></label>
+    <input class="text-input" id="np-wa-input" type="tel" inputmode="tel" autocomplete="off" placeholder="WhatsApp 號碼（例如 9123 4567）" value="${esc(np.notify_whatsapp || '')}" style="margin-top:6px;">
+    <input class="text-input" id="np-em-input" type="email" inputmode="email" autocomplete="off" placeholder="Email（例如 you@gmail.com）" value="${esc(np.notify_email || '')}" style="margin-top:6px;">
+    <div class="mini-actions">
+      <button type="button" class="mini-action gold" data-act="save-notify">儲存提醒設定</button>
+      <button type="button" class="mini-action" data-act="cancel-notify">取消所有提醒</button>
+    </div>
+  </div>`;
+}
+async function saveNotify(on) {
+  if (!state.profile) return;
+  try {
+    if (!on) {
+      await rpc('save_round_notify_prefs', { p_push: false, p_whatsapp: false, p_email: false, ...rkArg() });
+      state.notifyPrefs = await rpc('get_round_notify_prefs', rkArg());
+      renderProfile();
+      toast('已取消所有提醒（App 內照樣可以睇盲盒）。');
+      return;
+    }
+    const wa = !!$('np-wa')?.checked, em = !!$('np-em')?.checked, push = !!$('np-push')?.checked;
+    const waVal = ($('np-wa-input')?.value || '').trim();
+    const emVal = ($('np-em-input')?.value || '').trim();
+    if (wa && waVal.replace(/\D/g, '').length < 8) { toast('請填有效 WhatsApp 號碼（8 位數以上）。'); return; }
+    if (em && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(emVal)) { toast('Email 格式唔啱（例如 you@gmail.com）。'); return; }
+    if (waVal || emVal) {
+      try { await rpc('join_active_round', { p_whatsapp: waVal || null, p_email: emVal || null, ...rkArg() }); } catch (e) {}
+    }
+    let pushOk = false;
+    if (push && 'Notification' in window) {
+      try { pushOk = Notification.permission === 'granted' || (await Notification.requestPermission()) === 'granted'; } catch (e) {}
+    }
+    await rpc('save_round_notify_prefs', { p_push: pushOk, p_whatsapp: wa, p_email: em, ...rkArg() });
+    state.profile = await rpc('get_my_round_profile');
+    state.notifyPrefs = await rpc('get_round_notify_prefs', rkArg());
+    renderProfile();
+    toast('✅ 已儲存提醒設定' + (push && !pushOk ? '（瀏覽器未授權推播，已改用其他渠道）' : ''));
+  } catch (e) {
+    const m = e.message || '';
+    if (m.includes('missing_whatsapp')) toast('請先填 WhatsApp 號碼再勾選。');
+    else if (m.includes('missing_email')) toast('請先填 Email 再勾選。');
+    else toast('暫時未能儲存，請稍後再試。');
+  }
 }
 
 /* ---------- Render: blindbox ---------- */
@@ -906,18 +1159,21 @@ function visitorCtaHtml() {
 function qaBannerHtml() {
   if (!QA) return '';
   const code = encodeURIComponent(QA.code);
-  const here = QA.roundKey === 'qa_lock' ? 'recruit' : 'live';
+  const here = QA.roundKey === 'qa_lock' ? 'recruit' : QA.roundKey === 'qa_live' ? 'live' : QA.roundKey === 'qa_soon' ? 'soon' : 'pre';
   return `<div class="qa-banner">🧪 QA 測試沙盒（獨立測試池・唔計入真數字・唔影響真用戶）
     <div class="qa-links">
-      <a href="?qa=recruit&code=${code}" class="${here === 'recruit' ? 'on' : ''}">① 招募中（未開盒）</a>
-      <a href="?qa=live&code=${code}" class="${here === 'live' ? 'on' : ''}">② 已開盒（可互動）</a>
+      <a href="?qa=recruit&code=${code}" class="${here === 'recruit' ? 'on' : ''}">① 招募中</a>
+      <a href="?qa=live&code=${code}" class="${here === 'live' ? 'on' : ''}">② 已開盒</a>
+      <a href="?qa=soon&code=${code}" class="${here === 'soon' ? 'on' : ''}">③ 開盒前24h預告</a>
+      <a href="?qa=pre&code=${code}" class="${here === 'pre' ? 'on' : ''}">④ 預告模式</a>
       <button type="button" data-act="qa-clean">🧹 清除 QA 測試資料</button>
     </div></div>`;
 }
 
 function joinRoundHtml() {
   const pr = state.profile;
-  const open = signupOpen();
+  const preConfirm = state.phase === 'upcoming';
+  const open = signupOpen() || preConfirm;
   const meta = [pr.gender, pr.age_band ? `${pr.age_band} 歲` : '', pr.self_height || '', pr.district || ''].filter(Boolean).join(' · ');
   return `<div class="card mt12">
     <span class="pill-gold">🎆 舊人一㩒入局</span>
@@ -927,7 +1183,7 @@ function joinRoundHtml() {
     <div class="field"><input class="text-input" id="join-whatsapp" type="tel" inputmode="tel" autocomplete="off" placeholder="💬 WhatsApp（選填・開盒通知）" style="margin-bottom:8px;">
       <input class="text-input" id="join-email" type="email" inputmode="email" autocomplete="off" placeholder="📧 Email（選填・開盒通知）"></div>
     <label class="check"><input type="checkbox" id="join-offline"><span>🎙️（自願）優先通知我 2027 路邊線下活動早鳥位（感情／命理玄學／配對交友）</span></label>
-    <button type="button" class="btn-primary" data-act="join-round" ${open ? '' : 'disabled'} style="margin-top:8px;">${open ? '🎆 一㩒入局（沿用我嘅資料）' : '今屆登記已截止'}</button>
+    <button type="button" class="btn-primary" data-act="join-round" ${open ? '' : 'disabled'} style="margin-top:8px;">${open ? (preConfirm ? '🎆 預先確認參加除夕屆（12/26 自動入池）' : '🎆 一㩒入局（沿用我嘅資料）') : '今屆登記已截止'}</button>
     <p class="fine">想先改擇偶條件？去「我的」分頁修改，或者直接入局之後再改。</p>
   </div>`;
 }
@@ -938,6 +1194,8 @@ function bonusHtml(center) {
   const closed = state.phase === 'closed';
   return `<div class="card mt12">
     <h3 class="section-title">🎁 加碼盲盒名額（最多 ${Number(center.max_slots) || 3} 格）</h3>
+    ${center.streak_bonus ? `<div class="bonus-row"><div class="info">🔥 連續參加 +1 格<small>你上屆有開盒 → 今屆自動 +1 格（已計入上面最多 ${Number(center.max_slots) || 3} 格）</small></div><span class="bonus-done">已自動 ✓</span></div>` : ''}
+    ${Number(center.holiday_bonus_slots) > 0 ? `<div class="bonus-row"><div class="info">🎉 節日加碼 +${Number(center.holiday_bonus_slots)} 格<small>今屆限定，已自動計入</small></div><span class="bonus-done">已自動 ✓</span></div>` : ''}
     <div class="bonus-row">
       <div class="info">BONUS 額外名額 +1 格<small>每人限領一次，跨裝置保留</small></div>
       <button type="button" class="bonus-btn" data-act="claim-bonus" ${claimed || closed ? 'disabled' : ''}>${claimed ? '已領取 ✓' : '領取 BONUS（+1 格）'}</button>
@@ -1024,6 +1282,8 @@ function blindboxBodyHtml() {
   if (c.hidden) html += `<div class="card mt12"><strong>你嘅帳號目前已被隱藏</strong><p class="section-sub">如有疑問請 IG／Threads 私訊 @6bpodcasts。</p></div>`;
 
   if (!revealed) {
+    html += successCardHtml();
+    html += teaserHtml();
     html += `<div class="card mt12 locked-box">
       <div class="big" aria-hidden="true">🎁</div>
       <h3>${c.opened ? '' : '你嘅盲盒已準備中'}</h3>
@@ -1031,6 +1291,8 @@ function blindboxBodyHtml() {
       <div class="count-line">符合條件嘅候選人數：<span class="count-num">${Number(c.eligible_count) || 0}</span> 位</div>
       <p class="count-sub">已入池 · 開盒時最多為你開 ${Number(c.max_slots) || 3} 個盲盒<br>${fmtMDHM(r.reveals_at)} 前，系統唔會向任何人顯示你嘅身份資料。</p>
     </div>`;
+    html += poolStatsHtml();
+    html += dailyPromptHtml();
     html += bonusHtml(c);
     return html;
   }
@@ -1083,11 +1345,12 @@ function renderBlindbox() {
     return;
   }
   let html = qaBannerHtml();
+  const pre = state.phase === 'upcoming' ? prelaunchHtml() : '';
   if (!state.profile) {
     // 訪客首屏：CTA 緊接 hero，唔使捲都見到（18+ 標示 + 時間軸 + 真數字放後面）
-    html += heroHtml() + visitorCtaHtml() + trustHtml() + statsHtml() + timelineHtml() + howToHtml();
+    html += heroHtml() + pre + visitorCtaHtml() + trustHtml() + statsHtml() + timelineHtml() + howToHtml();
   } else {
-    html += heroHtml() + timelineHtml() + statsHtml() + trustHtml() + blindboxBodyHtml();
+    html += heroHtml() + pre + timelineHtml() + statsHtml() + trustHtml() + blindboxBodyHtml();
   }
   html += privacyHtml();
   el.innerHTML = html;
@@ -1110,7 +1373,7 @@ function renderNotes() {
   const c = state.center;
   const inbox = Array.isArray(c.inbox) ? c.inbox : [];
   const mutual = Array.isArray(c.mutual) ? c.mutual : [];
-  let html = `<div class="card"><h3 class="section-title">💌 收到嘅匿名紙仔</h3><p class="section-sub">雙方互選前都唔會見到對方 IG／Threads。撳入去可以回覆（每句 80 字內）。</p></div>`;
+  let html = poolStatsHtml() + dailyPromptHtml() + `<div class="card"><h3 class="section-title">💌 收到嘅匿名紙仔</h3><p class="section-sub">雙方互選前都唔會見到對方 IG／Threads。撳入去可以回覆（每句 80 字內）。</p></div>`;
   if (inbox.length) {
     html += inbox.map(n => `<button type="button" class="note-item" data-act="note" data-id="${esc(n.profile_id)}">
       <div class="avatar ${n.gender === '女仔' ? 'f' : 'm'}" style="width:42px;height:42px;font-size:17px;">${esc(String(n.nickname || '?').slice(0, 1).toUpperCase())}</div>
@@ -1208,6 +1471,7 @@ function renderProfile() {
       <button type="button" class="btn-ghost" data-act="withdraw" style="margin-top:10px;color:#fca5a5;border-color:rgba(248,113,113,.3);">🗑️ 退出並刪除我嘅資料</button>
       <button type="button" class="btn-ghost" data-act="logout" style="margin-top:8px;">登出</button>
     </div>
+    ${notifyCardHtml()}
     ${privacyHtml()}`;
   prepareShareLink();
   renderShareCard();
@@ -1426,6 +1690,15 @@ function renderSignupStep() {
         <label class="check"><input type="checkbox" id="su-marketing"><span>（自願）我想收到路邊電台線下活動、配對場同節目相關資訊（可經 Threads／IG 私訊、WhatsApp 或 Email 聯絡我）。唔勾唔影響登記。</span></label>
         <label class="check"><input type="checkbox" id="su-partner"><span>（自願）同意路邊將我嘅稱呼、IG／Threads 帳號同我提供嘅聯絡方式，分享俾線下活動合作夥伴聯絡我講活動詳情。唔勾唔影響登記。</span></label>
       </div>
+      <div class="card" style="background:var(--surface2);padding:12px 14px;margin-top:12px;">
+        <div class="field-label" style="margin-bottom:6px;">🔔 開盒提醒（全部選填・自願・唔影響配對）</div>
+        <div class="seg-grid cols-2" style="margin-bottom:8px;">
+          <input class="text-input" id="su-whatsapp" type="tel" inputmode="tel" autocomplete="off" placeholder="💬 WhatsApp（選填）">
+          <input class="text-input" id="su-email" type="email" inputmode="email" autocomplete="off" placeholder="📧 Email（選填）">
+        </div>
+        <label class="check" style="padding:4px 0;"><input type="checkbox" id="su-push"><span>📱 想收 PWA 推播（開盒前提醒）</span></label>
+        <p class="hint">只會喺：開盒前 24 小時、開盒前 1 小時、開盒一刻、有人互選成功 先通知你；唔會濫推，文案保持低調。之後可隨時喺「我的」改或取消。</p>
+      </div>
       ${privacyHtml()}`;
   }
   root.innerHTML = `
@@ -1443,6 +1716,16 @@ function renderSignupStep() {
   if (handle) handle.addEventListener('input', () => { state.draft.handle = handle.value; state.handleCheck = { value: '', status: '' }; updateSuHandleUI(); scheduleHandleCheck(); });
   const pin = $('su-pin'); if (pin) pin.addEventListener('input', () => { pin.value = pin.value.replace(/\D/g, '').slice(0, 4); state.draft.pin = pin.value; });
   const pin2 = $('su-pin2'); if (pin2) pin2.addEventListener('input', () => { pin2.value = pin2.value.replace(/\D/g, '').slice(0, 4); state.draft.pin2 = pin2.value; });
+  const suPush = $('su-push');
+  if (suPush) suPush.addEventListener('change', async () => {
+    if (!suPush.checked) return;
+    if (!('Notification' in window)) { suPush.checked = false; toast('呢個瀏覽器未支援推播；可以用 WhatsApp／Email。'); return; }
+    if (Notification.permission !== 'granted') {
+      let p = 'denied';
+      try { p = await Notification.requestPermission(); } catch (e) {}
+      if (p !== 'granted') { suPush.checked = false; toast('瀏覽器未授權通知；可以用 WhatsApp／Email，或者喺瀏覽器設定再開。'); }
+    }
+  });
   updateSuHandleUI();
 }
 function updateSuHandleUI() {
@@ -1544,6 +1827,11 @@ async function submitSignup() {
   const btn = $('su-next');
   if (btn) { btn.disabled = true; btn.textContent = '提交中…'; }
   const d = state.draft;
+  const suWa = ($('su-whatsapp')?.value || '').trim();
+  const suEm = ($('su-email')?.value || '').trim();
+  if (suEm && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(suEm)) { suError('Email 格式唔啱（例如 you@gmail.com）。'); return; }
+  if (suWa && suWa.replace(/\D/g, '').length < 8) { suError('WhatsApp 號碼要 8 位數以上（例如 9123 4567）。'); return; }
+  const suPushOk = !!$('su-push')?.checked && ('Notification' in window) && Notification.permission === 'granted';
   try {
     await ensureSession();
     const utm = new URLSearchParams(location.search).get('utm_source') || 'direct';
@@ -1595,9 +1883,14 @@ async function submitSignup() {
         p_christmas_wish: null
       });
     }
-    try { await rpc('join_active_round', { ...rkArg() }); } catch (e) { /* 已登記；入局提示會喺首頁顯示 */ }
+    try { await rpc('join_active_round', { p_whatsapp: suWa || null, p_email: suEm || null, ...rkArg() }); } catch (e) { /* 已登記；入局提示會喺首頁顯示 */ }
+    if (suPushOk || suWa || suEm) {
+      try { await rpc('save_round_notify_prefs', { p_push: suPushOk, p_whatsapp: !!suWa, p_email: !!suEm, ...rkArg() }); } catch (e) {}
+    }
     state.profile = await rpc('get_my_round_profile');
     await reloadCenter(false);
+    state.justJoined = true;
+    state.instantRevealed = false;
     state.draft = null;
     closeSheet();
     switchTab('blindbox');
@@ -1659,6 +1952,7 @@ async function submitLogin() {
 async function logout() {
   clearStored();
   state.profile = null; state.center = null; state.prefsOpen = false; state.prefDraft = null; state.thread = null;
+  state.justJoined = false; state.instantRevealed = false; state.daily = null; state.teaser = null; state.notifyPrefs = null;
   switchTab('blindbox');
   toast('已登出。');
 }
@@ -1673,6 +1967,7 @@ async function withdraw() {
     await rpc('withdraw_public_profile');
     clearStored();
     state.profile = null; state.center = null; state.undo = null; state.prefsOpen = false;
+    state.justJoined = false; state.instantRevealed = false; state.daily = null; state.teaser = null; state.notifyPrefs = null;
     switchTab('blindbox');
     toast('已退出配對並刪除你嘅資料。');
   } catch (e) {
@@ -1717,8 +2012,10 @@ async function doJoinRound() {
     });
     state.profile = await rpc('get_my_round_profile');
     await reloadCenter(false);
+    state.justJoined = true;
+    state.instantRevealed = false;
     renderAll();
-    toast('🎆 已一㩒入局！等 12/31 晚上 8:00 開盒。');
+    toast(state.phase === 'upcoming' ? '✅ 已預先確認！12/26 00:00 招募一開始會自動入池。' : '🎆 已一㩒入局！等 12/31 晚上 8:00 開盒。');
   } catch (e) {
     const m = e.message || '';
     if (m.includes('registration_closed')) toast('今屆登記已截止。');
@@ -2016,6 +2313,14 @@ document.addEventListener('click', async e => {
   const id = btn.dataset.id;
   if (btn.disabled) return;
 
+  if (act === 'instant-box') { state.instantRevealed = true; renderBlindbox(); return; }
+  if (act === 'add-calendar') { openCalendarSheet(); return; }
+  if (act === 'install-pwa') { await promptInstall(); return; }
+  if (act === 'go-persona') { switchTab('profile'); setTimeout(() => { document.querySelector('#profile-content .canvas-wrap')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 150); return; }
+  if (act === 'go-daily') { switchTab('notes'); return; }
+  if (act === 'daily-answer') { await answerDaily(); return; }
+  if (act === 'save-notify') { await saveNotify(true); return; }
+  if (act === 'cancel-notify') { await saveNotify(false); return; }
   if (act === 'qa-clean') { await doQaClean(); return; }
   if (act === 'open-signup') { openSignup(); return; }
   if (act === 'open-login') { openLogin(); return; }
