@@ -1823,15 +1823,15 @@ async function submitSignup() {
   const err = await validateSuStep(3);
   if (err) { suError(err); return; }
   if (state.busy) return;
-  state.busy = true;
-  const btn = $('su-next');
-  if (btn) { btn.disabled = true; btn.textContent = '提交中…'; }
   const d = state.draft;
   const suWa = ($('su-whatsapp')?.value || '').trim();
   const suEm = ($('su-email')?.value || '').trim();
   if (suEm && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(suEm)) { suError('Email 格式唔啱（例如 you@gmail.com）。'); return; }
   if (suWa && suWa.replace(/\D/g, '').length < 8) { suError('WhatsApp 號碼要 8 位數以上（例如 9123 4567）。'); return; }
   const suPushOk = !!$('su-push')?.checked && ('Notification' in window) && Notification.permission === 'granted';
+  state.busy = true;
+  const btn = $('su-next');
+  if (btn) { btn.disabled = true; btn.textContent = '提交中…'; }
   try {
     await ensureSession();
     const utm = new URLSearchParams(location.search).get('utm_source') || 'direct';
