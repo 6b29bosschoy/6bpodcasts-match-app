@@ -1,13 +1,13 @@
 {
-  "id": "/",
-  "name": "路邊配對",
+  "id": "6bpodcasts-match-app",
+  "name": "路邊配對 2.0",
   "short_name": "路邊配對",
   "lang": "zh-Hant-HK",
-  "start_url": "/",
+  "start_url": "./",
   "display": "standalone",
-  "background_color": "#0e1019",
-  "theme_color": "#0e1019",
+  "background_color": "#070916",
+  "theme_color": "#070916",
   "icons": [
-    { "src": "/assets/logo.jpg", "sizes": "any", "type": "image/jpeg" }
+    { "src": "assets/logo.jpg", "sizes": "any", "type": "image/jpeg" }
   ]
 }
