@@ -1689,7 +1689,7 @@ function newDraft() {
     personalitySelf: '', personalityWant: [], interests: [] };
 }
 function openSignup() {
-  if (!signupOpen()) { toast(state.phase === 'upcoming' ? '招募期仲未開始，12/26 00:00 開始。' : '今屆新登記已截止。'); return; }
+  if (!signupOpen()) { toast(state.phase === 'upcoming' && state.round ? `招募期仲未開始，${fmtMDHM(state.round.starts_at)} 開始。` : '今屆新登記已截止。'); return; }
   state.draft = newDraft();
   state.suStep = 1;
   state.handleCheck = { value: '', status: '' };
@@ -1951,6 +1951,7 @@ async function submitSignup() {
     state.justJoined = true;
     state.instantRevealed = false;
     state.draft = null;
+    state.undo = null; state.thread = null; state.prefsOpen = false; state.prefDraft = null; state.reportTarget = null;
     closeSheet();
     switchTab('blindbox');
     renderAll();
@@ -2018,6 +2019,7 @@ async function logout() {
   clearStored();
   state.profile = null; state.center = null; state.prefsOpen = false; state.prefDraft = null; state.thread = null;
   state.justJoined = false; state.instantRevealed = false; state.daily = null; state.teaser = null; state.notifyPrefs = null;
+  state.undo = null; state.reportTarget = null; state.notes = [];
   switchTab('blindbox');
   renderAll();
   toast('已登出。');
@@ -2040,25 +2042,6 @@ async function withdraw() {
   } catch (e) {
     toast('暫時未能刪除，請稍後再試或私訊 @6bpodcasts。');
   }
-}
-
-async function doQaClean() {
-  if (!QA) return;
-  const ok = await openConfirm({
-    title: '清除所有 QA 測試資料？',
-    body: '<p>會刪除所有用 QA 沙盒登記嘅測試帳號（包括配對、紙仔、封鎖紀錄）。種子同預設測試帳號會保留。</p>',
-    okLabel: '清除', cancelLabel: '取消', danger: true
-  });
-  if (!ok) return;
-  try {
-    const n = await rpc('qa_cleanup', { p_qa_code: QA.code });
-    clearStored();
-    state.profile = null; state.center = null; state.undo = null;
-    await loadStats();
-    await reloadCenter(false);
-    renderAll();
-    toast(`🧹 已清除 ${Number(n) || 0} 個 QA 測試帳號。`);
-  } catch (e) { toast('暫時未能清除，請稍後再試。'); }
 }
 
 /* ---------- Blind box actions ---------- */
@@ -2389,7 +2372,6 @@ document.addEventListener('click', async e => {
   if (act === 'daily-answer') { await answerDaily(); return; }
   if (act === 'save-notify') { await saveNotify(true); return; }
   if (act === 'cancel-notify') { await saveNotify(false); return; }
-  if (act === 'qa-clean') { await doQaClean(); return; }
   if (act === 'open-signup') { openSignup(); return; }
   if (act === 'open-login') { openLogin(); return; }
   if (act === 'join-round') { await doJoinRound(); return; }
@@ -2484,6 +2466,11 @@ function tick() {
     if (el) el.textContent = countdownText(pm.target);
     const sc = $('sc-cd');
     if (sc) sc.textContent = `⏳ 距離開盒（${fmtMDHM(state.round.reveals_at)}）仲有 ${countdownText(state.round.reveals_at)}`;
+    // 到截止一刻即時切換階段（唔使等 60 秒 poll）：例如招募→截止、開盒、互選截止
+    if (state.booted && state.phase !== 'none' && !state._pr && state.phase !== computePhase()) {
+      state._pr = true;
+      loadPublic().finally(() => { state._pr = false; }).then(() => { if (state.booted) renderAll(); });
+    }
   }
   if (state.undo) renderUndoBar();
 }
