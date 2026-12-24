@@ -915,7 +915,7 @@ function successCardHtml() {
       <div><span class="muted small">今屆池（真數字）</span><strong>${(Number(pool.total) || 0).toLocaleString()} 人</strong><span class="muted small">男 ${Number(pool.male) || 0} · 女 ${Number(pool.female) || 0}</span></div>
       <div><span class="muted small">你嘅性格卡</span><strong>${esc(personaTag(pr.personality_self) || '未設定')}</strong><span class="muted small">${esc(pr.nickname || '')}</span></div>
     </div>
-    <p class="success-cd" style="margin:10px 0 0;font-size:13px;font-weight:800;color:var(--gold);"><span id="sc-cd">⏳ 距離開盒（${esc(fmtMDHM(state.round.reveals_at))}）仲有 ${esc(countdownText(Date.parse(state.round.reveals_at)))}</span></p>
+    <p class="success-cd" style="margin:10px 0 0;font-size:13px;font-weight:800;color:var(--gold);"><span id="sc-cd">⏳ 距離開盒（${esc(fmtMDHM(state.round.reveals_at))}）仲有 ${esc(countdownText(state.round.reveals_at))}</span></p>
     <p class="muted small" style="margin:2px 0 0;">截止登記：${esc(fmtMDHM(state.round.signup_closes_at))} · 開盒：${esc(fmtMDHM(state.round.reveals_at))}（香港時間）</p>
     <button type="button" class="btn-primary" data-act="instant-box" style="margin-top:10px;">${open ? '🎁 即時盲盒已拆開' : '🎁 拆開你嘅即時盲盒（唔使等開盒日）'}</button>
     ${open ? `<div class="instant-card"><div class="ic-emoji">${card.emoji}</div><div class="ic-title">${esc(card.title)}</div><div class="ic-text">${esc(card.text)}</div></div>` : ''}
@@ -2483,7 +2483,7 @@ function tick() {
     const el = $('cd-time');
     if (el) el.textContent = countdownText(pm.target);
     const sc = $('sc-cd');
-    if (sc) sc.textContent = `⏳ 距離開盒（${fmtMDHM(state.round.reveals_at)}）仲有 ${countdownText(Date.parse(state.round.reveals_at))}`;
+    if (sc) sc.textContent = `⏳ 距離開盒（${fmtMDHM(state.round.reveals_at)}）仲有 ${countdownText(state.round.reveals_at)}`;
   }
   if (state.undo) renderUndoBar();
 }
