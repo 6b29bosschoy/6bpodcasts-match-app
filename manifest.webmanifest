@@ -1,0 +1,13 @@
+{
+  "id": "/",
+  "name": "路邊配對",
+  "short_name": "路邊配對",
+  "lang": "zh-Hant-HK",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0e1019",
+  "theme_color": "#0e1019",
+  "icons": [
+    { "src": "/assets/logo.jpg", "sizes": "any", "type": "image/jpeg" }
+  ]
+}
