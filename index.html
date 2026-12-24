@@ -217,7 +217,9 @@
   .qa-banner { margin-bottom: 12px; padding: 10px 12px; border-radius: 14px; background: rgba(56,189,248,.12); border: 1px dashed rgba(56,189,248,.55); color: #bae6fd; font-size: 12px; font-weight: 800; line-height: 1.5; }
   .qa-links { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
   .qa-links a, .qa-links button { font-size: 12px; font-weight: 800; padding: 7px 10px; border-radius: 10px; background: rgba(7,9,22,.55); border: 1px solid rgba(56,189,248,.4); color: #e0f2fe; text-decoration: none; min-height: 36px; display: inline-flex; align-items: center; }
-  .qa-links a.on { background: #38bdf8; color: #062233; border-color: #38bdf8; }
+  .qa-links a.on, .qa-links button.on { background: #38bdf8; color: #062233; border-color: #38bdf8; }
+  .qa-phase-row { margin-top: 8px; padding-top: 8px; border-top: 1px dashed rgba(56,189,248,.35); align-items: center; }
+  .qa-phase-lbl { font-size: 11px; font-weight: 800; color: #bae6fd; }
 
   .timeline { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 0; }
   .tl-item { display: grid; grid-template-columns: 22px 1fr auto; gap: 10px; align-items: center; padding: 9px 0; border-bottom: 1px dashed rgba(255,255,255,.08); }
@@ -471,7 +473,9 @@ const QA = QA_PARAM === 'recruit'
       ? { roundKey: 'qa_soon', code: QS.get('code') || '' }
       : QA_PARAM === 'pre'
         ? { roundKey: 'qa_pre', code: QS.get('code') || '' }
-        : null;
+        : QA_PARAM === 'now'
+          ? { roundKey: 'qa_now', code: QS.get('code') || '' }
+          : null;
 const rkArg = () => (QA ? { p_round_key: QA.roundKey } : {});
 
 const $ = id => document.getElementById(id);
@@ -946,6 +950,19 @@ async function promptInstall() {
     ? '<p class="section-sub">iPhone／iPad（用 Safari）：撳底部 <strong>分享 ⬆️</strong> → <strong>加入主畫面</strong> → 加入。之後可以一㩒開盲盒。</p>'
     : '<p class="section-sub">Chrome／Edge：撳右上角 <strong>⋮</strong> → <strong>安裝應用程式／加入主畫面</strong>。如果瀏覽器未彈到安裝選項，可以先用「加入行事曆」做提醒。</p>');
 }
+async function setQaPhase(ph) {
+  if (!QA) return;
+  try {
+    await rpc('qa_set_phase', { p_qa_code: QA.code, p_round_key: QA.roundKey, p_phase: ph });
+    await loadPublic();
+    await reloadCenter(false);
+    state.justJoined = false;
+    state.instantRevealed = false;
+    renderAll();
+    const names = { recruiting: '招募中（可登記・未開盒）', teaser: '開盒前 24 小時（預告生效）', revealed: '已開盒（可開盒／互選）', closed: '已結束（互選截止）' };
+    toast('⏩ 已模擬時間：' + (names[ph] || ph));
+  } catch (e) { toast('切換失敗：' + (e.message || '')); }
+}
 async function loadExtras() {
   try { state.pool = await rpcAnon('get_round_pool_stats', QA ? { p_round_key: QA.roundKey } : {}); } catch (e) {}
   if (!state.profile) { state.daily = null; state.teaser = null; state.notifyPrefs = null; return; }
@@ -1159,15 +1176,24 @@ function visitorCtaHtml() {
 function qaBannerHtml() {
   if (!QA) return '';
   const code = encodeURIComponent(QA.code);
-  const here = QA.roundKey === 'qa_lock' ? 'recruit' : QA.roundKey === 'qa_live' ? 'live' : QA.roundKey === 'qa_soon' ? 'soon' : 'pre';
+  const here = QA.roundKey === 'qa_lock' ? 'recruit' : QA.roundKey === 'qa_live' ? 'live' : QA.roundKey === 'qa_soon' ? 'soon' : QA.roundKey === 'qa_now' ? 'now' : 'pre';
+  const phaseNow = state.phase === 'recruiting' ? 'recruiting' : state.phase === 'locked' ? 'teaser' : state.phase === 'revealed' ? 'revealed' : state.phase === 'closed' ? 'closed' : '';
   return `<div class="qa-banner">🧪 QA 測試沙盒（獨立測試池・唔計入真數字・唔影響真用戶）
     <div class="qa-links">
+      <a href="?qa=now&code=${code}" class="${here === 'now' ? 'on' : ''}">⏩ 全流程模擬</a>
       <a href="?qa=recruit&code=${code}" class="${here === 'recruit' ? 'on' : ''}">① 招募中</a>
       <a href="?qa=live&code=${code}" class="${here === 'live' ? 'on' : ''}">② 已開盒</a>
       <a href="?qa=soon&code=${code}" class="${here === 'soon' ? 'on' : ''}">③ 開盒前24h預告</a>
       <a href="?qa=pre&code=${code}" class="${here === 'pre' ? 'on' : ''}">④ 預告模式</a>
       <button type="button" data-act="qa-clean">🧹 清除 QA 測試資料</button>
-    </div></div>`;
+    </div>
+    ${QA.roundKey === 'qa_now' ? `<div class="qa-links qa-phase-row">
+      <span class="qa-phase-lbl">⏩ 模擬時間（唔使等真日期）：</span>
+      <button type="button" class="${phaseNow === 'recruiting' ? 'on' : ''}" data-act="qa-phase" data-phase="recruiting">招募中</button>
+      <button type="button" class="${phaseNow === 'teaser' ? 'on' : ''}" data-act="qa-phase" data-phase="teaser">開盒前 24h</button>
+      <button type="button" class="${phaseNow === 'revealed' ? 'on' : ''}" data-act="qa-phase" data-phase="revealed">已開盒</button>
+      <button type="button" class="${phaseNow === 'closed' ? 'on' : ''}" data-act="qa-phase" data-phase="closed">已結束</button>
+    </div>` : ''}</div>`;
 }
 
 function joinRoundHtml() {
@@ -2313,6 +2339,7 @@ document.addEventListener('click', async e => {
   const id = btn.dataset.id;
   if (btn.disabled) return;
 
+  if (act === 'qa-phase') { await setQaPhase(btn.dataset.phase); return; }
   if (act === 'instant-box') { state.instantRevealed = true; renderBlindbox(); return; }
   if (act === 'add-calendar') { openCalendarSheet(); return; }
   if (act === 'install-pwa') { await promptInstall(); return; }
