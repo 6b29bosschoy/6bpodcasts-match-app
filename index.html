@@ -220,6 +220,7 @@
   .qa-links a.on, .qa-links button.on { background: #38bdf8; color: #062233; border-color: #38bdf8; }
   .qa-phase-row { margin-top: 8px; padding-top: 8px; border-top: 1px dashed rgba(56,189,248,.35); align-items: center; }
   .qa-phase-lbl { font-size: 11px; font-weight: 800; color: #bae6fd; }
+  .qa-links input { font-size: 12px; font-weight: 700; padding: 7px 9px; border-radius: 10px; background: rgba(7,9,22,.55); border: 1px solid rgba(56,189,248,.4); color: #e0f2fe; min-height: 36px; width: 132px; }
 
   .timeline { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 0; }
   .tl-item { display: grid; grid-template-columns: 22px 1fr auto; gap: 10px; align-items: center; padding: 9px 0; border-bottom: 1px dashed rgba(255,255,255,.08); }
@@ -511,7 +512,7 @@ const BACKEND_READY = Boolean(SUPA && KEY);
 // QA 沙盒：?qa=recruit（招募中・未開盒）或 ?qa=live（已開盒・可互動）＋ code
 const QS = new URLSearchParams(location.search);
 const QA_PARAM = (QS.get('qa') || '').toLowerCase();
-const QA_ROUND_MAP = { recruit: 'qa_lock', live: 'qa_live', soon: 'qa_soon', pre: 'qa_pre', now: 'qa_now' };
+const QA_ROUND_MAP = { recruit: 'qa_lock', live: 'qa_live', soon: 'qa_soon', pre: 'qa_pre', now: 'qa_now', full: 'qa_full' };
 const QA_CODE_STORE = 'rd-match-qa-code';
 // QA 必須通過後端 qa_verify_code() 先會啟用（錯 code／冇 code 入唔到沙盒）
 let QA = null;
@@ -1051,6 +1052,24 @@ async function setQaPhase(ph) {
     toast('⏩ 已模擬時間：' + (names[ph] || ph));
   } catch (e) { toast('切換失敗：' + (e.message || '')); }
 }
+async function qaFlyPair() {
+  if (!QA) return;
+  const a = ($('qa-fly-a')?.value || '').trim().replace(/^@+/, '');
+  const b = ($('qa-fly-b')?.value || '').trim().replace(/^@+/, '');
+  if (!a || !b) { toast('請填 A 同 B 嘅 handle（例如 qa_male01、qa_female01）。'); return; }
+  try {
+    const r = await rpc('qa_fly_pair', { p_qa_code: QA.code, p_round_key: QA.roundKey, p_handle_a: a, p_handle_b: b });
+    await reloadCenter(false);
+    renderAll();
+    toast(`✈️ 已配對：今日 ${r.a} 會飛俾 ${r.b}。用 A 登入寫第一句，再用 B 登入回覆。`);
+  } catch (e) {
+    const m = e.message || '';
+    if (m.includes('invalid_profiles')) toast('搵唔到 A 或 B（要係 QA 測試帳號，handle 用 qa_ 開頭嗰啲）。');
+    else if (m.includes('same_gender')) toast('A 同 B 要一男一女。');
+    else if (m.includes('not_joined')) toast('A 或 B 未入局呢個 QA 屆；請先用該帳號入局。');
+    else toast('配對失敗：' + m);
+  }
+}
 async function loadExtras() {
   try { state.pool = await rpcAnon('get_round_pool_stats', QA ? { p_round_key: QA.roundKey } : {}); } catch (e) {}
   if (!state.profile) { state.daily = null; state.teaser = null; state.notifyPrefs = null; state.fly = null; state.flyPartners = new Set(); return; }
@@ -1298,22 +1317,32 @@ function visitorCtaHtml() {
 
 function qaBannerHtml() {
   if (!QA) return '';
-  const here = QA.roundKey === 'qa_lock' ? 'recruit' : QA.roundKey === 'qa_live' ? 'live' : QA.roundKey === 'qa_soon' ? 'soon' : QA.roundKey === 'qa_now' ? 'now' : 'pre';
+  const here = QA.roundKey === 'qa_lock' ? 'recruit' : QA.roundKey === 'qa_live' ? 'live' : QA.roundKey === 'qa_soon' ? 'soon' : QA.roundKey === 'qa_now' ? 'now' : QA.roundKey === 'qa_full' ? 'full' : 'pre';
   const phaseNow = state.phase === 'recruiting' ? 'recruiting' : state.phase === 'locked' ? 'teaser' : state.phase === 'revealed' ? 'revealed' : state.phase === 'closed' ? 'closed' : '';
+  const simRound = QA.roundKey === 'qa_now' || QA.roundKey === 'qa_full';
   return `<div class="qa-banner">🧪 QA 測試沙盒（獨立測試池・唔計入真數字・唔影響真用戶）
+    ${here === 'full' ? '<br>🎭 <strong>真實數據副本</strong>：主池 867 位真實用戶嘅去識別化複本（保留配對資料；冇 IG handle／PIN／WhatsApp／Email，唔可以登入、唔計入真數字）。' : ''}
     <div class="qa-links">
       <a href="?qa=now" class="${here === 'now' ? 'on' : ''}">⏩ 全流程模擬</a>
+      <a href="?qa=full" class="${here === 'full' ? 'on' : ''}">🎭 真實數據副本</a>
       <a href="?qa=recruit" class="${here === 'recruit' ? 'on' : ''}">① 招募中</a>
       <a href="?qa=live" class="${here === 'live' ? 'on' : ''}">② 已開盒</a>
       <a href="?qa=soon" class="${here === 'soon' ? 'on' : ''}">③ 開盒前24h預告</a>
       <a href="?qa=pre" class="${here === 'pre' ? 'on' : ''}">④ 預告模式</a>
     </div>
-    ${QA.roundKey === 'qa_now' ? `<div class="qa-links qa-phase-row">
+    ${simRound ? `<div class="qa-links qa-phase-row">
       <span class="qa-phase-lbl">⏩ 模擬時間（唔使等真日期）：</span>
       <button type="button" class="${phaseNow === 'recruiting' ? 'on' : ''}" data-act="qa-phase" data-phase="recruiting">招募中</button>
       <button type="button" class="${phaseNow === 'teaser' ? 'on' : ''}" data-act="qa-phase" data-phase="teaser">開盒前 24h</button>
       <button type="button" class="${phaseNow === 'revealed' ? 'on' : ''}" data-act="qa-phase" data-phase="revealed">已開盒</button>
       <button type="button" class="${phaseNow === 'closed' ? 'on' : ''}" data-act="qa-phase" data-phase="closed">已結束</button>
+    </div>
+    <div class="qa-links qa-phase-row">
+      <span class="qa-phase-lbl">✈️ 強制今日飛紙仔配對（UAT 幫手・兩個 QA 帳號）：</span>
+      <input id="qa-fly-a" placeholder="A 嘅 handle（發起）" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <span class="qa-phase-lbl">→</span>
+      <input id="qa-fly-b" placeholder="B 嘅 handle（收）" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <button type="button" data-act="qa-fly-pair">✈️ 配對</button>
     </div>` : ''}</div>`;
 }
 
@@ -2729,6 +2758,7 @@ document.addEventListener('click', async e => {
   if (btn.disabled) return;
 
   if (act === 'qa-phase') { await setQaPhase(btn.dataset.phase); return; }
+  if (act === 'qa-fly-pair') { await qaFlyPair(); return; }
   if (act === 'instant-box') { state.instantRevealed = true; renderBlindbox(); return; }
   if (act === 'add-calendar') { openCalendarSheet(); return; }
   if (act === 'install-pwa') { await promptInstall(); return; }
