@@ -465,17 +465,10 @@ const BACKEND_READY = Boolean(SUPA && KEY);
 // QA 沙盒：?qa=recruit（招募中・未開盒）或 ?qa=live（已開盒・可互動）＋ code
 const QS = new URLSearchParams(location.search);
 const QA_PARAM = (QS.get('qa') || '').toLowerCase();
-const QA = QA_PARAM === 'recruit'
-  ? { roundKey: 'qa_lock', code: QS.get('code') || '' }
-  : QA_PARAM === 'live'
-    ? { roundKey: 'qa_live', code: QS.get('code') || '' }
-    : QA_PARAM === 'soon'
-      ? { roundKey: 'qa_soon', code: QS.get('code') || '' }
-      : QA_PARAM === 'pre'
-        ? { roundKey: 'qa_pre', code: QS.get('code') || '' }
-        : QA_PARAM === 'now'
-          ? { roundKey: 'qa_now', code: QS.get('code') || '' }
-          : null;
+const QA_ROUND_MAP = { recruit: 'qa_lock', live: 'qa_live', soon: 'qa_soon', pre: 'qa_pre', now: 'qa_now' };
+const QA_CODE_STORE = 'rd-match-qa-code';
+// QA 必須通過後端 qa_verify_code() 先會啟用（錯 code／冇 code 入唔到沙盒）
+let QA = null;
 const rkArg = () => (QA ? { p_round_key: QA.roundKey } : {});
 
 const $ = id => document.getElementById(id);
@@ -546,7 +539,8 @@ const state = {
   teaser: null,
   notifyPrefs: null,
   justJoined: false,
-  instantRevealed: false
+  instantRevealed: false,
+  qaRejected: false
 };
 
 /* ---------- 小工具：時間（伺服器時間 Asia/Hong_Kong） ---------- */
@@ -775,19 +769,48 @@ async function tryRestore() {
   state.center = null;
 }
 
+async function initQA() {
+  const roundKey = QA_ROUND_MAP[QA_PARAM];
+  if (!roundKey) return;
+  let code = QS.get('code') || '';
+  if (!code) { try { code = sessionStorage.getItem(QA_CODE_STORE) || ''; } catch (e) {} }
+  let ok = false;
+  if (code) {
+    try { ok = await rpcAnon('qa_verify_code', { p_code: code }); } catch (e) { ok = false; }
+  }
+  if (ok === true) {
+    QA = { roundKey, code };
+    try { sessionStorage.setItem(QA_CODE_STORE, code); } catch (e) {}
+    // QA code 唔留喺網址列（頁面連結亦唔會帶 code）
+    try {
+      const u = new URL(location.href);
+      if (u.searchParams.has('code')) { u.searchParams.delete('code'); history.replaceState(null, '', u.pathname + u.search + u.hash); }
+    } catch (e) {}
+  } else {
+    QA = null;
+    state.qaRejected = true;
+  }
+}
+
 async function boot() {
   renderAll();
   if (!BACKEND_READY) { state.booted = true; renderAll(); return; }
+  await initQA();
   await Promise.all([loadPublic(), loadStats(), tryRestore()]);
   await loadExtras();
   state.booted = true;
   renderAll();
+  if (state.qaRejected) toast('QA 連結無效或已關閉（已返回正式頁面）。');
   track('landing_view');
 }
 
 /* ---------- Render: all ---------- */
 function renderAll() {
-  renderTab(state.tab);
+  // 一次過重繪全部 4 個分頁：登入／登出／登記／刪除／暫停之後唔会有上一個帳號殘留
+  renderBlindbox();
+  renderNotes();
+  renderEvents();
+  renderProfile();
   renderNotesDot();
   renderUndoBar();
 }
@@ -797,7 +820,7 @@ function renderNotesDot() {
 }
 function renderUndoBar() {
   const bar = $('undo-bar');
-  if (!state.undo) { bar.hidden = true; return; }
+  if (!state.undo || state.phase === 'closed' || (state.round && serverNow() >= Date.parse(state.round.mutual_closes_at))) { bar.hidden = true; return; }
   const left = Math.ceil((state.undo.deadline - Date.now()) / 1000);
   if (left <= 0) { state.undo = null; bar.hidden = true; return; }
   $('undo-text').textContent = `已略過 ${state.undo.name}・${left} 秒內可撤銷`;
@@ -892,6 +915,8 @@ function successCardHtml() {
       <div><span class="muted small">今屆池（真數字）</span><strong>${(Number(pool.total) || 0).toLocaleString()} 人</strong><span class="muted small">男 ${Number(pool.male) || 0} · 女 ${Number(pool.female) || 0}</span></div>
       <div><span class="muted small">你嘅性格卡</span><strong>${esc(personaTag(pr.personality_self) || '未設定')}</strong><span class="muted small">${esc(pr.nickname || '')}</span></div>
     </div>
+    <p class="success-cd" style="margin:10px 0 0;font-size:13px;font-weight:800;color:var(--gold);"><span id="sc-cd">⏳ 距離開盒（${esc(fmtMDHM(state.round.reveals_at))}）仲有 ${esc(countdownText(Date.parse(state.round.reveals_at)))}</span></p>
+    <p class="muted small" style="margin:2px 0 0;">截止登記：${esc(fmtMDHM(state.round.signup_closes_at))} · 開盒：${esc(fmtMDHM(state.round.reveals_at))}（香港時間）</p>
     <button type="button" class="btn-primary" data-act="instant-box" style="margin-top:10px;">${open ? '🎁 即時盲盒已拆開' : '🎁 拆開你嘅即時盲盒（唔使等開盒日）'}</button>
     ${open ? `<div class="instant-card"><div class="ic-emoji">${card.emoji}</div><div class="ic-title">${esc(card.title)}</div><div class="ic-text">${esc(card.text)}</div></div>` : ''}
     <div class="mini-actions">
@@ -1153,8 +1178,8 @@ function privacyHtml() {
 }
 
 function signupOpen() {
-  // 正式屆別：招募期先可以登記；QA 沙盒（qa_live）任何時間都可以登記
-  return state.phase === 'recruiting' || (QA && state.phase === 'revealed');
+  // 只限招募期：截止登記／已開盒／已結束一律鎖定（唔會俾人填完先話截止）
+  return state.phase === 'recruiting';
 }
 function signupCtaLabel() {
   const p = state.phase;
@@ -1166,26 +1191,30 @@ function signupCtaDisabled() { return signupOpen() ? '' : 'disabled'; }
 
 function visitorCtaHtml() {
   const open = signupOpen();
+  const p = state.phase;
+  const note = open
+    ? '免費參加 · 3 步完成（約 1 分鐘）· 🔞 18+ 限定 · 唔使公開相 · 互選先交換 IG / Threads'
+    : p === 'upcoming'
+      ? `招募未開始 · ${fmtMDHM(state.round.starts_at)} 開放登記`
+      : `已於 ${fmtMDHM(state.round.signup_closes_at)} 截止登記 · 已登記嘅朋友可以 PIN 登入`;
   return `<div class="card mt12">
     <button type="button" class="btn-primary" data-act="open-signup" ${open ? '' : 'disabled'}>${esc(signupCtaLabel())}</button>
     <button type="button" class="btn-ghost" data-act="open-login" style="margin-top:9px;">已登記？用 IG／Threads 名＋4 位 PIN 登入</button>
-    <p class="fine">免費參加 · 3 步完成（約 1 分鐘）· 🔞 18+ 限定 · 唔使公開相 · 互選先交換 IG / Threads</p>
+    <p class="fine">${esc(note)}</p>
   </div>`;
 }
 
 function qaBannerHtml() {
   if (!QA) return '';
-  const code = encodeURIComponent(QA.code);
   const here = QA.roundKey === 'qa_lock' ? 'recruit' : QA.roundKey === 'qa_live' ? 'live' : QA.roundKey === 'qa_soon' ? 'soon' : QA.roundKey === 'qa_now' ? 'now' : 'pre';
   const phaseNow = state.phase === 'recruiting' ? 'recruiting' : state.phase === 'locked' ? 'teaser' : state.phase === 'revealed' ? 'revealed' : state.phase === 'closed' ? 'closed' : '';
   return `<div class="qa-banner">🧪 QA 測試沙盒（獨立測試池・唔計入真數字・唔影響真用戶）
     <div class="qa-links">
-      <a href="?qa=now&code=${code}" class="${here === 'now' ? 'on' : ''}">⏩ 全流程模擬</a>
-      <a href="?qa=recruit&code=${code}" class="${here === 'recruit' ? 'on' : ''}">① 招募中</a>
-      <a href="?qa=live&code=${code}" class="${here === 'live' ? 'on' : ''}">② 已開盒</a>
-      <a href="?qa=soon&code=${code}" class="${here === 'soon' ? 'on' : ''}">③ 開盒前24h預告</a>
-      <a href="?qa=pre&code=${code}" class="${here === 'pre' ? 'on' : ''}">④ 預告模式</a>
-      <button type="button" data-act="qa-clean">🧹 清除 QA 測試資料</button>
+      <a href="?qa=now" class="${here === 'now' ? 'on' : ''}">⏩ 全流程模擬</a>
+      <a href="?qa=recruit" class="${here === 'recruit' ? 'on' : ''}">① 招募中</a>
+      <a href="?qa=live" class="${here === 'live' ? 'on' : ''}">② 已開盒</a>
+      <a href="?qa=soon" class="${here === 'soon' ? 'on' : ''}">③ 開盒前24h預告</a>
+      <a href="?qa=pre" class="${here === 'pre' ? 'on' : ''}">④ 預告模式</a>
     </div>
     ${QA.roundKey === 'qa_now' ? `<div class="qa-links qa-phase-row">
       <span class="qa-phase-lbl">⏩ 模擬時間（唔使等真日期）：</span>
@@ -1262,13 +1291,15 @@ function candidateCardHtml(c) {
       ${c.interest_sent
         ? '<button type="button" class="btn-primary-2" disabled>💛 已發送・等回覆</button>'
         : `<button type="button" class="btn-primary-2" data-act="interest" data-id="${esc(c.profile_id)}" ${mutualClosed ? 'disabled' : ''}>${mutualClosed ? '互選已截止' : '💛 想認識'}</button>`}
-      <button type="button" class="btn-ghost-2" data-act="skip" data-id="${esc(c.profile_id)}">👋 略過</button>
-      <button type="button" class="btn-ghost-2" data-act="note" data-id="${esc(c.profile_id)}">💌 傳紙仔</button>
+      <button type="button" class="btn-ghost-2" data-act="skip" data-id="${esc(c.profile_id)}" ${mutualClosed ? 'disabled' : ''}>👋 略過</button>
+      <button type="button" class="btn-ghost-2" data-act="note" data-id="${esc(c.profile_id)}" ${mutualClosed ? 'disabled' : ''}>💌 傳紙仔</button>
     </div>
-    <div class="safety-row">
+    ${mutualClosed
+      ? '<p class="hint" style="margin-top:8px;">已截止互選：只可以睇返結果。</p>'
+      : `<div class="safety-row">
       <button type="button" class="link-btn" data-act="block" data-id="${esc(c.profile_id)}">🚫 封鎖</button>
       <button type="button" class="link-btn danger" data-act="report" data-id="${esc(c.profile_id)}">🚩 檢舉</button>
-    </div>
+    </div>`}
   </article>`;
 }
 
@@ -1290,10 +1321,12 @@ function mutualCardHtml(c) {
       <a class="btn-ig" href="https://www.instagram.com/${encodeURIComponent(name)}/" target="_blank" rel="noopener noreferrer">📸 開啟 IG ↗</a>
       <a class="btn-th" href="https://www.threads.com/@${encodeURIComponent(name)}" target="_blank" rel="noopener noreferrer">🧵 開啟 Threads ↗</a>
     </div>
-    <div class="safety-row">
+    ${state.phase === 'closed' || (state.round && serverNow() >= Date.parse(state.round.mutual_closes_at))
+      ? ''
+      : `<div class="safety-row">
       <button type="button" class="link-btn" data-act="block" data-id="${esc(c.profile_id)}">🚫 封鎖</button>
       <button type="button" class="link-btn danger" data-act="report" data-id="${esc(c.profile_id)}">🚩 檢舉</button>
-    </div>
+    </div>`}
   </article>`;
 }
 
@@ -1314,8 +1347,8 @@ function blindboxBodyHtml() {
       <div class="big" aria-hidden="true">🎁</div>
       <h3>${c.opened ? '' : '你嘅盲盒已準備中'}</h3>
       <p class="section-sub">${fmtMDHM(r.reveals_at)} 準時開盒</p>
-      <div class="count-line">符合條件嘅候選人數：<span class="count-num">${Number(c.eligible_count) || 0}</span> 位</div>
-      <p class="count-sub">已入池 · 開盒時最多為你開 ${Number(c.max_slots) || 3} 個盲盒<br>${fmtMDHM(r.reveals_at)} 前，系統唔會向任何人顯示你嘅身份資料。</p>
+      <div class="count-line">符合條件嘅候選人：<span class="count-num">${Number(c.eligible_count) || 0}</span> 位</div>
+      <p class="count-sub">開盒時會為你開 <strong>${Number(c.candidate_count) || 0}</strong> 個盲盒（上限 ${Number(c.max_slots) || 3} 格）<br>${fmtMDHM(r.reveals_at)} 前，系統唔會向任何人顯示你嘅身份資料。</p>
     </div>`;
     html += poolStatsHtml();
     html += dailyPromptHtml();
@@ -1703,7 +1736,7 @@ function renderSignupStep() {
       <div class="field"><span class="field-label">飲酒習慣 <span class="req">*</span></span>${suOpts('drinking', DRINK_OPTIONS, d.drinking)}</div>`;
   } else {
     title = '性格・興趣・同意';
-    sub = '最後一步！揀完就可以加入今晚嘅盲盒。';
+    sub = '最後一步！揀完就可以加入 2026 除夕戀愛盲盒（12/31 晚上 8:00 開盒）。';
     const pSelf = PERSONALITY_KEYS.map(k => `<button type="button" class="opt-btn ${d.personalitySelf === k ? 'on' : ''}" data-act="su-pick" data-group="personalitySelf" data-value="${k}" style="flex:1 1 46%;text-align:left;padding:11px 12px;"><strong>${PERSONALITIES[k].emoji} ${PERSONALITIES[k].label}</strong><br><span style="font-size:11px;color:var(--muted);font-weight:500;">${PERSONALITIES[k].desc}</span></button>`).join('');
     const pWant = [...PERSONALITY_KEYS, 'any'].map(k => `<button type="button" class="opt-btn ${d.personalityWant.includes(k) ? 'on' : ''}" data-act="su-pick" data-group="personalityWant" data-value="${k}" style="flex:1 1 46%;text-align:left;padding:11px 12px;"><strong>${PERSONALITIES[k].emoji} ${PERSONALITIES[k].label}</strong></button>`).join('');
     const its = INTERESTS.map(it => `<button type="button" class="chip ${d.interests.includes(it) ? 'on' : ''}" data-act="su-pick" data-group="interests" data-value="${esc(it)}">${esc(interestTag(it))}</button>`).join('');
@@ -1920,6 +1953,7 @@ async function submitSignup() {
     state.draft = null;
     closeSheet();
     switchTab('blindbox');
+    renderAll();
     toast(`🎆 ${d.nick.trim()}，已成功加入 2026 除夕戀愛盲盒！`);
     track('signup_complete', { personality: d.personalitySelf });
   } catch (e) {
@@ -1941,7 +1975,9 @@ function openLogin() {
     <p class="error" id="lg-error" role="alert" hidden></p>
     <button type="button" class="btn-primary" id="lg-submit" style="margin-top:6px;">登入睇返配對</button>
     <p class="hint">🔑 忘記 PIN？可以 IG／Threads 私訊 @6bpodcasts，或電郵 hello@6bpodcasts.com 聯絡我哋重設。基於私隱，登入錯誤唔會講明係帳號定 PIN 錯。</p>
-    <p class="hint">仲未登記？<button type="button" class="link-btn" data-act="open-signup" style="color:var(--gold);text-decoration:underline;padding:0;">去免費參加 →</button></p>`);
+    ${signupOpen()
+      ? `<p class="hint">仲未登記？<button type="button" class="link-btn" data-act="open-signup" style="color:var(--gold);text-decoration:underline;padding:0;">去免費參加 →</button></p>`
+      : `<p class="hint">今屆新登記已截止${state.round ? `（${esc(fmtMDHM(state.round.signup_closes_at))}）` : ''}。</p>`}`);
   const pin = $('lg-pin'); if (pin) pin.addEventListener('input', () => { pin.value = pin.value.replace(/\D/g, '').slice(0, 4); });
   const submit = $('lg-submit');
   if (submit) submit.addEventListener('click', submitLogin);
@@ -1964,9 +2000,12 @@ async function submitLogin() {
     if (!prof) { showErr('帳號或 PIN 唔正確（或者短時間內試過太多次），請再試一次。'); return; }
     state.profile = await rpc('get_my_round_profile');
     if (!state.profile) { showErr('暫時未能載入資料，請再試一次。'); return; }
+    state.prefsOpen = false; state.prefDraft = null; state.thread = null; state.undo = null;
+    state.justJoined = false; state.instantRevealed = false;
     await reloadCenter(false);
     closeSheet();
     switchTab('blindbox');
+    renderAll();
     toast('已登入，幫你載入返資料。');
     track('return_visit');
   } catch (e) {
@@ -1980,6 +2019,7 @@ async function logout() {
   state.profile = null; state.center = null; state.prefsOpen = false; state.prefDraft = null; state.thread = null;
   state.justJoined = false; state.instantRevealed = false; state.daily = null; state.teaser = null; state.notifyPrefs = null;
   switchTab('blindbox');
+  renderAll();
   toast('已登出。');
 }
 async function withdraw() {
@@ -1995,6 +2035,7 @@ async function withdraw() {
     state.profile = null; state.center = null; state.undo = null; state.prefsOpen = false;
     state.justJoined = false; state.instantRevealed = false; state.daily = null; state.teaser = null; state.notifyPrefs = null;
     switchTab('blindbox');
+    renderAll();
     toast('已退出配對並刪除你嘅資料。');
   } catch (e) {
     toast('暫時未能刪除，請稍後再試或私訊 @6bpodcasts。');
@@ -2441,6 +2482,8 @@ function tick() {
     const pm = phaseMeta();
     const el = $('cd-time');
     if (el) el.textContent = countdownText(pm.target);
+    const sc = $('sc-cd');
+    if (sc) sc.textContent = `⏳ 距離開盒（${fmtMDHM(state.round.reveals_at)}）仲有 ${countdownText(Date.parse(state.round.reveals_at))}`;
   }
   if (state.undo) renderUndoBar();
 }
