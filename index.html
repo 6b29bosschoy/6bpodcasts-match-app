@@ -307,6 +307,7 @@
 
   .note-item { display: flex; gap: 11px; padding: 13px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; margin-top: 10px; cursor: pointer; text-align: left; width: 100%; }
   .note-item .txt { flex: 1; font-size: 13.5px; line-height: 1.5; min-width: 0; }
+  .note-item .note-preview { overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .note-item .from { font-size: 11.5px; color: var(--muted); margin-top: 4px; }
 
   /* ---------- Sheet / modal ---------- */
@@ -1578,6 +1579,10 @@ function blindboxBodyHtml() {
 
 function renderBlindbox() {
   const el = $('bb-content');
+  // 保留「今日紙仔題」輸入中嘅草稿（60 秒自動更新／切換分頁重繪都唔會清走你打緊嘅字）
+  const prevDaily = el.querySelector('.daily-card .note-form input');
+  const dailyDraft = prevDaily ? prevDaily.value : '';
+  const dailyFocused = !!prevDaily && document.activeElement === prevDaily;
   if (!state.booted || !BACKEND_READY) {
     el.innerHTML = state.booted && !BACKEND_READY
       ? `<div class="card">連線準備中，請重新整理頁面。</div>`
@@ -1600,6 +1605,13 @@ function renderBlindbox() {
   }
   html += privacyHtml();
   el.innerHTML = html;
+  if (dailyDraft) {
+    const inp = el.querySelector('.daily-card .note-form input');
+    if (inp) {
+      inp.value = dailyDraft;
+      if (dailyFocused) { inp.focus(); try { inp.setSelectionRange(dailyDraft.length, dailyDraft.length); } catch {} }
+    }
+  }
 }
 
 /* ---------- 飛紙仔（每日 1 張隨機匿名派俾異性・可回 1 句・來回最多 3 輪封存） ---------- */
@@ -1736,7 +1748,7 @@ function renderNotes() {
   if (inbox.length) {
     html += inbox.map(n => `<button type="button" class="note-item" data-act="note" data-id="${esc(n.profile_id)}">
       <div class="avatar ${n.gender === '女仔' ? 'f' : 'm'}" style="width:42px;height:42px;font-size:17px;">${esc(String(n.nickname || '?').slice(0, 1).toUpperCase())}</div>
-      <div class="txt"><div><strong>${esc(n.nickname || '匿名')}</strong>：${esc(n.latest_note || '')}</div>
+      <div class="txt"><div class="note-preview"><strong>${esc(n.nickname || '匿名')}</strong>：${esc(String(n.latest_note || '').replace(/\s+/g, ' '))}</div>
         <div class="from">${esc(n.gender || '')}${n.age_band ? ` · ${esc(n.age_band)} 歲` : ''} · ${esc(n.latest_note_at ? fmtMDHM(n.latest_note_at) : '')}</div></div>
       <span style="color:var(--gold);font-weight:900;align-self:center;">›</span>
     </button>`).join('');
@@ -2369,6 +2381,7 @@ async function submitLogin() {
 }
 async function logout() {
   clearStored();
+  stopThreadPoll();
   state.profile = null; state.center = null; state.prefsOpen = false; state.prefDraft = null; state.thread = null;
   state.justJoined = false; state.instantRevealed = false; state.daily = null; state.teaser = null; state.notifyPrefs = null;
   state.undo = null; state.reportTarget = null; state.notes = [];
@@ -2579,16 +2592,30 @@ const NOTE_MAX = 1000;
 function stopThreadPoll() {
   if (state.threadPoll) { clearInterval(state.threadPoll); state.threadPoll = null; }
 }
+function threadMsgsHtml() {
+  const msgs = state.notes.map(n => `<div class="msg ${n.sender_is_me ? 'me' : 'them'}">${esc(n.body)}<span class="msg-time">${esc(fmtMDHM(n.created_at))}</span></div>`).join('');
+  return msgs || '<p class="section-sub">仲未有紙仔。傳第一句打招呼啦（最多 1000 字，可以分段）。</p>';
+}
+function refreshThreadMsgsOnly() {
+  // 背景更新只換訊息列表：唔會拆走輸入框（避免手機 keyboard／中文輸入法被中斷）
+  const box = $('th-msgs');
+  if (!box) return false;
+  box.innerHTML = threadMsgsHtml();
+  box.scrollTop = box.scrollHeight;
+  return true;
+}
 function startThreadPoll(targetId) {
   stopThreadPoll();
   state.threadPoll = setInterval(async () => {
     if (!state.thread || state.thread.targetId !== targetId || !$('th-root') || state.busy) return;
     try {
       const rows = await rpc('round_get_notes', { p_target: targetId });
+      // await 期間可能已經傳送咗新訊息或轉咗對話：再檢查一次，唔好用舊資料蓋新狀態
+      if (state.busy || !state.thread || state.thread.targetId !== targetId || !$('th-root')) return;
       const next = Array.isArray(rows) ? rows : [];
       if (JSON.stringify(next) !== JSON.stringify(state.notes)) {
         state.notes = next;
-        renderThread();
+        if (!refreshThreadMsgsOnly()) renderThread();
       }
     } catch (e) { /* 背景更新失敗唔打擾用家 */ }
   }, 5000);
@@ -2602,8 +2629,9 @@ async function openThread(targetId) {
   startThreadPoll(targetId);
   try {
     const rows = await rpc('round_get_notes', { p_target: targetId });
+    if (!state.thread || state.thread.targetId !== targetId) return;
     state.notes = Array.isArray(rows) ? rows : [];
-  } catch { state.notes = []; }
+  } catch { if (!state.thread || state.thread.targetId !== targetId) return; state.notes = []; }
   renderThread();
 }
 function wireThreadInput() {
@@ -2637,10 +2665,9 @@ function renderThread() {
   const c = findCandidate(state.thread.targetId);
   const closed = state.phase === 'closed' || (state.round && serverNow() >= Date.parse(state.round.mutual_closes_at));
   const mutual = !!(c && (c.mutual || c.threads_handle));
-  const msgs = state.notes.map(n => `<div class="msg ${n.sender_is_me ? 'me' : 'them'}">${esc(n.body)}<span class="msg-time">${esc(fmtMDHM(n.created_at))}</span></div>`).join('');
   root.innerHTML = `
     ${c ? `<div class="head" style="margin-bottom:8px;"><div class="avatar ${c.gender === '女仔' ? 'f' : 'm'}">${esc(String(c.nickname || '?').slice(0, 1).toUpperCase())}</div><div class="who"><div class="name" style="font-size:15px;">${esc(c.nickname || '匿名')}</div><div class="meta">${esc(c.gender || '')}${c.age_band ? ` · ${esc(c.age_band)} 歲` : ''}${c.district ? ` · ${esc(c.district)}` : ''}${mutual ? ' · 💛 已互選' : ''}</div></div></div>` : ''}
-    <div class="msg-list" id="th-msgs">${msgs || '<p class="section-sub">仲未有紙仔。傳第一句打招呼啦（最多 1000 字，可以分段）。</p>'}</div>
+    <div class="msg-list" id="th-msgs">${threadMsgsHtml()}</div>
     ${closed ? '<p class="hint">互選期已結束，只可以睇返對話。</p>' : `
     <div class="chat-compose">
       <textarea class="text-input" id="th-input" rows="2" maxlength="${NOTE_MAX}" placeholder="${mutual ? '你哋已互選：慢慢傾，了解下對方先決定要唔要交換帳戶…（最多 1000 字，可分段）' : '傳第一句匿名紙仔（最多 1000 字，可分段）…'}" autocomplete="off"></textarea>
@@ -2655,7 +2682,7 @@ function renderThread() {
       <button type="button" class="chip" data-act="th-quick" data-v="✨ 如果除夕有人陪，你最想做咩？">✨ 除夕想做咩？</button>
       <button type="button" class="chip" data-act="th-quick" data-v="🌙 老實講，你覺得兩個人最夾係點樣？">🌙 點樣先叫夾？</button>
     </div>
-    <p class="chat-rule ${mutual ? 'good' : ''}">${mutual ? '💛 你哋已互選：可以自由傾（每句最多 1000 字、可分段）；對方唔會見到你嘅 IG／Threads，直到雙方都各自確認「開放我嘅帳戶」。' : '規則：未收到對方回覆前只可以主動傳 1 句；對方回覆後就可以一直傾（每句最多 1000 字、可分段）；封鎖後即時隱藏。'}</p>
+    <p class="chat-rule ${mutual ? 'good' : ''}">${mutual ? '💛 你哋已互選：可以自由傾（每句最多 1000 字、可分段）；對方唔會見到你嘅 IG／Threads，直到雙方都各自確認「開放我嘅帳戶」。' : '規則：未收到對方回覆前只可以主動傳 1 句；對方回覆後就可以一直傾（同一對象最多 15 句・每日 60 句；每句最多 1000 字、可分段）；封鎖後即時隱藏。'}</p>
     <p class="error" id="th-error" role="alert" hidden></p>`}
     ${c?.mutual && !c?.threads_handle ? `<div class="mutual-open-box" style="margin-top:12px;">
       <div class="mo-title">💛 已互選・等雙方確認開放帳戶</div>
@@ -2701,19 +2728,13 @@ async function sendNote(body) {
   state.busy = true;
   const btn = document.querySelector('#th-root [data-act="send-note"]');
   if (btn) { btn.disabled = true; btn.textContent = '傳送中…'; }
+  let sent = null;
   try {
-    await rpc('round_send_note', { p_target: t.targetId, p_body: text, ...rkArg() });
-    const ta0 = $('th-input'); if (ta0) ta0.value = '';
-    const rows = await rpc('round_get_notes', { p_target: t.targetId });
-    state.notes = Array.isArray(rows) ? rows : [];
-    await reloadCenter(false);
-    renderThread();
-    renderAll();
-    return true;
+    sent = await rpc('round_send_note', { p_target: t.targetId, p_body: text, ...rkArg() });
   } catch (e) {
     const m = e.message || '';
     if (m.includes('wait_for_reply')) showErr('未收到對方回覆前，只可以主動傳 1 句紙仔。等對方回覆先可以再傳。');
-    else if (m.includes('note_pair_limit_reached')) showErr('你哋之間嘅紙仔已達上限。');
+    else if (m.includes('note_pair_limit_reached')) showErr('你哋之間嘅紙仔已達上限（未互選每對象最多 15 句）。');
     else if (m.includes('note_limit_reached')) showErr('今日傳送數量已達上限，聽日再試。');
     else if (m.includes('invalid_note_length')) showErr(`紙仔要 1–${NOTE_MAX} 字。`);
     else if (m.includes('interest_closed')) showErr('互選期已結束，唔可以再傳紙仔。');
@@ -2721,7 +2742,22 @@ async function sendNote(body) {
     else showErr('暫時未能傳送，請稍後再試。');
     if (btn) { btn.disabled = false; btn.textContent = '傳送紙仔'; }
     return false;
-  } finally { state.busy = false; }
+  }
+  // 已成功送出：先清輸入框（之後就算拉最新對話失敗，都唔會當成傳送失敗要你重打）
+  const ta0 = $('th-input'); if (ta0) ta0.value = '';
+  const localNote = { id: sent?.id || ('local-' + Date.now()), sender_is_me: true, body: sent?.body || text, created_at: sent?.created_at || new Date().toISOString() };
+  try {
+    const rows = await rpc('round_get_notes', { p_target: t.targetId });
+    state.notes = Array.isArray(rows) ? rows : state.notes.concat([localNote]);
+    await reloadCenter(false);
+    renderThread();
+    renderAll();
+  } catch (e2) {
+    state.notes = state.notes.concat([localNote]);
+    renderThread();
+  }
+  state.busy = false;
+  return true;
 }
 
 /* ---------- Report / block ---------- */
