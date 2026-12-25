@@ -511,7 +511,7 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </div>
 
-<script src="config.js?v=v2-p181"></script>
+<script src="config.js?v=v2-p182"></script>
 <script>
 'use strict';
 /* =========================================================
@@ -1218,40 +1218,58 @@ function countdownText(target) {
   return d > 0 ? `${d} 日 ${pad2(h)}:${pad2(m)}:${pad2(s)}` : `${pad2(h)}:${pad2(m)}:${pad2(s)}`;
 }
 
-/* ---------- 封面插畫（3 張，撳一下換下一張；同舊版平台一樣隨機起點 + 記住上次） ---------- */
+/* ---------- 封面插畫（3 張：每次開頁隨機出一張唔同風格；撳一下隨機換另一張，唔會連續重複） ---------- */
 const COVERS = [
   { src: 'assets/cover-1.webp', alt: '除夕夜茶餐廳：戴冷帽嘅青蛙同戴紅帽嘅青蛙女仔捧住熱飲對望' },
   { src: 'assets/cover-2.webp', alt: '星光渡輪上：青蛙女仔笑住接住飛嚟嘅紙飛機' },
   { src: 'assets/cover-3.webp', alt: '維港除夕鐘樓前：青蛙送禮物俾青蛙女仔，背景煙花同渡輪' },
 ];
+const COVER_KEY = '6b_last_cover';
 let coverIdx = -1;
+let coverPreloaded = false;
+function readLastCover() {
+  let v = NaN, s = NaN;
+  try { v = Number(localStorage.getItem(COVER_KEY)); } catch {}
+  try { s = Number(sessionStorage.getItem(COVER_KEY)); } catch {}
+  return Number.isInteger(v) && v >= 0 ? v : (Number.isInteger(s) && s >= 0 ? s : -1);
+}
+function saveLastCover(i) {
+  try { localStorage.setItem(COVER_KEY, String(i)); } catch {}
+  try { sessionStorage.setItem(COVER_KEY, String(i)); } catch {}
+}
+function pickOtherCover(exclude) {
+  if (COVERS.length <= 1) return 0;
+  const pool = COVERS.map((_, i) => i).filter(i => i !== exclude);
+  return pool[Math.floor(Math.random() * pool.length)];
+}
 function initCoverIdx() {
   if (coverIdx >= 0) return;
-  let last = -1;
-  try { last = Number(sessionStorage.getItem('6b_last_cover')); } catch {}
-  coverIdx = Math.floor(Math.random() * COVERS.length);
-  if (coverIdx === last && COVERS.length > 1) coverIdx = (coverIdx + 1 + Math.floor(Math.random() * (COVERS.length - 1))) % COVERS.length;
+  coverIdx = pickOtherCover(readLastCover()); // 每次開頁／refresh 都隨機揀一張，同上次唔同
   if (!Number.isFinite(coverIdx) || coverIdx < 0) coverIdx = 0;
-  try { sessionStorage.setItem('6b_last_cover', String(coverIdx)); } catch {}
+  saveLastCover(coverIdx);
+  if (!coverPreloaded) {
+    coverPreloaded = true;
+    COVERS.forEach(c => { try { new Image().src = c.src; } catch {} }); // 背景預載，撳落去即換
+  }
 }
 function coverHtml() {
   initCoverIdx();
   const c = COVERS[coverIdx];
   const dots = COVERS.length > 1 ? `<span class="hero-cover-dots" aria-hidden="true">${COVERS.map((_, i) => `<i class="${i === coverIdx ? 'on' : ''}"></i>`).join('')}</span>` : '';
-  return `<button type="button" class="hero-cover-btn" data-act="cover-next" aria-label="封面插畫：${esc(c.alt)}（撳一下睇下一張）" title="撳一下睇下一張封面插畫">
+  return `<button type="button" class="hero-cover-btn" data-act="cover-next" aria-label="封面插畫：${esc(c.alt)}（撳一下隨機睇另一張）" title="撳一下隨機睇另一張封面插畫">
     <img id="hero-cover-img" src="${c.src}" alt="${esc(c.alt)}" width="1280" height="720" decoding="async" fetchpriority="high">${dots}
   </button>`;
 }
 function nextCover() {
   if (coverIdx < 0) initCoverIdx();
-  coverIdx = (coverIdx + 1) % COVERS.length;
-  try { sessionStorage.setItem('6b_last_cover', String(coverIdx)); } catch {}
+  coverIdx = pickOtherCover(coverIdx); // 隨機換另一張，唔會連續重複
+  saveLastCover(coverIdx);
   const c = COVERS[coverIdx];
   const btn = document.querySelector('.hero-cover-btn');
   if (!btn) return;
   const img = btn.querySelector('img');
   if (img) { img.src = c.src; img.alt = c.alt; }
-  btn.setAttribute('aria-label', `封面插畫：${c.alt}（撳一下睇下一張）`);
+  btn.setAttribute('aria-label', `封面插畫：${c.alt}（撳一下隨機睇另一張）`);
   btn.querySelectorAll('.hero-cover-dots i').forEach((d, i) => d.classList.toggle('on', i === coverIdx));
 }
 
