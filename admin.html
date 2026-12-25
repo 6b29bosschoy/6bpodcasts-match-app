@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="robots" content="noindex, nofollow" />
   <title>後台 · 6B 路邊配對 · 後台數據及宣傳 Dashboard</title>
-  <link rel="icon" href="assets/icon.svg" type="image/svg+xml" />
+  <link rel="icon" href="assets/icon-192.png" type="image/png" />
   <style>
     :root {
       --bg: #0b0c12;
@@ -434,13 +434,42 @@
 
     /* Ops Tool */
     .ops-form {
-      display: grid;
-      grid-template-columns: 1fr 140px auto;
+      display: flex;
+      flex-wrap: wrap;
       gap: 10px;
-      align-items: center;
+      align-items: flex-end;
+    }
+    .ops-form > label {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      flex: 1 1 220px;
+      min-width: 210px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .ops-form > label > input,
+    .ops-form > label > select,
+    .ops-form > label > textarea,
+    .ops-form > input,
+    .ops-form > select,
+    .ops-form > textarea {
+      width: 100%;
+      box-sizing: border-box;
+      min-width: 0;
+    }
+    .ops-form > input,
+    .ops-form > select,
+    .ops-form > textarea {
+      flex: 1 1 220px;
+    }
+    .ops-form > button {
+      flex: 0 0 auto;
+      white-space: nowrap;
     }
     @media (max-width: 600px) {
-      .ops-form { grid-template-columns: 1fr; }
+      .ops-form { flex-direction: column; align-items: stretch; }
+      .ops-form > label { min-width: 0; }
       .kpi-value { font-size: 26px; }
     }
     .hidden { display: none !important; }
@@ -465,8 +494,8 @@
     <div class="brand">
       <img src="assets/logo.jpg" alt="6B Podcasts" />
       <div>
-        <div class="brand-title">6B 路邊配對 · 後台數據及宣傳 Dashboard <span style="font-size:12px;color:var(--gold);font-weight:600;">v2-p197</span></div>
-        <div class="brand-sub" id="asOfText">私密營運面板 · 僅限授權管理員 · 版本 v2-p197</div>
+        <div class="brand-title">6B 路邊配對 · 後台數據及宣傳 Dashboard <span style="font-size:12px;color:var(--gold);font-weight:600;">v2-p198</span></div>
+        <div class="brand-sub" id="asOfText">私密營運面板 · 僅限授權管理員 · 版本 v2-p198</div>
       </div>
     </div>
     <div class="topbar-actions hidden" id="topbarActions">
@@ -1003,7 +1032,7 @@
           topbarActions.classList.remove('hidden');
 
           const dt = data.summary && data.summary.as_of ? new Date(data.summary.as_of) : new Date();
-          asOfText.textContent = '最後更新：' + dt.toLocaleString('zh-HK', { hour12: false });
+          asOfText.textContent = '最後更新：' + dt.toLocaleString('zh-HK', { timeZone: 'Asia/Hong_Kong', hour12: false }) + '（香港時間）';
 
           const total = (data.summary && data.summary.total_users) || 0;
           renderKPIs(data.summary || {});
@@ -1019,6 +1048,8 @@
           loadMembers(passcode);
           loadMetrics(passcode);
           loadLetter(passcode);
+          dpMsg.textContent = '';
+          loadRoundSettings().then(() => dpLoad()).catch(() => {});
         } catch (err) {
           sessionStorage.removeItem(STORAGE_KEY);
           gateView.classList.remove('hidden');
@@ -1185,7 +1216,7 @@
         consentMsg.textContent = '載入中…';
         try {
           const rows = await callRpc('admin_get_consent_list', { p_passcode: code });
-          consentRows = Array.isArray(rows) ? rows : [];
+          consentRows = (Array.isArray(rows) ? rows : []).filter(r => !/^@qa/i.test(String(r.threads_handle || '')));
           consentMsg.textContent = `共 ${consentRows.length} 位留過聯絡或已提出自願同意（WhatsApp／Email／活動留位／行銷／夥伴）`;
           consentCsvBtn.disabled = !consentRows.length;
           const yn = v => v ? '✅' : '—';
@@ -1216,7 +1247,7 @@
       const dpRoundKey = () => currentRoundKey || 'nye_2026';
       async function dpLoad() {
         const code = sessionStorage.getItem(STORAGE_KEY);
-        if (!code) { dpMsg.textContent = '請先登入後台'; return; }
+        if (!code) { dpMsg.textContent = ''; return; }
         try {
           const cfg = await callRpc('admin_get_daily_config', { p_passcode: code, p_round_key: dpRoundKey() });
           if (!dpDate.value) dpDate.value = cfg.today || '';
@@ -1272,7 +1303,7 @@
 
       function fmtDT(v) {
         if (!v) return '—';
-        try { return new Date(v).toLocaleString('zh-HK', { hour12: false }); } catch (e) { return String(v); }
+        try { return new Date(v).toLocaleString('zh-HK', { timeZone: 'Asia/Hong_Kong', hour12: false }); } catch (e) { return String(v); }
       }
       function handleLink(handle, platform) {
         const name = String(handle || '').replace(/^@+/, '');
