@@ -1382,7 +1382,7 @@ function qaBannerHtml() {
   const phaseNow = state.phase === 'recruiting' ? 'recruiting' : state.phase === 'locked' ? 'teaser' : state.phase === 'revealed' ? 'revealed' : state.phase === 'closed' ? 'closed' : '';
   const simRound = QA.roundKey === 'qa_now' || QA.roundKey === 'qa_full';
   return `<div class="qa-banner">🧪 QA 測試沙盒（獨立測試池・唔計入真數字・唔影響真用戶）
-    ${here === 'full' ? '<br>🎭 <strong>真實數據副本</strong>：主池 867 位真實用戶嘅去識別化複本（保留配對資料；冇 IG handle／PIN／WhatsApp／Email，唔可以登入、唔計入真數字）。' : ''}
+    ${here === 'full' ? `<br>🎭 <strong>真實數據副本</strong>：主池 ${state.pool && state.pool.total ? state.pool.total + ' 位' : '全部'}真實用戶嘅去識別化複本（保留配對資料；冇 IG handle／PIN／WhatsApp／Email，唔可以登入、唔計入真數字）。` : ''}
     <div class="qa-links">
       <a href="?qa=now" class="${here === 'now' ? 'on' : ''}">⏩ 全流程模擬</a>
       <a href="?qa=full" class="${here === 'full' ? 'on' : ''}">🎭 真實數據副本</a>
