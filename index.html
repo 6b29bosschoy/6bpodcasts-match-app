@@ -580,7 +580,7 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </div>
 
-<script src="config.js?v=v2-p204"></script>
+<script src="config.js?v=v2-p205"></script>
 <script>
 'use strict';
 /* =========================================================
@@ -733,7 +733,7 @@ function bonusClaimClosed() {
   // 招募／截止登記前一定可以領；之後（開盒後）領到開盒當日 23:59:59 HKT
   return now >= bonusDeadlineTs() && now >= Date.parse(r.signup_closes_at);
 }
-const APP_VER = 'v2-p204';
+const APP_VER = 'v2-p205';
 function serverNow() { return Date.now() + state.clockOffset; }
 
 function computePhase() {
@@ -1686,7 +1686,7 @@ function howToHtml() {
       <li><strong>每日 3 件事（約 5 分鐘）</strong>：拆預熱盒、答每日紙仔題、飛紙仔。唔玩都唔影響配對。</li>
       <li><strong>核心流程</strong>：配對 → 雙方都撳「想認識」→ 匿名對話 → <strong>雙方各自確認「開放我嘅帳戶」</strong>→ 先交換 IG／Threads。任何一方唔確認，帳戶永遠唔會公開。<strong>活動結束後：已互選用戶仍可繼續匿名對話（冇句數上限）同確認開放帳戶</strong>；未互選就只可以睇返對話。</li>
       <li><strong>私隱</strong>：開盒前雙方都唔會見到對方身份；對象只會睇到化名、性別、年齡層、地區、性格同興趣。冇人可以未經互選直接攞到你嘅 IG／Threads 或主動 DM 你；未互選前只有匿名紙仔（會自動攔截聯絡資料）。</li>
-      <li><strong>互動</strong>：可以傳匿名紙仔（未互選：未收到對方回覆前可主動傳 <strong>3 句</strong>；回覆後可一直傾，每對象 <strong>30 句</strong>、每日 <strong>100 句</strong>；互選後自由對話 300／300；每句最多 1000 字、可分段）、<strong>飛紙仔</strong>（每日 1 張隨機匿名，恆常營運到 <strong>2027/3/30</strong>；每人最多 6 張、來回最多 12 句；互有回覆後可撳「想認識」，雙方都想認識可確認開放帳戶成為朋友）、略過（15 秒內可撤銷）、封鎖或檢舉（對方唔會知係你檢舉）。</li>
+      <li><strong>互動</strong>：可以傳匿名紙仔（未互選：未收到對方回覆前可主動傳 <strong>3 句</strong>；回覆後可一直傾，每對象 <strong>30 句</strong>、每日 <strong>100 句</strong>；互選後自由對話 300／300；每句最多 1000 字、可分段）、<strong>飛紙仔</strong>（每日 1 張隨機匿名，恆常營運到 <strong>2027/3/30</strong>；每人最多 6 張、來回最多 12 句；12/31 20:00 開盒後互有回覆可撳「想認識」，雙方都想認識可確認開放帳戶成為朋友）、略過（15 秒內可撤銷）、封鎖或檢舉（對方唔會知係你檢舉）。</li>
       <li><strong>舊人</strong>：上一屆已登記嘅朋友，PIN 登入即<strong>自動參加今屆</strong>（沿用上次設定），唔使再填表；想改今屆想搵嘅條件，去「我的」→「✏️ 擇偶條件有變？修改設定」。</li>
     </ul>
   </details>`;
@@ -2089,7 +2089,7 @@ function flyCardHtml() {
   const outgoing = Array.isArray(f.outgoing) ? f.outgoing : [];
   const active = !!f.active;
   const header = `<div class="fly-head"><h3 class="section-title" style="margin:0;">✈️ 飛紙仔</h3><span class="pill-soft">每日 1 張・隨機匿名・最多 6 輪</span></div>`;
-  const intro = `<p class="section-sub" style="margin-top:6px;">每日系統隨機派 <strong>1 位異性</strong>俾你飛一張匿名紙仔（唔可以自己揀人、冇人可以主動 DM 你）。<strong>只會顯示隨機代號（紙仔旅人），唔會見到對方化名／性別／年齡／地區</strong>。對方可以回覆，來回最多 <strong>6 輪（12 句）</strong>就自動封存；<strong>由招募開始一直營運到 2027/3/30</strong>，互有回覆後可撳「💛 想認識」——雙方都想認識就可以互相確認開放帳戶，成為朋友。唔可以留 IG／電話／連結或帳號（包括中文數字寫法），系統會自動攔截；對方唔知你係邊個，檢舉即封鎖。</p>`;
+  const intro = `<p class="section-sub" style="margin-top:6px;">每日系統隨機派 <strong>1 位異性</strong>俾你飛一張匿名紙仔（唔可以自己揀人、冇人可以主動 DM 你）。<strong>只會顯示隨機代號（紙仔旅人），唔會見到對方化名／性別／年齡／地區</strong>。對方可以回覆，來回最多 <strong>6 輪（12 句）</strong>就自動封存；<strong>由招募開始一直營運到 2027/3/30</strong>，互有回覆後（12/31 20:00 開盒後）可撳「💛 想認識」——雙方都想認識就可以互相確認開放帳戶，成為朋友。唔可以留 IG／電話／連結或帳號（包括中文數字寫法），系統會自動攔截；對方唔知你係邊個，檢舉即封鎖。</p>`;
   const toggleBtn = `<button type="button" class="mini-action ${enabled ? '' : 'gold'}" data-act="fly-toggle" data-on="${enabled ? '0' : '1'}" style="margin-top:10px;">${enabled ? '🚫 關閉接收飛紙仔' : '✅ 開啟接收飛紙仔'}</button>`;
   const errEl = '<p class="error fly-error" role="alert" hidden></p>';
   if (!enabled) {
@@ -2152,7 +2152,12 @@ function flyThreadHtml(t, isIncoming, active) {
   } else if (t.my_interest) {
     friend = `<p class="fly-status good" style="margin-top:8px;">💛 你已表達想認識・等對方回覆（對方都想認識就可以互相確認開放帳戶）。</p>`;
   } else if (t.both_sent && active && !t.sealed) {
-    friend = `<div class="mini-actions" style="margin-top:8px;"><button type="button" class="mini-action gold" data-act="fly-interest" data-thread="${esc(t.id)}">💛 想認識（成為朋友）</button></div><p class="hint">雙方都飛過紙仔先可以撳；對方都想認識就可以互相確認開放帳戶。</p>`;
+    const flyRevealed = !!(state.round && serverNow() >= Date.parse(state.round.reveals_at));
+    if (flyRevealed) {
+      friend = `<div class="mini-actions" style="margin-top:8px;"><button type="button" class="mini-action gold" data-act="fly-interest" data-thread="${esc(t.id)}">💛 想認識（成為朋友）</button></div><p class="hint">雙方都飛過紙仔先可以撳；對方都想認識就可以互相確認開放帳戶。</p>`;
+    } else {
+      friend = `<p class="fly-status good" style="margin-top:8px;">💛 你哋已互相飛過紙仔！🔒 12/31 20:00 開盒後先可以撳「想認識（成為朋友）」。</p>`;
+    }
   }
   const safety = `<div class="safety-row">
       <button type="button" class="btn-safety" data-act="fly-block" data-thread="${esc(t.id)}">🚫 封鎖</button>
@@ -2290,7 +2295,7 @@ function renderNotes() {
   if (mutual.length) {
     html += `<h3 class="section-title" style="margin:18px 2px 0;">💛 已互選・已交換 IG／Threads（${mutual.length} 位）</h3>` + mutual.map(mutualCardHtml).join('');
   }
-  html += poolStatsHtml();
+  html += statsHtml();
   el.innerHTML = html;
 }
 

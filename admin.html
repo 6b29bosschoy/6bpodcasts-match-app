@@ -494,8 +494,8 @@
     <div class="brand">
       <img src="assets/logo.jpg" alt="6B Podcasts" />
       <div>
-        <div class="brand-title">6B 路邊配對 · 後台數據及宣傳 Dashboard <span style="font-size:12px;color:var(--gold);font-weight:600;">v2-p204</span></div>
-        <div class="brand-sub" id="asOfText">私密營運面板 · 僅限授權管理員 · 版本 v2-p204</div>
+        <div class="brand-title">6B 路邊配對 · 後台數據及宣傳 Dashboard <span style="font-size:12px;color:var(--gold);font-weight:600;">v2-p205</span></div>
+        <div class="brand-sub" id="asOfText">私密營運面板 · 僅限授權管理員 · 版本 v2-p205</div>
       </div>
     </div>
     <div class="topbar-actions hidden" id="topbarActions">
@@ -618,7 +618,7 @@
       <div id="roundInfo" class="ok-msg">載入中…</div>
       <form id="roundForm" class="ops-form" style="flex-wrap:wrap;gap:10px;">
         <input id="roundName" class="input" type="text" placeholder="屆別名稱" style="flex:1 1 100%;" />
-        <label style="font-size:12px;color:var(--muted);">舊屆開始時間（僅引擎相容・唔影響每日配對）<input id="roundStarts" class="input" type="datetime-local" /></label>
+        <input id="roundStarts" type="hidden" />
         <label style="font-size:12px;color:var(--muted);">每日配對期舊截止欄（保留）<input id="roundSignupClose" class="input" type="datetime-local" /></label>
         <label style="font-size:12px;color:var(--muted);">除夕開盒（香港時間）<input id="roundReveal" class="input" type="datetime-local" /></label>
         <label style="font-size:12px;color:var(--muted);">互選截止（香港時間）<input id="roundMutualClose" class="input" type="datetime-local" /></label>
@@ -656,11 +656,11 @@
     </section>
 
     <div class="section-head">
-      <h2>📊 今屆關鍵指標（真實數字）</h2>
+      <h2>📊 平台關鍵指標（真實數字・近 7 日／今日）</h2>
       <span>增女仔／留人成效；全部排除測試帳號，分子分母寫清楚</span>
     </div>
     <section class="card">
-      <h3>今屆關鍵指標</h3>
+      <h3>平台關鍵指標（恆常每日配對）</h3>
       <button id="metricsLoadBtn" class="btn-coral" type="button">重新載入指標</button>
       <div id="metricsMsg" class="ok-msg"></div>
       <div id="metricsCards" class="kpi-grid"></div>
@@ -1417,6 +1417,7 @@
             { label: '🆕 今日新登記', val: n.total || 0, sub: `今日（HKT）男 ${n.male || 0} · 女 ${n.female || 0}` },
             { label: '🟢 累積池已入池', val: o.total || 0, sub: `男 ${o.male || 0} · 女 ${o.female || 0}` },
             { label: '🔥 活躍用戶（近 7 日）', val: a.total || 0, sub: `男 ${a.male || 0} · 女 ${a.female || 0}`, highlight: true },
+            { label: '🎁 今日每日配對人數', val: d.daily_match_today || 0, sub: '今日（HKT）已拆今日緣分盲盒嘅真實用戶' },
             { label: '👩 女仔佔活躍比例', val: fmtPct(a.female_ratio), sub: `${a.female || 0} / ${a.total || 0} 位活躍用戶` },
             { label: '💘 互選率', val: op.total ? fmtPct(op.mutual_rate) : '未開盒', sub: op.total ? `已開盒 ${op.total} 位（男 ${op.male || 0}／女 ${op.female || 0}）中有 ${op.with_mutual || 0} 位有互選` : '除夕 12/31 20:00 開盒後先計算（而家冇分母）' },
             { label: '💬 回覆率（48 小時內）', val: r.pairs_started ? fmtPct(r.reply_rate) : '未有對話', sub: r.pairs_started ? `${r.pairs_replied_within_48h || 0} / ${r.pairs_started} 個近 7 日對話有回覆` : '近 7 日未開始匿名紙仔對話' },
