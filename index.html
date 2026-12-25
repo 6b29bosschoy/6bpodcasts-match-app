@@ -406,9 +406,20 @@
   .instant-card .ic-title { font-size: 15px; font-weight: 900; margin: 6px 0 4px; color: var(--gold); }
   .instant-card .ic-text { font-size: 13px; line-height: 1.6; color: var(--text); }
   .daily-q { font-size: 15px; font-weight: 800; line-height: 1.5; margin: 10px 0; }
-  .daily-done { font-size: 13.5px; color: var(--ok); line-height: 1.5; margin: 6px 0; }
-  .daily-samples { margin-top: 8px; display: grid; gap: 5px; }
-  .daily-sample { font-size: 12.5px; color: var(--muted); background: var(--surface2); border-radius: 10px; padding: 8px 10px; line-height: 1.5; }
+  .daily-done { font-size: 13.5px; color: var(--ok); line-height: 1.5; margin: 6px 0 2px; }
+  .daily-opts { display: grid; gap: 8px; margin: 10px 0 4px; }
+  .daily-opt { display: flex; align-items: center; width: 100%; text-align: left; font: inherit; font-size: 13.5px; font-weight: 800; color: var(--text); background: var(--surface2); border: 1px solid var(--line); border-radius: 12px; padding: 11px 13px; min-height: 46px; cursor: pointer; transition: border-color .15s, background .15s; }
+  .daily-opt:active { background: rgba(255,212,90,.16); border-color: var(--gold); }
+  .daily-opt:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
+  .daily-result-head { font-size: 12.5px; color: var(--muted); margin: 8px 0 2px; line-height: 1.5; }
+  .daily-results { display: grid; gap: 8px; margin: 8px 0 4px; }
+  .dr-row { background: var(--surface2); border: 1px solid var(--line); border-radius: 12px; padding: 9px 11px; }
+  .dr-row.mine { border-color: var(--gold); background: rgba(255,212,90,.10); }
+  .dr-top { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; font-size: 13px; font-weight: 800; }
+  .dr-label { min-width: 0; overflow-wrap: anywhere; }
+  .dr-pct { white-space: nowrap; color: var(--gold); font-variant-numeric: tabular-nums; font-size: 12.5px; flex: none; }
+  .dr-bar { height: 7px; border-radius: 99px; background: rgba(255,255,255,.08); margin-top: 6px; overflow: hidden; }
+  .dr-fill { height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--purple), var(--gold)); transition: width .3s; }
   .teaser-card { border-color: rgba(255,212,90,.5); background: linear-gradient(180deg, rgba(255,212,90,.12), var(--surface)); }
   .prelaunch-card { border-color: rgba(255,212,90,.5); background: linear-gradient(180deg, rgba(255,212,90,.12), var(--surface)); }
   .bonus-done { font-size: 12px; font-weight: 800; color: var(--gold); white-space: nowrap; }
@@ -511,7 +522,7 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </div>
 
-<script src="config.js?v=v2-p182"></script>
+<script src="config.js?v=v2-p183"></script>
 <script>
 'use strict';
 /* =========================================================
@@ -954,21 +965,37 @@ function teaserHtml() {
 function dailyPromptHtml() {
   const d = state.daily;
   if (!d || !d.active) return '';
-  const answered = !!d.my_answer;
-  const samples = Array.isArray(d.sample_answers) ? d.sample_answers : [];
+  const opts = Array.isArray(d.options) ? d.options : [];
   const total = Number(d.answered_count) || 0;
-  const dist = answered
-    ? `<div class="daily-samples"><span class="muted small">📊 全場分佈：今日已有 <strong style="color:var(--text);">${total}</strong> 人答過${samples.length ? `（以下係隨機抽 ${samples.length} 個匿名答案）` : ''}</span>${samples.map(a => `<div class="daily-sample">「${esc(a)}」</div>`).join('')}</div>`
-    : (total > 0 ? `<p class="hint">💡 答完就可以睇全場分佈同匿名答案（今日已有 <strong>${total}</strong> 人答咗）。</p>` : '');
+  const rawMy = d.my_choice;
+  const answered = rawMy !== null && rawMy !== undefined && Number.isInteger(Number(rawMy)) && Number(rawMy) >= 0;
+  const my = answered ? Number(rawMy) : -1;
+  const counts = Array.isArray(d.counts) ? d.counts.map(n => Number(n) || 0) : [];
+  const sumCounts = counts.reduce((a, b) => a + b, 0) || total || 0;
+  let body = '';
+  if (!opts.length) {
+    body = `<p class="hint">今日題目準備中，遲啲再嚟睇。</p>`;
+  } else if (answered) {
+    const rows = opts.map((o, i) => {
+      const c = counts[i] || 0;
+      const pct = sumCounts > 0 ? Math.round((c * 100) / sumCounts) : 0;
+      const mine = i === my;
+      const w = c > 0 ? Math.max(pct, 3) : 0;
+      return `<div class="dr-row ${mine ? 'mine' : ''}"><div class="dr-top"><span class="dr-label">${mine ? '✅ ' : ''}${esc(String(o))}</span><span class="dr-pct">${pct}%・${c} 人</span></div><div class="dr-bar"><div class="dr-fill" style="width:${w}%"></div></div></div>`;
+    }).join('');
+    body = `<p class="daily-done">✅ 你揀咗：<strong>${esc(String(opts[my] || ''))}</strong></p>
+      <div class="daily-result-head">📊 全場分佈（今日已有 <strong style="color:var(--text);">${total}</strong> 人答過）</div>
+      <div class="daily-results">${rows}</div>`;
+  } else {
+    body = `<div class="daily-opts">${opts.map((o, i) => `<button type="button" class="daily-opt" data-act="daily-answer" data-choice="${i}">${esc(String(o))}</button>`).join('')}</div>
+      ${total > 0 ? `<p class="hint">💡 一撳即答，答完即睇全場分佈（今日已有 <strong>${total}</strong> 人答咗）。</p>` : ''}`;
+  }
   return `<div class="card mt12 daily-card">
     <div class="row-between"><h3 class="section-title" style="margin:0;">💌 今日紙仔題</h3><span class="pill-soft">第 ${Number(d.seq) || 1} 日 · 登入即可答</span></div>
-    <p class="section-sub daily-sub">除夕倒數前，寫低一句心底話；睇下有幾多人同你一樣諗法。</p>
+    <p class="section-sub daily-sub">除夕倒數前，揀一個最啱你嘅答案；睇下有幾多人同你一樣諗法。</p>
     <p class="daily-q">「${esc(d.prompt || '')}」</p>
-    ${answered
-      ? `<p class="daily-done">✅ 你今日已答：<strong>${esc(d.my_answer)}</strong>（已計入全場分佈）</p>`
-      : `<div class="note-form"><input class="text-input" maxlength="200" placeholder="寫低你心入面嗰句（最多 200 字）…" autocomplete="off"><button type="button" class="note-send" data-act="daily-answer">答</button></div>`}
-    ${dist}
-    <p class="hint">💬 答完即睇全場匿名答案 · 你今屆累計答咗 ${Number(d.my_total) || 0} 日 · 唔答唔會罰，亦唔影響配對。</p>
+    ${body}
+    <p class="hint">💬 一撳即答 · 答完即睇全場分佈 · 你今屆累計答咗 ${Number(d.my_total) || 0} 日 · 唔答唔會罰，亦唔影響配對。</p>
   </div>`;
 }
 function prelaunchHtml() {
@@ -1103,21 +1130,23 @@ async function loadExtras() {
     state.flyPartners = new Set(Array.isArray(state.fly?.partners) ? state.fly.partners : []);
   } else { state.teaser = null; state.fly = null; state.flyPartners = new Set(); }
 }
-async function answerDaily(inp) {
-  const text = (inp?.value || '').trim();
-  if (!text) { toast('寫一句先（最多 200 字）。'); return; }
-  if (text.length > 200) { toast('紙仔題答案最多 200 字。'); return; }
+async function answerDaily(choice) {
+  if (!Number.isInteger(choice) || choice < 0) return;
+  if (state.busy) return;
+  state.busy = true;
   try {
-    await rpc('submit_daily_answer', { p_body: text, ...rkArg() });
+    await rpc('submit_daily_answer', { p_choice: choice, ...rkArg() });
     await loadExtras();
     renderAll();
-    toast('✅ 已答今日紙仔題，已記錄（唔答都唔會罰）。');
+    toast('✅ 已答今日紙仔題，睇下全場分佈！');
   } catch (e) {
     const m = e.message || '';
-    if (m.includes('invalid_answer_length')) toast('紙仔題答案要 1–200 字。');
+    if (m.includes('invalid_choice')) toast('揀一個選項先。');
     else if (m.includes('daily_closed')) toast('今日紙仔題已完結。');
     else if (m.includes('profile_required')) toast('請先登入再答。');
     else toast('暫時未能提交，請稍後再試。');
+  } finally {
+    state.busy = false;
   }
 }
 function notifyCardHtml() {
@@ -1642,10 +1671,6 @@ function blindboxBodyHtml() {
 
 function renderBlindbox() {
   const el = $('bb-content');
-  // 保留「今日紙仔題」輸入中嘅草稿（60 秒自動更新／切換分頁重繪都唔會清走你打緊嘅字）
-  const prevDaily = el.querySelector('.daily-card .note-form input');
-  const dailyDraft = prevDaily ? prevDaily.value : '';
-  const dailyFocused = !!prevDaily && document.activeElement === prevDaily;
   if (!state.booted || !BACKEND_READY) {
     el.innerHTML = state.booted && !BACKEND_READY
       ? `<div class="card">連線準備中，請重新整理頁面。</div>`
@@ -1668,13 +1693,6 @@ function renderBlindbox() {
   }
   html += privacyHtml();
   el.innerHTML = html;
-  if (dailyDraft) {
-    const inp = el.querySelector('.daily-card .note-form input');
-    if (inp) {
-      inp.value = dailyDraft;
-      if (dailyFocused) { inp.focus(); try { inp.setSelectionRange(dailyDraft.length, dailyDraft.length); } catch {} }
-    }
-  }
 }
 
 /* ---------- 飛紙仔（每日 1 張隨機匿名派俾異性・可回 1 句・來回最多 3 輪封存） ---------- */
@@ -2944,7 +2962,7 @@ document.addEventListener('click', async e => {
   if (act === 'go-persona') { switchTab('profile'); setTimeout(() => { document.querySelector('#profile-content .canvas-wrap')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 150); return; }
   if (act === 'go-daily') { switchTab('notes'); return; }
   if (act === 'go-fly') { switchTab('notes'); setTimeout(() => { document.querySelector('#notes-content .fly-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 120); return; }
-  if (act === 'daily-answer') { await answerDaily(btn.closest('.note-form')?.querySelector('input')); return; }
+  if (act === 'daily-answer') { await answerDaily(Number(btn.dataset.choice)); return; }
   if (act === 'open-notify') { openNotifySheet(); return; }
   if (act === 'retry-load') { await retryLoad(); return; }
   if (act === 'fly-send') { await doFlySend(btn.dataset.thread); return; }
