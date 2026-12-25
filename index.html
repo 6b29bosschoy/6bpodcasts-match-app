@@ -546,7 +546,7 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </div>
 
-<script src="config.js?v=v2-p198"></script>
+<script src="config.js?v=v2-p199"></script>
 <script>
 'use strict';
 /* =========================================================
@@ -699,7 +699,7 @@ function bonusClaimClosed() {
   // 招募／截止登記前一定可以領；之後（開盒後）領到開盒當日 23:59:59 HKT
   return now >= bonusDeadlineTs() && now >= Date.parse(r.signup_closes_at);
 }
-const APP_VER = 'v2-p198';
+const APP_VER = 'v2-p199';
 function serverNow() { return Date.now() + state.clockOffset; }
 
 function computePhase() {
@@ -1133,6 +1133,8 @@ function preheatHtml() {
     body = `<p class="section-sub preheat-sub">登入即拆，每日 1 個：只會俾你睇到 <b>合拍度</b>、<b>對方性格類型</b> 同 <b>佢答每日紙仔題嘅匿名答案</b>。<br>唔會顯示化名、年齡、地區；拆完可以<b>傳匿名紙仔同佢傾偈</b>（未開盒前唔可以互選）。每日開過嘅對象唔會再重複；每日上限 1 個。</p>
       <button type="button" class="btn-primary ph-btn" data-act="preheat-open">🎁 拆開今日預熱盲盒</button>
       <p class="hint">${totalDays > 0 ? `你今屆已拆咗 ${totalDays} 個預熱盒。` : '每日返嚟拆 1 個，吊住個癮等除夕晚上 8 點開真盲盒。'}</p>`;
+  } else if (!p.result) {
+    body = `<div class="ph-result"><p class="section-sub" style="margin:0;">🚫 呢位每日配對對象已被封鎖／檢舉，系統已隱藏佢嘅資料。今日每日配對已用，聽日（香港時間 00:00）再嚟配對新一位。</p></div>`;
   } else {
     const r = p.result || {};
     const score = Number(r.score) || 0;
@@ -1512,7 +1514,7 @@ function heroHtml() {
   if (QA) {
     femHtml = isCopy && p
       ? `<div class="hero-female">👩 累積池已有 <strong>${cumF.toLocaleString()}</strong> 位女仔參加過（真數字）・🧪 QA 副本 ${Number(p.total) || 0} 人（唔計真數字）</div>`
-      : `<div class="hero-female">👩 累積池已有 <strong>${cumF.toLocaleString()}</strong> 位女仔參加過（真數字）・🧪 QA 模擬（唔計真數字）</div>`;
+      : `<div class="hero-female">🧪 QA 沙盒模擬中（唔計真數字）｜真實累積池：女仔 <strong>${cumF.toLocaleString()}</strong> 位（只作參考，唔會混入 QA 數字）</div>`;
   } else {
     femHtml = `<div class="hero-female">👩 累積池已有 <strong>${cumF.toLocaleString()}</strong> 位女仔參加過（歷屆累計）・今日新登記 <strong>${todayNew.toLocaleString()}</strong> 人</div>`;
   }
@@ -1657,7 +1659,7 @@ function howToHtml() {
     <ul>
       <li><strong>每日配對盲盒（預熱盲盒）</strong>：<strong>登記／入池即刻配對 1 位</strong>；之後每日登入可配對 1 位（<strong>每日上限 1 個</strong>，唔可以刷；<strong>斷一日唔懲罰、唔清零</strong>）。顯示<strong>合拍度</strong>、<strong>對方性格類型</strong>、<strong>佢當日紙仔題匿名答案</strong>同匿名代號；唔顯示化名／年齡／地區。<strong>拆完可以即刻傳匿名紙仔同佢傾偈</strong>（每日開過嘅對象唔會再重複；未開盒前唔可以互選）。<strong>累計拆滿 3 日 → 除夕 +1 格</strong>；開盒後每日仍可繼續配對 1 位。</li>
       <li><strong>基礎 3 個盲盒</strong>：${esc(revealLabel())} <strong>全場同時開盒</strong>，最多同時睇 3 位合拍對象。</li>
-      <li><strong>加碼</strong>：BONUS +1 格；邀請加碼 +2 格；連續參加 +1 格；累計拆每日配對 3 日 +1 格（全部自動計入，上限 8 格；節日加碼另計）。<strong>BONUS／邀請加碼可領到開盒當日 ${esc(bonusDeadlineLabel())}（香港時間）</strong>，開盒後至當晚 23:59 仍可領，之後截止。</li>
+      <li><strong>加碼</strong>：BONUS +1 格；邀請加碼 +2 格；舊人參加 +1 格；累計拆每日配對 3 日 +1 格（全部自動計入，上限 8 格；節日加碼另計）。<strong>BONUS／邀請加碼可領到開盒當日 ${esc(bonusDeadlineLabel())}（香港時間）</strong>，開盒後至當晚 23:59 仍可領，之後截止。</li>
       <li><strong>每日 3 件事（約 5 分鐘）</strong>：拆預熱盒、答每日紙仔題、飛紙仔。唔玩都唔影響配對。</li>
       <li><strong>核心流程</strong>：配對 → 雙方都撳「想認識」→ 匿名對話 → <strong>雙方各自確認「開放我嘅帳戶」</strong>→ 先交換 IG／Threads。任何一方唔確認，帳戶永遠唔會公開。<strong>活動結束後：已互選用戶仍可繼續匿名對話（冇句數上限）同確認開放帳戶</strong>；未互選就只可以睇返對話。</li>
       <li><strong>私隱</strong>：開盒前雙方都唔會見到對方身份；對象只會睇到化名、性別、年齡層、地區、性格同興趣。冇人可以未經互選直接攞到你嘅 IG／Threads 或主動 DM 你；未互選前只有匿名紙仔（會自動攔截聯絡資料）。</li>
@@ -1672,7 +1674,7 @@ function privacyHtml() {
     <summary>🔒 私隱說明（收集咩・分享範圍・保存期限・刪除方法）</summary>
     <p><strong>收集咩：</strong>IG／Threads 帳號、經加密雜湊嘅 4 位密碼（絕不明文儲存）、化名、性別、年齡層、身高（選填）、地區、食煙／飲酒習慣、交友目的、性格、理想對象年齡／身高、興趣。如你自願提供：WhatsApp／Email（開盒通知）、線下活動聯絡電話、行銷聯絡同意、合作夥伴分享同意。</p>
     <p><strong>用嚟做咩：</strong>計算同顯示合拍對象、支援跨裝置用 PIN 登入睇返配對。只有你另外勾咗自願同意，先用嚟通知你線下活動／節目資訊，或分享俾線下活動合作夥伴聯絡你。自願項同參加配對完全解綁，唔勾唔影響入池。</p>
-    <p><strong>分享範圍：</strong>配對對象只會睇到你嘅化名、性別、年齡層、地區、性格同興趣；IG／Threads 帳號要<strong>雙方互選，並各自確認「開放我嘅帳戶」之後</strong>先會交換，任何一方唔確認，帳戶永遠唔會公開。一方取消確認後，對方畫面會即時隱藏你嘅帳號，匿名對話亦會重新攔截聯絡資料；<strong>但對方已經看過或截圖嘅資料無法收回</strong>。雙方確認開放帳戶之前，匿名對話同飛紙仔會<strong>自動攔截 IG handle、電話（包括中文數字寫法）、WhatsApp／Telegram／微信同連結</strong>，收件預覽亦唔會顯示原文。身高、食煙／飲酒習慣只用作計算合拍度，唔會向對象顯示。路邊團隊會睇到報名資料作配對同活動安排。授權管理員可為客服、安全審查及活動營運查閱會員帳號、聯絡資料、配對同對話紀錄；資料只限授權人員存取，未經你同意，我哋唔會將資料賣俾第三方。</p>
+    <p><strong>分享範圍：</strong>配對對象只會睇到你嘅化名、性別、年齡層、地區、性格同興趣；IG／Threads 帳號要<strong>雙方互選，並各自確認「開放我嘅帳戶」之後</strong>先會交換，任何一方唔確認，帳戶永遠唔會公開。一方取消確認後，對方畫面會即時隱藏你嘅帳號，匿名對話亦會重新攔截聯絡資料；<strong>但對方已經看過或截圖嘅資料無法收回</strong>。雙方確認開放帳戶之前，匿名對話同飛紙仔會<strong>自動攔截 IG handle、電話（包括中文數字寫法）、WhatsApp／Telegram／微信同連結</strong>，收件預覽亦唔會顯示原文。身高、食煙／飲酒習慣只用作計算合拍度，唔會向對象顯示。路邊授權管理員會為配對、客服、安全審查及活動營運查閱你嘅帳號、聯絡資料、配對及對話紀錄；資料只限授權人員存取，未經你同意，我哋唔會將資料賣俾第三方。</p>
     <p><strong>保存期限：</strong>資料會保存至你要求刪除為止，或最遲 2027 年 3 月 31 日；之後會刪除或只保留無法識別個人嘅統計數字。路邊配對係累積池，會跨屆使用；系統會按累積池規則保護你（成功互選或封鎖／檢舉會永久排除；其他舊對象會冷卻或唔優先）。</p>
     <p><strong>點退出／刪除：</strong>任何時候可以喺「我的」撳「退出並刪除我嘅資料」即時刪除，或「暫停配對」。亦可 IG／Threads 私訊 @6bpodcasts，或電郵 hello@6bpodcasts.com 要求刪除、查詢或取消行銷同意。</p>
   </details>`;
@@ -1757,10 +1759,10 @@ function bonusHtml(center) {
     <h3 class="section-title">🎁 加碼盲盒名額（已解鎖 ${Number(center.max_slots) || 3} 格・最多 8 格）</h3>
     <p class="hint">舊人（上屆有開盒）自動入池 +1 格；再＋<strong>累計</strong>拆每日配對 3 日 +1 格（斷一日唔懲罰、唔清零），合共最多 8 格。</p>
     <p class="hint">⏰ BONUS／邀請加碼領取期限：${esc(bonusDeadlineLabel())}（香港時間）；開盒後至當晚 23:59 仍可領取，之後截止。</p>
-    ${center.streak_bonus ? `<div class="bonus-row"><div class="info">🔥 連續參加 +1 格<small>你上屆有開盒 → 今屆自動 +1 格（已計入上面最多 ${Number(center.max_slots) || 3} 格）</small></div><span class="bonus-done">已自動 ✓</span></div>` : ''}
+    ${center.streak_bonus ? `<div class="bonus-row"><div class="info">🔥 舊人參加 +1 格<small>你上屆有開盒 → 今屆自動 +1 格（已計入上面最多 ${Number(center.max_slots) || 3} 格）</small></div><span class="bonus-done">已自動 ✓</span></div>` : ''}
     ${center.preheat_bonus
       ? `<div class="bonus-row"><div class="info">🎁 累計拆每日配對 3 日 +1 格<small>已自動計入上面最多 ${Number(center.max_slots) || 3} 格</small></div><span class="bonus-done">已自動 ✓</span></div>`
-      : `<div class="bonus-row"><div class="info">🎁 連續拆預熱盒 3 日 +1 格<small>已拆 ${Number(center.preheat_days) || 0} 日・每日登入配對 1 位（累計 3 日即得，唔清零）</small></div><span class="bonus-done" style="color:var(--muted);">未達成</span></div>`}
+      : `<div class="bonus-row"><div class="info">🎁 累計拆每日配對 3 日 +1 格<small>已拆 ${Number(center.preheat_days) || 0} 日・每日登入配對 1 位（累計 3 日即得，唔清零）</small></div><span class="bonus-done" style="color:var(--muted);">未達成</span></div>`}
     ${Number(center.holiday_bonus_slots) > 0 ? `<div class="bonus-row"><div class="info">🎉 節日加碼 +${Number(center.holiday_bonus_slots)} 格<small>今屆限定，已自動計入</small></div><span class="bonus-done">已自動 ✓</span></div>` : ''}
     <div class="bonus-row">
       <div class="info">BONUS 額外名額 +1 格<small>每人限領一次，跨裝置保留</small></div>
@@ -2114,7 +2116,7 @@ async function doFlySend(threadId) {
     track('fly_send');
   } catch (e) {
     const m = e.message || '';
-    if (m.includes('contact_blocked')) showErr('⚠️ 唔可以留 IG／電話／連結或帳號，請刪走再試（系統自動攔截）。');
+    if (m.includes('contact_blocked')) showErr('🚫 訊息含 IG／電話／連結等聯絡資料，已攔截（未送出）；請刪走再試。');
     else if (m.includes('fly_sealed')) showErr('🔒 呢個紙仔對話已封存，唔可以再飛。');
     else if (m.includes('fly_limit_reached')) showErr('你已飛咗 6 張，等對方回覆。');
     else if (m.includes('wait_for_reply')) showErr('等對方回覆先可以再飛下一句。');
@@ -2289,6 +2291,7 @@ function renderProfile() {
       <p class="section-sub">4:5 午夜藍紫 × 香檳金跨年卡，附專屬 QR Code。下面就係分享前預覽；分享去 IG Story / Threads，<strong>邀請朋友一齊玩</strong>。</p>
       <div class="canvas-wrap" aria-label="人格卡分享前預覽"><img id="share-card-img" alt="路邊配對 2026 除夕戀愛人格卡" style="display:block;width:100%;height:auto;" src="assets/share/flexible.jpg"></div>
       <p class="hint">✨ 5 款人格卡（按你嘅性格自動配對）；卡面唔會顯示你嘅化名、年齡或地區，附 QR Code 連去 match.6bpodcasts.com。</p>
+      <p class="hint" style="color:var(--gold);font-weight:700;">🎁 每日登入配對 1 位・🎆 12/31 20:00 全場同時開盒（基礎 3 個＋加碼）</p>
       <div class="mini-actions">
         <button type="button" class="mini-action gold" data-act="share-card">📤 一鍵分享人格卡</button>
         <button type="button" class="mini-action gold" data-act="download-card">⬇️ 下載人格卡</button>
@@ -2875,15 +2878,18 @@ async function doOpenBox() {
 }
 function findCandidate(id) {
   const c = state.center;
+  const isRealMutual = (x) => x && (x.mutual || x.threads_handle);
+  const inBox = c ? [c.box, c.waiting, c.mutual].some(list => Array.isArray(list) && list.some(x => x.profile_id === id && isRealMutual(x))) : false;
+  // 每日配對（preheat）對象：未互選前永遠匿名（即使同時出現喺 box／inbox 都唔露化名／年齡／地區／handle）
+  const prh = state.preheat && state.preheat.result;
+  if (prh && prh.profile_id === id && !inBox) return { profile_id: id, nickname: prh.code || '秘密對象', _preheat: true };
   if (c) {
-    for (const list of [c.box, c.waiting, c.mutual, c.inbox]) {
+    const ib = Array.isArray(c.inbox) ? c.inbox.find(x => x.profile_id === id) : null;
+    if (ib && ib.preheat_only && !inBox) return { profile_id: id, nickname: ib.nickname || '秘密對象', _preheat: true, preheat_only: true };
+    for (const list of [c.inbox, c.box, c.waiting, c.mutual]) {
       if (Array.isArray(list)) { const hit = list.find(x => x.profile_id === id); if (hit) return hit; }
     }
   }
-  // 每日配對（預熱盲盒）對象：未開盒前由 state.preheat 拎匿名代號
-  const prh = state.preheat && state.preheat.result;
-  if (prh && prh.profile_id === id) return { profile_id: id, nickname: prh.code || '秘密對象', _preheat: true };
-  // 飛紙仔對象（未入盲盒／未互選）都拎到化名等資料（封鎖／檢舉彈窗標題用）
   const f = state.fly;
   if (f && id) {
     const ths = [f.today, ...(Array.isArray(f.incoming) ? f.incoming : []), ...(Array.isArray(f.outgoing) ? f.outgoing : [])].filter(Boolean);
@@ -3142,7 +3148,7 @@ function renderThread() {
   const mutual = !!(c && (c.mutual || c.threads_handle));
   const closedNoChat = closed && !mutual; // 活動結束後：已互選仍可繼續匿名對話；未互選只可睇返
   root.innerHTML = `
-    ${c ? `<div class="head" style="margin-bottom:8px;"><div class="avatar ${c.gender === '女仔' ? 'f' : 'm'}">${esc(String(c.nickname || '?').slice(0, 1).toUpperCase())}</div><div class="who"><div class="name" style="font-size:15px;">${esc(c.nickname || '匿名')}</div><div class="meta">${esc(c.gender || '')}${c.age_band ? ` · ${esc(c.age_band)} 歲` : ''}${c.district ? ` · ${esc(c.district)}` : ''}${mutual ? ' · 💛 已互選' : ''}</div></div></div>` : ''}
+    ${c ? `<div class="head" style="margin-bottom:8px;"><div class="avatar ${c.gender === '女仔' ? 'f' : 'm'}">${esc(String(c.nickname || '?').slice(0, 1).toUpperCase())}</div><div class="who"><div class="name" style="font-size:15px;">${esc(c.nickname || '匿名')}</div><div class="meta">${(c._preheat || c.preheat_only) ? '每日配對・未互選前匿名' : `${esc(c.gender || '')}${c.age_band ? ` · ${esc(c.age_band)} 歲` : ''}${c.district ? ` · ${esc(c.district)}` : ''}`}${mutual ? ' · 💛 已互選' : ''}</div></div></div>` : ''}
     <div class="msg-list" id="th-msgs">${threadMsgsHtml()}</div>
     ${closedNoChat ? '<p class="hint">互選期已結束，只可以睇返對話。</p>' : `
     <div class="chat-compose">
@@ -3213,7 +3219,7 @@ async function sendNote(body) {
     sent = await rpc('round_send_note', { p_target: t.targetId, p_body: text, ...rkArg() });
   } catch (e) {
     const m = e.message || '';
-    if (m.includes('contact_blocked')) showErr('⚠️ 為保障私隱，雙方各自確認「開放我嘅帳戶」之前，唔可以喺匿名對話傳 IG handle／電話（包括中文數字）／WhatsApp／Telegram／連結等聯絡資料。傾到啱，雙方各自撳「確認開放我嘅帳戶」先交換啦。');
+    if (m.includes('contact_blocked')) { showErr('🚫 訊息含 IG handle／電話／WhatsApp／Telegram／連結等聯絡資料，已攔截（未送出）；雙方各自確認「開放我嘅帳戶」前都唔可以傳，請刪走再試。'); toast('🚫 訊息含聯絡資料，已攔截未送出'); }
     else if (m.includes('wait_for_reply')) showErr('未收到對方回覆前，最多可以主動傳 3 句紙仔。等對方回覆先可以再傳。');
     else if (m.includes('note_pair_limit_reached')) showErr('你哋之間嘅紙仔已達上限（未互選每對象最多 30 句）。');
     else if (m.includes('note_limit_reached')) showErr('今日傳送數量已達上限，聽日再試。');
