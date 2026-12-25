@@ -546,7 +546,7 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </div>
 
-<script src="config.js?v=v2-p191"></script>
+<script src="config.js?v=v2-p192"></script>
 <script>
 'use strict';
 /* =========================================================
@@ -690,7 +690,7 @@ function bonusDeadlineLabel() {
   const p = hkParts(r.reveals_at);
   return `${Number(p.month)}/${Number(p.day)} 23:59`;
 }
-const APP_VER = 'v2-p191';
+const APP_VER = 'v2-p192';
 function serverNow() { return Date.now() + state.clockOffset; }
 
 function computePhase() {
@@ -1162,7 +1162,7 @@ async function openPreheat() {
     if (state.preheat && state.preheat.opened) toast('🎁 已拆今日預熱盲盒！');
   } catch (e) {
     const m = e.message || '';
-    if (m.includes('preheat_closed')) toast(`預熱盲盒只限開盒前（${revealLabel()} 開盒前）。`);
+    if (m.includes('preheat_closed')) toast(`預熱盲盒只限互選截止前（${closeLabel()} 前）。`);
     else if (m.includes('preheat_no_candidate')) toast('今日池入面暫時未有合適對象（可能未有人入池）；聽日再嚟試。');
     else if (m.includes('profile_required')) toast('請先登記／登入再拆。');
     else toast('暫時未能拆盒，請稍後再試。');
@@ -1183,10 +1183,11 @@ function successCardHtml() {
   const pool = state.pool || {};
   const open = state.instantRevealed;
   const card = instantCard();
+  const isCopyPool = pool.round_key === 'qa_full' || !!pool.is_qa_copy;
   return `<div class="card mt12 success-card" id="success-card">
     <div class="success-head">✅ 已成功入池！你嘅盲盒已準備好</div>
     <div class="success-grid">
-      <div><span class="muted small">今屆已入池（真數字）</span><strong>${(Number(pool.total) || 0).toLocaleString()} 人</strong><span class="muted small">男 ${Number(pool.male) || 0} · 女 ${Number(pool.female) || 0}${state.stats ? ` ・ 歷屆累計 ${Number(state.stats.total) || 0} 人` : ''}</span></div>
+      <div><span class="muted small">${isCopyPool ? '🎭 QA 副本池（唔計真數字）' : '今屆已入池（真數字）'}</span><strong>${(Number(pool.total) || 0).toLocaleString()} 人</strong><span class="muted small">男 ${Number(pool.male) || 0} · 女 ${Number(pool.female) || 0}${state.stats ? ` ・ 歷屆累計 ${Number(state.stats.total) || 0} 人` : ''}</span></div>
       <div><span class="muted small">你嘅性格卡</span><strong>${esc(personaTag(pr.personality_self) || '未設定')}</strong><span class="muted small">${esc(pr.nickname || '')}</span></div>
     </div>
     <p class="success-cd" style="margin:10px 0 0;font-size:13px;font-weight:800;color:var(--gold);"><span id="sc-cd">⏳ 距離開盒（${esc(fmtMDHM(state.round.reveals_at))}）仲有 ${esc(countdownText(state.round.reveals_at))}</span></p>
@@ -1203,7 +1204,7 @@ function successCardHtml() {
       <button type="button" class="tail-link" data-act="install-pwa">📲 加入主畫面</button>
       <button type="button" class="tail-link" data-act="go-persona">🃏 睇我嘅性格卡</button>
     </div>
-    <p class="fine">開盒倒數喺上面 ⏳；開盒前每日可以答 1 條匿名紙仔題同飛 1 張匿名紙仔（唔玩都得）。最可靠提醒係「📅 加入行事曆」；WhatsApp／Email／PWA 推播暫只記錄偏好、未接通自動發送，可以隨時喺「我的 → 🔔 開盒提醒」改或取消。</p>
+    <p class="fine">開盒倒數喺上面 ⏳；開盒前每日可以答 1 條匿名紙仔題同飛 1 張匿名紙仔（唔玩都得）。最可靠提醒係「📅 加入行事曆」；WhatsApp／Email 會由路邊團隊人手跟進（自動發送未接通），可以隨時喺「我的 → 📇 聯絡資料」改或取消。</p>
   </div>`;
 }
 function openNotifySheet() {
@@ -1340,7 +1341,6 @@ function notifyCardHtml() {
     <input class="text-input" id="np-wa-input" type="tel" inputmode="tel" autocomplete="off" placeholder="💬 WhatsApp 號碼（例如 9123 4567）" value="${esc(pr.notify_whatsapp || np.notify_whatsapp || '')}" style="margin-top:10px;">
     <input class="text-input" id="np-em-input" type="email" inputmode="email" autocomplete="off" placeholder="📧 Email（例如 you@gmail.com）" value="${esc(pr.notify_email || np.notify_email || '')}" style="margin-top:8px;">
     <p class="section-sub" style="margin-top:10px;">可選：開盒提醒偏好（只會喺開盒前 24 小時、1 小時、開盒一刻、互選成功先通知；自動發送未接通，只記錄偏好）：</p>
-    <label class="check"><input type="checkbox" id="np-push" ${np.push ? 'checked' : ''}><span>📱 PWA 推播（只記錄偏好・未接通）</span></label>
     <label class="check"><input type="checkbox" id="np-wa" ${np.whatsapp ? 'checked' : ''}><span>💬 WhatsApp（用上面號碼）</span></label>
     <label class="check"><input type="checkbox" id="np-em" ${np.email ? 'checked' : ''}><span>📧 Email（用上面電郵）</span></label>
     <p class="section-sub" style="margin-top:10px;"><strong>推廣同意（自願・可隨時取消）：</strong>以下兩項同參加配對完全解綁，唔勾唔影響任何功能；我會跟足你勾選嘅範圍使用聯絡資料（香港私隱條例）。</p>
@@ -1363,7 +1363,7 @@ async function saveNotify(on) {
       toast('已取消所有提醒（App 內照樣可以睇盲盒）。');
       return;
     }
-    const wa = !!$('np-wa')?.checked, em = !!$('np-em')?.checked, push = !!$('np-push')?.checked;
+    const wa = !!$('np-wa')?.checked, em = !!$('np-em')?.checked;
     const waVal = ($('np-wa-input')?.value || '').trim();
     const emVal = ($('np-em-input')?.value || '').trim();
     const mkt = !!$('np-mkt')?.checked, ptn = !!$('np-ptn')?.checked;
@@ -1380,15 +1380,12 @@ async function saveNotify(on) {
       if (m.includes('invalid_email')) { toast('Email 格式唔啱（例如 you@gmail.com）。'); return; }
       throw e;
     }
-    let pushOk = false;
-    if (push && 'Notification' in window) {
-      try { pushOk = Notification.permission === 'granted' || (await Notification.requestPermission()) === 'granted'; } catch (e) {}
-    }
-    await rpc('save_round_notify_prefs', { p_push: pushOk, p_whatsapp: wa, p_email: em, ...rkArg() });
+    // PWA 推播已取消（只保留 WhatsApp／Email 聯絡偏好）
+    await rpc('save_round_notify_prefs', { p_push: false, p_whatsapp: wa, p_email: em, ...rkArg() });
     state.profile = await rpc('get_my_round_profile');
     state.notifyPrefs = await rpc('get_round_notify_prefs', rkArg());
     if (inSheet) { closeSheet(); renderAll(); } else renderProfile();
-    toast('✅ 已儲存聯絡資料／偏好（自動發送未接通；建議同時加入行事曆）' + (push && !pushOk ? '（瀏覽器未授權推播）' : ''));
+    toast('✅ 已儲存聯絡資料／偏好（自動發送未接通；建議同時加入行事曆）');
   } catch (e) {
     const m = e.message || '';
     if (m.includes('missing_whatsapp')) toast('請先填 WhatsApp 號碼再勾選。');
@@ -1689,6 +1686,7 @@ function bonusHtml(center) {
   const closed = state.phase === 'closed' || (state.round && serverNow() >= bonusDeadlineTs());
   return `<div class="card mt12">
     <h3 class="section-title">🎁 加碼盲盒名額（已解鎖 ${Number(center.max_slots) || 3} 格・最多 8 格）</h3>
+    <p class="hint">舊人（上屆有開盒）連續參加自動 +1 格；再＋連續拆預熱盒 3 日 +1 格，合共最多 8 格。</p>
     <p class="hint">⏰ BONUS／邀請加碼領取期限：${esc(bonusDeadlineLabel())}（香港時間）；開盒後至當晚 23:59 仍可領取，之後截止。</p>
     ${center.streak_bonus ? `<div class="bonus-row"><div class="info">🔥 連續參加 +1 格<small>你上屆有開盒 → 今屆自動 +1 格（已計入上面最多 ${Number(center.max_slots) || 3} 格）</small></div><span class="bonus-done">已自動 ✓</span></div>` : ''}
     ${center.preheat_bonus
@@ -1697,11 +1695,11 @@ function bonusHtml(center) {
     ${Number(center.holiday_bonus_slots) > 0 ? `<div class="bonus-row"><div class="info">🎉 節日加碼 +${Number(center.holiday_bonus_slots)} 格<small>今屆限定，已自動計入</small></div><span class="bonus-done">已自動 ✓</span></div>` : ''}
     <div class="bonus-row">
       <div class="info">BONUS 額外名額 +1 格<small>每人限領一次，跨裝置保留</small></div>
-      <button type="button" class="bonus-btn" data-act="claim-bonus" ${claimed || closed ? 'disabled' : ''}>${claimed ? '已領取 ✓' : '領取 BONUS（+1 格）'}</button>
+      <button type="button" class="bonus-btn" data-act="claim-bonus" ${claimed || closed ? 'disabled' : ''}>${claimed ? '已領取 ✓' : (closed ? '已截止' : '領取 BONUS（+1 格）')}</button>
     </div>
     <div class="bonus-row">
       <div class="info">邀請加碼 +2 格<small>下載人格卡或邀請朋友一齊玩（唔使公開化名；每人限領一次，唔需要公開帖文）</small></div>
-      <button type="button" class="bonus-btn" data-act="claim-share" ${shared || closed ? 'disabled' : ''}>${shared ? '已解鎖 ✓' : '領取邀請加碼（+2 格）'}</button>
+      <button type="button" class="bonus-btn" data-act="claim-share" ${shared || closed ? 'disabled' : ''}>${shared ? '已解鎖 ✓' : (closed ? '已截止' : '領取邀請加碼（+2 格）')}</button>
     </div>
   </div>`;
 }
@@ -1934,9 +1932,9 @@ function flyCardHtml() {
     return `<div class="card mt12 fly-card">${header}${intro}
       <p class="fly-status good">⏸ 你已暫停接收飛紙仔：系統唔會派新紙仔俾你，你亦唔會收到人哋嘅紙仔；之前開始嘅對話仍然保留（封存前可睇返）。</p>${toggleBtn}
       ${today || incoming.length || outgoing.length ? '<p class="hint">之前已開始嘅紙仔對話仍然可以喺下面睇返。</p>' : ''}
-      ${today ? flyThreadHtml(today, false, false) : ''}
-      ${outgoing.map(t => flyThreadHtml(t, false, false)).join('')}
-      ${incoming.map(t => flyThreadHtml(t, true, false)).join('')}
+      ${today ? flyThreadHtml(today, false, active) : ''}
+      ${outgoing.map(t => flyThreadHtml(t, false, active)).join('')}
+      ${incoming.map(t => flyThreadHtml(t, true, active)).join('')}
       ${errEl}
     </div>`;
   }
@@ -2946,8 +2944,9 @@ async function doSkip(id) {
   try {
     const ok = await rpc('round_skip_candidate', { p_target: id, ...rkArg() });
     if (!ok) { toast('暫時未能略過。'); return; }
-    state.undo = { id, name: c?.nickname || '呢位對象', deadline: Date.now() + 15000 };
     await reloadCenter(false);
+    // 15 秒撤銷倒數由載入完成後開始計，唔會被網絡時間扣走
+    state.undo = { id, name: c?.nickname || '呢位對象', deadline: Date.now() + 15000 };
     renderAll();
     renderUndoBar();
   } catch (e) { toast('暫時未能略過，請稍後再試。'); }
@@ -3190,7 +3189,10 @@ async function sendNote(body) {
   if (!t) return false;
   const text = (body || '').trim();
   const errEl = $('th-error');
-  const showErr = m => { if (errEl) { errEl.textContent = m; errEl.hidden = false; } else toast(m); };
+  const showErr = m => {
+    if (errEl) { errEl.textContent = m; errEl.hidden = false; try { errEl.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) { try { errEl.scrollIntoView(); } catch (e2) {} } }
+    toast(m);
+  };
   if (!text) { showErr('請輸入紙仔內容。'); return false; }
   if (text.length > NOTE_MAX) { showErr(`紙仔最多 ${NOTE_MAX} 字（而家 ${text.length} 字）。`); return false; }
   if (state.busy) return false;
