@@ -544,7 +544,7 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </div>
 
-<script src="config.js?v=v2-p185"></script>
+<script src="config.js?v=v2-p186"></script>
 <script>
 'use strict';
 /* =========================================================
@@ -1041,8 +1041,10 @@ function preheatHtml() {
     const score = Number(r.score) || 0;
     const pKey = r.personality_self || '';
     const pLabel = PERSONALITIES[pKey] ? `${PERSONALITIES[pKey].emoji} ${PERSONALITIES[pKey].label}型` : '神秘性格';
+    const rawAns = String(r.answer_label || '');
+    const ansText = /^[「『"“]/.test(rawAns) ? rawAns : '「' + rawAns + '」';
     const ans = r.answer_label
-      ? `<div class="ph-answer"><span class="ph-ans-lbl">💌 佢喺每日紙仔題答咗</span>${r.answer_prompt ? `<span class="ph-ans-q">「${esc(r.answer_prompt)}」</span>` : ''}<strong class="ph-ans-val">「${esc(String(r.answer_label))}」</strong></div>`
+      ? `<div class="ph-answer"><span class="ph-ans-lbl">💌 佢喺每日紙仔題答咗</span>${r.answer_prompt ? `<span class="ph-ans-q">「${esc(r.answer_prompt)}」</span>` : ''}<strong class="ph-ans-val">${esc(ansText)}</strong></div>`
       : `<div class="ph-answer ph-answer-empty">佢今日仲未答紙仔題，你可以去下面答先；聽日再嚟拆多個。</div>`;
     body = `<div class="ph-result">
         <div class="ph-score"><span class="ph-score-num">${score}<small>%</small></span><span class="ph-score-lbl">合拍度</span></div>
