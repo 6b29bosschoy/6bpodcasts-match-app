@@ -584,7 +584,7 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </div>
 
-<script src="config.js?v=v2-p207"></script>
+<script src="config.js?v=v2-p208"></script>
 <script>
 'use strict';
 /* =========================================================
@@ -737,7 +737,7 @@ function bonusClaimClosed() {
   // 招募／截止登記前一定可以領；之後（開盒後）領到開盒當日 23:59:59 HKT
   return now >= bonusDeadlineTs() && now >= Date.parse(r.signup_closes_at);
 }
-const APP_VER = 'v2-p207';
+const APP_VER = 'v2-p208';
 function serverNow() { return Date.now() + state.clockOffset; }
 
 function computePhase() {
@@ -1103,18 +1103,18 @@ function poolStatsHtml() {
         <div class="stat-box male"><div class="n">${male.toLocaleString()}</div><div class="l">男仔（QA）</div></div>
         <div class="stat-box female"><div class="n">${female.toLocaleString()}</div><div class="l">女仔（QA）</div></div>
       </div>
-      <p class="calc-note">以上係 QA 沙盒測試帳號池（<strong>唔計入真實數字</strong>）；真實累積池睇「實時數字（歷屆累計）」卡（真數字：${state.stats ? `${Number(state.stats.total) || 0} 人／女仔 ${Number(state.stats.female) || 0} 位` : '—'}）。</p>
+      <p class="calc-note">以上係 QA 沙盒測試帳號池（<strong>唔計入真實數字</strong>）；真實許願池睇「實時數字」卡（真數字：${state.stats ? `${Number(state.stats.total) || 0} 人／女仔 ${Number(state.stats.female) || 0} 位` : '—'}）。</p>
     </div>`;
   }
   return `<div class="card mt12 pool-card">
-    <div class="row-between"><h3 class="section-title" style="margin:0;white-space:nowrap;flex:none;">📊 累積池（歷屆參加過）</h3><span class="muted" style="font-size:11px;">真數字・唔計測試／QA</span></div>
+    <div class="row-between"><h3 class="section-title" style="margin:0;white-space:nowrap;flex:none;">📊 許願池</h3><span class="muted" style="font-size:11px;">真數字・唔計測試／QA</span></div>
     <div class="stat-strip">
-      <div class="stat-box total"><div class="n">${total.toLocaleString()}</div><div class="l">累積池總人數</div></div>
-      <div class="stat-box male"><div class="n">${male.toLocaleString()}</div><div class="l">男仔（累計）</div></div>
-      <div class="stat-box female"><div class="n">${female.toLocaleString()}</div><div class="l">女仔（累計）</div></div>
+      <div class="stat-box total"><div class="n">${total.toLocaleString()}</div><div class="l">許願池總人數</div></div>
+      <div class="stat-box male"><div class="n">${male.toLocaleString()}</div><div class="l">男仔</div></div>
+      <div class="stat-box female"><div class="n">${female.toLocaleString()}</div><div class="l">女仔</div></div>
     </div>
-    <p class="female-line">👩 累積池已有 <strong>${female.toLocaleString()}</strong> 位女仔參加過</p>
-    <p class="calc-note">計法：<strong>累積池</strong>＝歷屆已登記嘅真實用戶（唔計測試帳號同 QA 副本、無加底數）；今日新登記 <strong>${Number(p.today_new) || 0}</strong> 人（男 +${Number(p.today_male) || 0} · 女 +${Number(p.today_female) || 0}）· 最後更新 ${esc(p.as_of ? fmtHMTs(p.as_of) : '—')}（香港時間）。累積數唔會當作今屆／今日新登記。</p>
+    <p class="female-line">👩 許願池已有 <strong>${female.toLocaleString()}</strong> 位女仔</p>
+    <p class="calc-note">計法：<strong>許願池</strong>＝已登記嘅真實用戶（唔計測試帳號同 QA 副本、無加底數）；今日新登記 <strong>${Number(p.today_new) || 0}</strong> 人（男 +${Number(p.today_male) || 0} · 女 +${Number(p.today_female) || 0}）· 最後更新 ${esc(p.as_of ? fmtHMTs(p.as_of) : '—')}（香港時間）。</p>
   </div>`;
 }
 function teaserHtml() {
@@ -1243,7 +1243,7 @@ function successCardHtml() {
   return `<div class="card mt12 success-card" id="success-card">
     <div class="success-head">✅ 已成功入池！你嘅盲盒已準備好</div>
     <div class="success-grid">
-      <div><span class="muted small">${isCopyPool ? '🎭 QA 副本池（唔計真數字）' : '累積池（歷屆真數字）'}</span><strong>${(Number(pool.total) || 0).toLocaleString()} 人</strong><span class="muted small">男 ${Number(pool.male) || 0} · 女 ${Number(pool.female) || 0}${state.stats ? ` ・ 今日新登記 ${Number(state.stats.today_new) || 0} 人` : ''}</span></div>
+      <div><span class="muted small">${isCopyPool ? '🎭 QA 副本池（唔計真數字）' : '許願池'}</span><strong>${(Number(pool.total) || 0).toLocaleString()} 人</strong><span class="muted small">男 ${Number(pool.male) || 0} · 女 ${Number(pool.female) || 0}${state.stats ? ` ・ 今日新登記 ${Number(state.stats.today_new) || 0} 人` : ''}</span></div>
       <div><span class="muted small">你嘅性格卡</span><strong>${esc(personaTag(pr.personality_self) || '未設定')}</strong><span class="muted small">${esc(pr.nickname || '')}</span></div>
     </div>
     <p class="success-cd" style="margin:10px 0 0;font-size:13px;font-weight:800;color:var(--gold);"><span id="sc-cd">⏳ 距離開盒（${esc(fmtMDHM(state.round.reveals_at))}）仲有 ${esc(countdownText(state.round.reveals_at))}</span></p>
@@ -1702,7 +1702,7 @@ function privacyHtml() {
     <p><strong>收集咩：</strong>IG／Threads 帳號、經加密雜湊嘅 4 位密碼（絕不明文儲存）、化名、性別、年齡層、身高（選填）、地區、食煙／飲酒習慣、交友目的、性格、理想對象年齡／身高、興趣。如你自願提供：WhatsApp／Email（開盒通知）、線下活動聯絡電話、行銷聯絡同意、合作夥伴分享同意。</p>
     <p><strong>用嚟做咩：</strong>計算同顯示合拍對象、支援跨裝置用 PIN 登入睇返配對。只有你另外勾咗自願同意，先用嚟通知你線下活動／節目資訊，或分享俾線下活動合作夥伴聯絡你。自願項同參加配對完全解綁，唔勾唔影響入池。</p>
     <p><strong>分享範圍：</strong>配對對象只會睇到你嘅化名、性別、年齡層、地區、性格同興趣；IG／Threads 帳號要<strong>雙方互選，並各自確認「開放我嘅帳戶」之後</strong>先會交換，任何一方唔確認，帳戶永遠唔會公開。一方取消確認後，對方畫面會即時隱藏你嘅帳號，匿名對話亦會重新攔截聯絡資料；<strong>但對方已經看過或截圖嘅資料無法收回</strong>。雙方確認開放帳戶之前，匿名對話同飛紙仔會<strong>自動攔截 IG handle、電話（包括中文數字寫法）、WhatsApp／Telegram／微信同連結</strong>，收件預覽亦唔會顯示原文。身高、食煙／飲酒習慣只用作計算合拍度，唔會向對象顯示。路邊授權管理員會為配對、客服、安全審查及活動營運查閱你嘅帳號、聯絡資料、配對及對話紀錄；資料只限授權人員存取，未經你同意，我哋唔會將資料賣俾第三方。</p>
-    <p><strong>保存期限：</strong>資料會保存至你要求刪除為止，或最遲 2027 年 3 月 31 日；之後會刪除或只保留無法識別個人嘅統計數字。路邊配對係累積池，會跨屆使用；系統會按累積池規則保護你（成功互選或封鎖／檢舉會永久排除；其他舊對象會冷卻或唔優先）。</p>
+    <p><strong>保存期限：</strong>資料會保存至你要求刪除為止，或最遲 2027 年 3 月 31 日；之後會刪除或只保留無法識別個人嘅統計數字。路邊配對係許願池，會跨屆使用；系統會按許願池規則保護你（成功互選或封鎖／檢舉會永久排除；其他舊對象會冷卻或唔優先）。</p>
     <p><strong>點退出／刪除：</strong>任何時候可以喺「我的」撳「退出並刪除我嘅資料」即時刪除，或「暫停配對」。亦可 IG／Threads 私訊 @6bpodcasts，或電郵 hello@6bpodcasts.com 要求刪除、查詢或取消行銷同意。</p>
   </details>`;
 }
@@ -1939,7 +1939,6 @@ function blindboxBodyHtml() {
       <div class="count-line">符合條件嘅候選人：<span class="count-num">${Number(c.eligible_count) || 0}</span> 位</div>
       <p class="count-sub">開盒時會為你開 <strong>${Number(c.candidate_count) || 0}</strong> 個盲盒（上限 ${Number(c.max_slots) || 3} 格）<br>${fmtMDHM(r.reveals_at)} 前，系統唔會向任何人顯示你嘅身份資料。</p>
     </div>`;
-    html += poolStatsHtml();
     html += dailyPromptHtml();
     html += bonusHtml(c);
     return html;
@@ -2064,8 +2063,10 @@ function renderBlindbox() {
     html += heroHtml() + pre + visitorCtaHtml() + statsHtml() + trustHtml() + letter + timelineHtml() + howToHtml();
   } else {
     const c = state.center;
+    // 登入後許願池放最頂（老闆 2026-12-26）
+    html += poolStatsHtml();
     if (c && c.opted_in) {
-      // 登入後排列（老闆 2026-12-25）：1 今日緣分盲盒 → 2 匿名紙仔 → 3 累計開盒獎勵 → 4 除夕戀愛盲盒 → 5 其他活動資訊及真實人數
+      // 登入後排列：1 許願池 → 2 今日緣分盲盒 → 3 匿名紙仔 → 4 累計開盒獎勵 → 5 除夕戀愛盲盒 → 6 其他活動資訊及真實人數
       html += memberHeaderHtml() + pre + letter;
       html += preheatHtml();
       html += notesSummaryCardHtml();
