@@ -1,10 +1,10 @@
 /* 路邊配對 2.0 · 輕量 Service Worker（PWA：離線提示頁 + 靜態資源快取） */
-const CACHE = 'rd-match-v2-10';
+const CACHE = 'rd-match-v2-11';
 const SHELL = ['./', './index.html', './config.js', './manifest.webmanifest', './offline.html', './assets/logo.jpg', './assets/cover-1.webp', './assets/cover-2.webp', './assets/cover-3.webp', './assets/icon-192.png', './assets/icon-512.png', './assets/apple-touch-icon.png'];
 
 self.addEventListener('install', event => {
   event.waitUntil(
-    caches.open(CACHE).then(cache => cache.addAll(SHELL)).then(() => self.skipWaiting()).catch(() => {})
+    caches.open(CACHE).then(cache => cache.addAll(SHELL.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()).catch(() => {})
   );
 });
 
@@ -25,7 +25,7 @@ self.addEventListener('fetch', event => {
   if (req.mode === 'navigate') {
     // 網絡優先；離線時顯示品牌離線頁
     event.respondWith(
-      fetch(req).then(res => {
+      fetch(req, { cache: 'no-cache' }).then(res => {
         const copy = res.clone();
         caches.open(CACHE).then(c => c.put(req, copy)).catch(() => {});
         return res;
