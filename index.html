@@ -546,7 +546,7 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </div>
 
-<script src="config.js?v=v2-p194"></script>
+<script src="config.js?v=v2-p195"></script>
 <script>
 'use strict';
 /* =========================================================
@@ -698,7 +698,7 @@ function bonusClaimClosed() {
   // 招募／截止登記前一定可以領；之後（開盒後）領到開盒當日 23:59:59 HKT
   return now >= bonusDeadlineTs() && now >= Date.parse(r.signup_closes_at);
 }
-const APP_VER = 'v2-p194';
+const APP_VER = 'v2-p195';
 function serverNow() { return Date.now() + state.clockOffset; }
 
 function computePhase() {
@@ -2264,20 +2264,17 @@ function publicPreviewHtml(pr, interests) {
 function renderPrefsDrawer(pr) {
   const d = state.prefDraft || (state.prefDraft = {
     datingGoal: pr.dating_goal || '', preferredAge: pr.preferred_age || '', preferredHeight: pr.preferred_height || '', district: pr.district || '',
-    lookingFor: pr.looking_for || '', interests: Array.isArray(pr.interests) ? pr.interests.slice(0, 4) : [],
+    interests: Array.isArray(pr.interests) ? pr.interests.slice(0, 4) : [],
     personalityWant: Array.isArray(pr.personality_want) ? pr.personality_want.slice(0, 2) : []
   });
   if (!Array.isArray(d.interests)) d.interests = [];
   if (!Array.isArray(d.personalityWant)) d.personalityWant = [];
   const grp = (key, title, list) => `<div class="row"><label>${title}</label><div class="opt-grid">${list.map(v => `<button type="button" class="opt-btn ${d[key] === v ? 'on' : ''}" data-act="pref-pick" data-group="${key}" data-value="${esc(v)}">${esc(v)}</button>`).join('')}</div></div>`;
-  const looking = [['男仔', '想識男仔'], ['女仔', '想識女仔'], ['唔拘', '唔拘']];
-  const lookingHtml = `<div class="row"><label>💛 想識邊種性別</label><div class="opt-grid">${looking.map(([v, lbl]) => `<button type="button" class="opt-btn ${d.lookingFor === v ? 'on' : ''}" data-act="pref-pick" data-group="lookingFor" data-value="${v}">${lbl}</button>`).join('')}</div></div>`;
   const pWant = [...PERSONALITY_KEYS, 'any'].map(k => `<button type="button" class="opt-btn ${d.personalityWant.includes(k) ? 'on' : ''}" data-act="pref-pick" data-group="personalityWant" data-value="${k}" style="flex:1 1 46%;text-align:left;padding:11px 12px;"><strong>${PERSONALITIES[k].emoji} ${PERSONALITIES[k].label}</strong></button>`).join('');
   const allIts = [...new Set([...(d.interests || []), ...INTERESTS])];
   const its = allIts.map(it => `<button type="button" class="chip ${d.interests.includes(it) ? 'on' : ''}" data-act="pref-pick" data-group="interests" data-value="${esc(it)}">${esc(interestTag(it))}</button>`).join('');
   return `<div class="drawer">
     <p class="hint" style="margin-bottom:8px;">✏️ 更新今屆想搵嘅條件（只影響今屆配對排序，對方睇唔到）；唔改就照用上次設定。</p>
-    ${lookingHtml}
     ${grp('datingGoal', '💘 交友目的', GOAL_OPTIONS)}
     ${grp('preferredAge', '🎂 想搵理想對象年齡', PREF_AGE_OPTIONS)}
     ${grp('preferredHeight', '📏 想搵理想對象身高', PREF_HEIGHT_OPTIONS)}
@@ -3039,7 +3036,6 @@ async function savePrefs() {
       p_preferred_age: d.preferredAge || null,
       p_preferred_height: d.preferredHeight || null,
       p_district: d.district || null,
-      p_looking_for: d.lookingFor || null,
       p_interests: (Array.isArray(d.interests) && d.interests.length) ? d.interests : null,
       p_personality_want: (Array.isArray(d.personalityWant) && d.personalityWant.length) ? d.personalityWant : null,
       ...rkArg()
