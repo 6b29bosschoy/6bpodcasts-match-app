@@ -500,6 +500,31 @@
   @media (prefers-reduced-motion: reduce) {
     .screen, .toast, .progress-fill, .skel { transition: none !important; animation: none !important; }
   }
+
+  /* v2-p201 新介面素材整合 */
+  .match-top { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:12px 0 6px; }
+  .match-brand { display:flex; align-items:center; gap:9px; min-width:0; }
+  .match-logo { width:38px; height:38px; border-radius:11px; object-fit:cover; flex:none; border:1px solid rgba(231,201,141,.35); }
+  .match-brand-name { font-size:17px; font-weight:800; letter-spacing:.3px; color:var(--ink,#f6f1e8); }
+  .match-brand-sub { font-size:10.5px; color:var(--muted,#c6c3d5); }
+  .match-edition { font-size:11px; font-weight:700; color:var(--gold,#e7c98d); background:rgba(231,201,141,.12); border:1px solid rgba(231,201,141,.35); padding:4px 8px; border-radius:999px; white-space:nowrap; }
+  .member-greeting { padding:6px 2px 2px; }
+  .member-greeting h1 { font-size:23px; line-height:1.3; margin:6px 0 4px; color:var(--ink,#f6f1e8); }
+  .daily-card { text-align:center; background:radial-gradient(ellipse at 50% 32%, #4a3652 0, var(--purple,#302941) 55%, #25243b 100%); border-color:rgba(231,201,141,.3); }
+  .daily-card .row-between { text-align:left; }
+  .daily-card h3.section-title { color:var(--gold,#e7c98d); }
+  .daily-art { display:flex; justify-content:center; margin:6px 0 2px; }
+  .daily-img { width:132px; height:132px; object-fit:contain; display:block; }
+  .daily-card .section-sub { text-align:left; }
+  .daily-card .ph-result { text-align:left; }
+  .line-card { display:flex; align-items:center; gap:12px; }
+  .line-img { width:54px; height:54px; object-fit:contain; flex:none; display:block; }
+  .reward-count { flex:none; color:var(--gold,#e7c98d); font-weight:800; font-size:15px; }
+  .meter { height:7px; display:flex; gap:4px; margin:11px 0 2px; }
+  .meter span { background:#51485b; flex:1; border-radius:8px; }
+  .meter span.on { background:var(--gold,#e7c98d); }
+  .hero-title { font-size:24px; line-height:1.3; }
+
 </style>
 </head>
 <body>
@@ -546,7 +571,7 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </div>
 
-<script src="config.js?v=v2-p200"></script>
+<script src="config.js?v=v2-p201"></script>
 <script>
 'use strict';
 /* =========================================================
@@ -699,7 +724,7 @@ function bonusClaimClosed() {
   // 招募／截止登記前一定可以領；之後（開盒後）領到開盒當日 23:59:59 HKT
   return now >= bonusDeadlineTs() && now >= Date.parse(r.signup_closes_at);
 }
-const APP_VER = 'v2-p200';
+const APP_VER = 'v2-p201';
 function serverNow() { return Date.now() + state.clockOffset; }
 
 function computePhase() {
@@ -1118,6 +1143,7 @@ function dailyPromptHtml() {
   </div>`;
 }
 function preheatHtml() {
+  if (state._skipPreheat) return '';
   const p = state.preheat;
   if (!state.profile || !p || !p.active) return '';
   const afterReveal = !!(state.round && serverNow() >= Date.parse(state.round.reveals_at));
@@ -1131,7 +1157,7 @@ function preheatHtml() {
   let body;
   if (!p.opened) {
     body = `<p class="section-sub preheat-sub">登入即拆，每日 1 個：只會俾你睇到 <b>合拍度</b>、<b>對方性格類型</b> 同 <b>佢答每日紙仔題嘅匿名答案</b>。<br>唔會顯示化名、年齡、地區；拆完可以<b>傳匿名紙仔同佢傾偈</b>（未開盒前唔可以互選）。每日開過嘅對象唔會再重複；每日上限 1 個。</p>
-      <button type="button" class="btn-primary ph-btn" data-act="preheat-open">🎁 拆開今日預熱盲盒</button>
+      <button type="button" class="btn-primary ph-btn" data-act="preheat-open">🎁 拆開今日盲盒</button>
       <p class="hint">${totalDays > 0 ? `你今屆已拆咗 ${totalDays} 個預熱盒。` : '每日返嚟拆 1 個，吊住個癮等除夕晚上 8 點開真盲盒。'}</p>`;
   } else if (!p.result) {
     body = `<div class="ph-result"><p class="section-sub" style="margin:0;">🚫 呢位每日配對對象已被封鎖／檢舉，系統已隱藏佢嘅資料。今日每日配對已用，聽日（香港時間 00:00）再嚟配對新一位。</p></div>`;
@@ -1158,8 +1184,9 @@ function preheatHtml() {
       <p class="hint">化名、年齡、地區唔顯示（只有匿名代號）；未開盒前唔可以互選，但可以傳匿名紙仔傾偈。${afterReveal ? `🎆 真盲盒已開！每日返嚟仲可以抽多 1 個預熱盒（直到 ${esc(closeLabel())} 互選截止）。` : `${esc(revealLabel())} 全場同時開真盲盒，開盒後先見真章 🎆`}</p>
       <p class="hint" style="color:var(--gold);font-weight:700;">🕛 聽日（香港時間 00:00）可以再拆 1 個每日配對（新對象，唔會重複）。</p>`;
   }
-  return `<div class="card mt12 preheat-card">
-    <div class="row-between"><h3 class="section-title" style="margin:0;">🎁 每日配對盲盒</h3><span class="pill-soft">第 ${seq} 日 · 每日 1 個</span></div>
+  return `<div class="card mt12 preheat-card daily-card">
+    <div class="row-between"><h3 class="section-title" style="margin:0;">🎁 今日緣分盲盒</h3><span class="pill-soft">第 ${seq} 日 · 每日 1 個</span></div>
+    <div class="daily-art"><img src="assets/match/${p.opened ? 'box-opened' : 'box-closed'}.webp" width="512" height="512" alt="" class="daily-img" loading="lazy"></div>
     ${body}
     <p class="ph-streak ${bonus ? 'done' : ''}">${streakLine}</p>
   </div>`;
@@ -1447,9 +1474,9 @@ function countdownText(target) {
 
 /* ---------- 封面插畫（3 張：每次開頁隨機出一張唔同風格；撳一下隨機換另一張，唔會連續重複） ---------- */
 const COVERS = [
-  { src: 'assets/cover-1.webp', alt: '除夕夜茶餐廳：戴冷帽嘅青蛙同戴紅帽嘅青蛙女仔捧住熱飲對望' },
-  { src: 'assets/cover-2.webp', alt: '星光渡輪上：青蛙女仔笑住接住飛嚟嘅紙飛機' },
-  { src: 'assets/cover-3.webp', alt: '維港除夕鐘樓前：青蛙送禮物俾青蛙女仔，背景煙花同渡輪' },
+  { src: 'assets/match/hero-harbour.webp', alt: '兩隻青蛙喺維港夜景下相望，背景除夕煙花' },
+  { src: 'assets/match/hero-starferry.webp', alt: '天星碼頭送上一架心形紙飛機' },
+  { src: 'assets/match/hero-mongkok.webp', alt: '兩隻青蛙喺香港雨夜旺角共傘' },
 ];
 const COVER_KEY = '6b_last_cover';
 let coverIdx = -1;
@@ -1521,7 +1548,7 @@ function heroHtml() {
   return `<section class="hero">
     ${coverHtml()}
     <div class="hero-k">🎆 路邊配對 · 恆常開放</div>
-    <h1 class="hero-title">2026 除夕戀愛盲盒</h1>
+    <h1 class="hero-title">今年除夕，唔想再得自己一個。</h1>
     <div class="hero-sub">🎁 每日登入配對 1 位（每日上限 1 個）・🎆 12/31 20:00 全場同時開盒（基礎 3 個＋加碼）</div>
     <div class="hero-age">🔞 18+ 限定 · 只限年滿 18 歲人士參加</div>
     ${femHtml}
@@ -1975,6 +2002,48 @@ function blindboxBodyHtml() {
   return html;
 }
 
+function matchTopHtml() {
+  return `<header class="match-top">
+    <div class="match-brand"><img src="assets/logo.jpg" alt="路邊配對 · 6B Podcasts" class="match-logo"><div><div class="match-brand-name">路邊配對</div><div class="match-brand-sub">6B Podcasts</div></div></div>
+    <span class="match-edition">2026 除夕特別版</span>
+  </header>`;
+}
+function memberHeaderHtml() {
+  return `${matchTopHtml()}
+    <div class="member-greeting">
+      <h1>今日，有人等緊你。</h1>
+      <p class="hint">每日登入配對 1 位（每日上限 1 個）・12/31 20:00 全場同時開盒</p>
+    </div>`;
+}
+function notesSummaryCardHtml() {
+  const n = Number(state.center && state.center.inbox_count) || 0;
+  return `<div class="card mt12 line-card">
+    <img src="assets/match/paper-plane.webp" width="512" height="512" alt="" class="line-img" loading="lazy">
+    <div style="flex:1;min-width:0;">
+      <h3 class="section-title" style="margin:0;font-size:16px;">匿名紙仔</h3>
+      <p class="hint" style="margin-top:4px;">${n > 0 ? `有 <strong>${n}</strong> 位對象留咗紙仔俾你；` : ''}留低一句說話，慢慢認識對方。</p>
+    </div>
+    <button type="button" class="mini-action gold" data-act="go-notes" style="flex:none;">打開紙仔</button>
+  </div>`;
+}
+function rewardCardHtml(c) {
+  const rawDays = Number((state.preheat && state.preheat.total_days != null ? state.preheat.total_days : c.preheat_days)) || 0;
+  const days = Math.max(0, Math.min(3, rawDays));
+  const done = !!(c.preheat_bonus || (state.preheat && state.preheat.bonus)) || days >= 3;
+  const left = Math.max(0, 3 - days);
+  const bars = [0, 1, 2].map(i => `<span class="${i < days ? 'on' : ''}"></span>`).join('');
+  return `<div class="card mt12">
+    <div class="line-card">
+      <img src="assets/match/reward-token.webp" width="512" height="512" alt="" class="line-img" loading="lazy">
+      <div style="flex:1;min-width:0;">
+        <h3 class="section-title" style="margin:0;font-size:16px;">累計開盒獎勵</h3>
+        <p class="hint" style="margin-top:4px;">${done ? '🎉 已累計 3 日：除夕 +1 格已解鎖（只計一次）' : `再玩 ${left} 日，除夕額外加 1 格（累計，唔清零）`}</p>
+      </div>
+      <span class="reward-count">${days} / 3</span>
+    </div>
+    <div class="meter" role="progressbar" aria-label="累計開盒獎勵" aria-valuemin="0" aria-valuemax="3" aria-valuenow="${days}">${bars}</div>
+  </div>`;
+}
 function renderBlindbox() {
   const el = $('bb-content');
   if (!state.booted || !BACKEND_READY) {
@@ -1993,10 +2062,23 @@ function renderBlindbox() {
   const pre = state.phase === 'upcoming' ? prelaunchHtml() : '';
   const letter = hostLetterHtml();
   if (!state.profile) {
-    // 訪客首屏：暖信 → 女仔角度安全承諾 → CTA（唔使捲都見到）；時間軸 + 真數字放後面
-    html += heroHtml() + pre + letter + trustHtml() + visitorCtaHtml() + statsHtml() + timelineHtml() + howToHtml();
+    // 訪客首屏：官方 LOGO → 封面輪播 → 暖信 → 女仔角度安全承諾 → CTA → 真數字 → 時間軸
+    html += matchTopHtml() + heroHtml() + pre + letter + trustHtml() + visitorCtaHtml() + statsHtml() + timelineHtml() + howToHtml();
   } else {
-    html += heroHtml() + pre + letter + trustHtml() + timelineHtml() + statsHtml() + blindboxBodyHtml();
+    const c = state.center;
+    if (c && c.opted_in) {
+      // 登入後排列（老闆 2026-12-25）：1 今日緣分盲盒 → 2 匿名紙仔 → 3 累計開盒獎勵 → 4 除夕戀愛盲盒 → 5 其他活動資訊及真實人數
+      html += memberHeaderHtml() + pre + letter;
+      html += preheatHtml();
+      html += notesSummaryCardHtml();
+      html += rewardCardHtml(c);
+      state._skipPreheat = true;
+      try { html += blindboxBodyHtml(); } finally { state._skipPreheat = false; }
+      html += timelineHtml() + trustHtml() + statsHtml() + howToHtml();
+    } else {
+      // 未入局（包括新登記／QA）：入局 CTA + 每日盲盒 + 每日題
+      html += matchTopHtml() + pre + letter + blindboxBodyHtml() + trustHtml() + statsHtml() + timelineHtml() + howToHtml();
+    }
   }
   html += privacyHtml();
   html += `<p id="app-version" style="text-align:center;font-size:11px;color:var(--muted);margin:14px 0 4px;">路邊配對 · 版本 ${esc(APP_VER)}</p>`;
@@ -3464,6 +3546,7 @@ document.addEventListener('click', async e => {
   if (act === 'fly-close-account') { await doFlyOpen(btn.dataset.thread, false); return; }
   if (act === 'report-invalid-handle') { openReport(id, true); return; }
   if (act === 'open-safety') { openSheet('🛡️ 安全中心', safetyHtml()); return; }
+  if (act === 'go-notes') { switchTab('notes'); return; }
   if (act === 'toggle-hide-name') { state.hideName = !state.hideName; renderProfile(); return; }
   if (act === 'toggle-public-preview') { state.publicPreview = !state.publicPreview; renderProfile(); return; }
   if (act === 'save-notify') { await saveNotify(true); return; }
