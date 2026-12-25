@@ -510,6 +510,20 @@
       <div id="roundMsg" class="ok-msg"></div>
     </section>
     <section class="card">
+      <h3>每日紙仔題（選擇題）管理＋即日統計</h3>
+      <p style="font-size:12px;color:var(--muted);">可以為指定日期揀選出邊一條題目（覆蓋預設輪替）；全部 18 題每題 5 個選項。統計表顯示該日各選項人數／百分比（QA 屆計測試帳號，正式屆唔計）。</p>
+      <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;">
+        <label style="font-size:12px;color:var(--muted);">日期（香港時間）<input id="dpDate" class="input" type="date" /></label>
+        <label style="font-size:12px;color:var(--muted);flex:1 1 260px;">題目<select id="dpSelect" class="input"></select></label>
+        <button id="dpApplyBtn" class="btn-coral" type="button">套用此題目</button>
+        <button id="dpClearBtn" class="btn-coral" type="button">清除（用返預設輪替）</button>
+        <button id="dpLoadBtn" class="btn-coral" type="button">重新載入</button>
+      </div>
+      <div id="dpMsg" class="ok-msg"></div>
+      <div id="dpCurrent" class="round-info"></div>
+      <div id="dpStats" style="overflow-x:auto;margin-top:10px;"></div>
+    </section>
+    <section class="card">
       <h3>聯絡資料／同意名單匯出</h3>
       <p style="font-size:12px;color:var(--muted);">包括所有留過 WhatsApp／Email／活動聯絡，或已勾選行銷／夥伴分享同意嘅用戶。<strong>行銷推廣只可以向 marketing_consent = true 嘅人發送</strong>（其他聯絡資料只作開盒／活動人手跟進）。</p>
       <button id="consentLoadBtn" class="btn-coral" type="button">載入同意名單</button>
@@ -1137,7 +1151,57 @@
         a.click();
         setTimeout(() => URL.revokeObjectURL(a.href), 2000);
       });
-      loadRoundSettings();
+      // ---- 每日紙仔題管理＋統計 ----
+      const dpDate = document.getElementById('dpDate');
+      const dpSelect = document.getElementById('dpSelect');
+      const dpMsg = document.getElementById('dpMsg');
+      const dpCurrent = document.getElementById('dpCurrent');
+      const dpStats = document.getElementById('dpStats');
+      const dpRoundKey = () => currentRoundKey || 'nye_2026';
+      async function dpLoad() {
+        const code = sessionStorage.getItem(STORAGE_KEY);
+        if (!code) { dpMsg.textContent = '請先登入後台'; return; }
+        try {
+          const cfg = await callRpc('admin_get_daily_config', { p_passcode: code, p_round_key: dpRoundKey() });
+          if (!dpDate.value) dpDate.value = cfg.today || '';
+          const prompts = Array.isArray(cfg.prompts) ? cfg.prompts : [];
+          dpSelect.innerHTML = prompts.map((p, i) => `<option value="${i}">${i + 1}. ${esc((p && p.q) || String(p))}（${((p && p.opts) || []).length} 個選項）</option>`).join('');
+          await dpLoadStats();
+        } catch (e) { dpMsg.textContent = '❌ ' + e.message; }
+      }
+      async function dpLoadStats() {
+        const code = sessionStorage.getItem(STORAGE_KEY);
+        if (!code) return;
+        try {
+          const st = await callRpc('admin_get_daily_stats', { p_passcode: code, p_round_key: dpRoundKey(), p_date: dpDate.value || null });
+          if (!st || st.ok === false) { dpStats.innerHTML = ''; dpCurrent.textContent = '呢屆未有每日紙仔題資料。'; return; }
+          dpSelect.value = String(st.prompt_index);
+          dpCurrent.textContent = `統計日：${st.day}｜題目：${st.prompt}（${st.is_override ? '後台指定' : '預設輪替'}）｜合共 ${st.total} 人答`;
+          const opts = st.options || [], counts = st.counts || [];
+          dpStats.innerHTML = '<table style="width:100%;font-size:12px;border-collapse:collapse;"><thead><tr><th align="left">#</th><th align="left">選項</th><th align="right">人數</th><th align="right">百分比</th><th align="left" style="width:35%;">長條</th></tr></thead><tbody>'
+            + opts.map((o, i) => { const c = Number(counts[i] || 0); const pct = st.total ? Math.round(c * 100 / st.total) : 0; return `<tr><td>${i + 1}</td><td>${esc(o)}</td><td align="right">${c}</td><td align="right">${pct}%</td><td><div style="height:10px;background:#243047;border-radius:6px;overflow:hidden;"><div style="height:100%;width:${pct}%;background:#ffd45a;"></div></div></td></tr>`; }).join('')
+            + '</tbody></table>';
+        } catch (e) { dpMsg.textContent = '❌ ' + e.message; }
+      }
+      document.getElementById('dpLoadBtn').addEventListener('click', () => { dpMsg.textContent = ''; dpLoad(); });
+      dpDate.addEventListener('change', () => { dpMsg.textContent = ''; dpLoadStats(); });
+      document.getElementById('dpApplyBtn').addEventListener('click', async () => {
+        const code = sessionStorage.getItem(STORAGE_KEY); if (!code) return;
+        try {
+          await callRpc('admin_set_daily_prompt', { p_passcode: code, p_round_key: dpRoundKey(), p_date: dpDate.value, p_index: Number(dpSelect.value) });
+          dpMsg.textContent = '✅ 已套用（即時生效）';
+          await dpLoad();
+        } catch (e) { dpMsg.textContent = '❌ ' + e.message; }
+      });
+      document.getElementById('dpClearBtn').addEventListener('click', async () => {
+        const code = sessionStorage.getItem(STORAGE_KEY); if (!code) return;
+        try {
+          await callRpc('admin_set_daily_prompt', { p_passcode: code, p_round_key: dpRoundKey(), p_date: dpDate.value, p_index: null });
+          dpMsg.textContent = '✅ 已清除，用返預設輪替';
+          await dpLoad();
+        } catch (e) { dpMsg.textContent = '❌ ' + e.message; }
+      });
+      loadRoundSettings().then(() => { dpLoad(); }).catch(() => {});
 
       // Auto-login if passcode is still in current browser session
       const cached = sessionStorage.getItem(STORAGE_KEY);

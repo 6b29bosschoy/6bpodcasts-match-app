@@ -546,7 +546,7 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </div>
 
-<script src="config.js?v=v2-p189"></script>
+<script src="config.js?v=v2-p190"></script>
 <script>
 'use strict';
 /* =========================================================
@@ -690,7 +690,7 @@ function bonusDeadlineLabel() {
   const p = hkParts(r.reveals_at);
   return `${Number(p.month)}/${Number(p.day)} 23:59`;
 }
-const APP_VER = 'v2-p189';
+const APP_VER = 'v2-p190';
 function serverNow() { return Date.now() + state.clockOffset; }
 
 function computePhase() {
@@ -1119,7 +1119,7 @@ function preheatHtml() {
     : `🔥 連續拆預熱盒 3 日 → 除夕 +1 格（已連續 ${streak} 日${Number(p.days_to_bonus) > 0 ? `，仲差 ${Number(p.days_to_bonus)} 日` : ''}）`;
   let body;
   if (!p.opened) {
-    body = `<p class="section-sub preheat-sub">登入即拆，每日 1 個：只會俾你睇到 <b>合拍度</b>、<b>對方性格類型</b> 同 <b>佢答每日紙仔題嘅匿名答案</b>。<br>唔會顯示化名、年齡、地區；唔可以互選、唔可以傳訊息。</p>
+    body = `<p class="section-sub preheat-sub">登入即拆，每日 1 個：只會俾你睇到 <b>合拍度</b>、<b>對方性格類型</b> 同 <b>佢答每日紙仔題嘅匿名答案</b>。<br>唔會顯示化名、年齡、地區；拆完可以<b>傳匿名紙仔同佢傾偈</b>（未開盒前唔可以互選）。每日開過嘅對象唔會再重複。</p>
       <button type="button" class="btn-primary ph-btn" data-act="preheat-open">🎁 拆開今日預熱盲盒</button>
       <p class="hint">${totalDays > 0 ? `你今屆已拆咗 ${totalDays} 個預熱盒。` : '每日返嚟拆 1 個，吊住個癮等除夕晚上 8 點開真盲盒。'}</p>`;
   } else {
@@ -1135,15 +1135,18 @@ function preheatHtml() {
     body = `<div class="ph-result">
         <div class="ph-score"><span class="ph-score-num">${score}<small>%</small></span><span class="ph-score-lbl">合拍度</span></div>
         <div class="ph-info">
+          <div class="ph-row"><span class="ph-k">匿名代號</span><span class="ph-v">${esc(r.code || '秘密對象')}</span></div>
           <div class="ph-row"><span class="ph-k">對方性格</span><span class="ph-v">${esc(pLabel)}</span></div>
           ${ans}
         </div>
       </div>
-      <p class="hint">化名、年齡、地區唔顯示；唔可以互選或傳訊息。${afterReveal ? `🎆 真盲盒已開！每日返嚟仲可以抽多 1 個預熱盒（直到 ${esc(closeLabel())} 互選截止）。` : `${esc(revealLabel())} 全場同時開真盲盒，到時先見真章 🎆`}</p>
-      <p class="hint" style="color:var(--gold);font-weight:700;">🕛 聽日（香港時間 00:00）可以再拆 1 個預熱盒。</p>`;
+      ${r.profile_id ? `<div class="mini-actions" style="margin-top:10px;"><button type="button" class="mini-action gold" data-act="note" data-id="${esc(r.profile_id)}">💌 傳紙仔／同佢傾偈</button></div>
+      <p class="hint">每日配對可以匿名對話：未收到對方回覆前只可主動傳 1 句；對方回覆後就可以一直傾（每句最多 1000 字、可分段）。每日開過嘅對象唔會再重複；雙方確認開放帳戶前會自動攔截 IG／電話／連結。</p>` : ''}
+      <p class="hint">化名、年齡、地區唔顯示（只有匿名代號）；未開盒前唔可以互選，但可以傳匿名紙仔傾偈。${afterReveal ? `🎆 真盲盒已開！每日返嚟仲可以抽多 1 個預熱盒（直到 ${esc(closeLabel())} 互選截止）。` : `${esc(revealLabel())} 全場同時開真盲盒，開盒後先見真章 🎆`}</p>
+      <p class="hint" style="color:var(--gold);font-weight:700;">🕛 聽日（香港時間 00:00）可以再拆 1 個預熱盒（新對象，唔會重複）。</p>`;
   }
   return `<div class="card mt12 preheat-card">
-    <div class="row-between"><h3 class="section-title" style="margin:0;">🎁 每日預熱盲盒</h3><span class="pill-soft">第 ${seq} 日 · 每日 1 個</span></div>
+    <div class="row-between"><h3 class="section-title" style="margin:0;">🎁 每日配對盲盒</h3><span class="pill-soft">第 ${seq} 日 · 每日 1 個</span></div>
     ${body}
     <p class="ph-streak ${bonus ? 'done' : ''}">${streakLine}</p>
   </div>`;
@@ -1576,13 +1579,13 @@ function howToHtml() {
   return `<details class="howto card mt12">
     <summary style="padding:2px 0;">🎁 盲盒點玩？</summary>
     <ul>
-      <li><strong>每日預熱盲盒</strong>：每日登入可抽 1 個（招募期至互選截止），只顯示<strong>合拍度</strong>、<strong>對方性格類型</strong>同<strong>佢答每日紙仔題嘅匿名答案</strong>；唔顯示化名／年齡／地區，唔可以互選或傳訊息。<strong>連續拆 3 日 → 除夕 +1 格</strong>（上限照舊）。開盒後每日仍可繼續抽 1 個。</li>
+      <li><strong>每日配對盲盒（預熱盲盒）</strong>：每日登入可抽 1 個（招募期至互選截止），顯示<strong>合拍度</strong>、<strong>對方性格類型</strong>、<strong>佢當日紙仔題匿名答案</strong>同匿名代號；唔顯示化名／年齡／地區。<strong>拆完可以即刻傳匿名紙仔同佢傾偈</strong>（每日開過嘅對象唔會再重複；未開盒前唔可以互選）。<strong>連續拆 3 日 → 除夕 +1 格</strong>；開盒後每日仍可繼續抽 1 個。</li>
       <li><strong>基礎 3 個盲盒</strong>：${esc(revealLabel())} <strong>全場同時開盒</strong>，最多同時睇 3 位合拍對象。</li>
       <li><strong>加碼</strong>：BONUS +1 格；邀請加碼 +2 格；連續參加 +1 格；連續拆預熱盒 3 日 +1 格（全部自動計入，上限 8 格；節日加碼另計）。<strong>BONUS／邀請加碼可領到開盒當日 ${esc(bonusDeadlineLabel())}（香港時間）</strong>，開盒後至當晚 23:59 仍可領，之後截止。</li>
       <li><strong>每日 3 件事（約 5 分鐘）</strong>：拆預熱盒、答每日紙仔題、飛紙仔。唔玩都唔影響配對。</li>
       <li><strong>核心流程</strong>：配對 → 雙方都撳「想認識」→ 匿名對話 → <strong>雙方各自確認「開放我嘅帳戶」</strong>→ 先交換 IG／Threads。任何一方唔確認，帳戶永遠唔會公開。<strong>活動結束後：已互選用戶仍可繼續匿名對話（冇句數上限）同確認開放帳戶</strong>；未互選就只可以睇返對話。</li>
       <li><strong>私隱</strong>：開盒前雙方都唔會見到對方身份；對象只會睇到化名、性別、年齡層、地區、性格同興趣。冇人可以主動 DM 你。</li>
-      <li><strong>互動</strong>：可以傳匿名紙仔（互選後可自由對話，每句最多 1000 字、可分段）、飛紙仔（每日 1 張隨機匿名）、略過（15 秒內可撤銷）、封鎖或檢舉（對方唔會知係你檢舉）。</li>
+      <li><strong>互動</strong>：可以傳匿名紙仔（互選後可自由對話，每句最多 1000 字、可分段）、<strong>飛紙仔</strong>（每日 1 張隨機匿名，開盒後繼續到互選截止；每人最多 6 張、來回最多 12 句；互有回覆後可撳「想認識」，雙方都想認識可確認開放帳戶成為朋友）、略過（15 秒內可撤銷）、封鎖或檢舉（對方唔會知係你檢舉）。</li>
       <li><strong>舊人</strong>：上一屆已登記嘅朋友，用 PIN 登入後一㩒入局，唔使再填表。</li>
     </ul>
   </details>`;
@@ -1923,8 +1926,8 @@ function flyCardHtml() {
   const incoming = Array.isArray(f.incoming) ? f.incoming : [];
   const outgoing = Array.isArray(f.outgoing) ? f.outgoing : [];
   const active = !!f.active;
-  const header = `<div class="fly-head"><h3 class="section-title" style="margin:0;">✈️ 飛紙仔</h3><span class="pill-soft">每日 1 張・隨機匿名・最多 3 輪</span></div>`;
-  const intro = `<p class="section-sub" style="margin-top:6px;">每日系統隨機派 <strong>1 位異性</strong>俾你飛一張匿名紙仔（唔可以自己揀人、冇人可以主動 DM 你）。<strong>開盒前只會顯示隨機代號（紙仔旅人），唔會見到對方化名／性別／年齡／地區</strong>。對方可以回 1 句，來回最多 3 輪（6 句）就自動封存。唔可以留 IG／電話／連結或帳號（包括中文數字寫法），系統會自動攔截；對方唔知你係邊個，檢舉即封鎖。</p>`;
+  const header = `<div class="fly-head"><h3 class="section-title" style="margin:0;">✈️ 飛紙仔</h3><span class="pill-soft">每日 1 張・隨機匿名・最多 6 輪</span></div>`;
+  const intro = `<p class="section-sub" style="margin-top:6px;">每日系統隨機派 <strong>1 位異性</strong>俾你飛一張匿名紙仔（唔可以自己揀人、冇人可以主動 DM 你）。<strong>只會顯示隨機代號（紙仔旅人），唔會見到對方化名／性別／年齡／地區</strong>。對方可以回覆，來回最多 <strong>6 輪（12 句）</strong>就自動封存；<strong>開盒後會繼續營運到互選截止</strong>，互有回覆後可撳「💛 想認識」——雙方都想認識就可以互相確認開放帳戶，成為朋友。唔可以留 IG／電話／連結或帳號（包括中文數字寫法），系統會自動攔截；對方唔知你係邊個，檢舉即封鎖。</p>`;
   const toggleBtn = `<button type="button" class="mini-action ${enabled ? '' : 'gold'}" data-act="fly-toggle" data-on="${enabled ? '0' : '1'}" style="margin-top:10px;">${enabled ? '🚫 關閉接收飛紙仔' : '✅ 開啟接收飛紙仔'}</button>`;
   const errEl = '<p class="error fly-error" role="alert" hidden></p>';
   if (!enabled) {
@@ -1942,8 +1945,8 @@ function flyCardHtml() {
   else if (active) body += `<p class="fly-status">今日未派到對象：可能係池入面暫時未有合適嘅異性，聽日再返嚟睇。</p>`;
   if (outgoing.length) body += `<p class="fly-incoming-title">📤 你之前飛出嘅紙仔（${outgoing.length} 張・未封存）</p>` + outgoing.map(t => flyThreadHtml(t, false, active)).join('');
   if (incoming.length) body += `<p class="fly-incoming-title">📨 人哋飛俾你嘅紙仔（${incoming.length} 張）</p>` + incoming.map(t => flyThreadHtml(t, true, active)).join('');
-  if (!active && (today || incoming.length || outgoing.length)) body = `<p class="fly-status">🔒 已開盒：飛紙仔只開放到開盒前，以下係封存咗嘅對話（只可以睇返）。</p>` + body;
-  if (!active && !today && !incoming.length && !outgoing.length) body = `<p class="fly-status">⏳ 飛紙仔會喺招募開始後每日派發；開盒後就會封存，只可以睇返。</p>`;
+  if (!active && (today || incoming.length || outgoing.length)) body = `<p class="fly-status">🔒 活動已結束：以下係封存咗嘅飛紙仔對話（只可以睇返）。</p>` + body;
+  if (!active && !today && !incoming.length && !outgoing.length) body = `<p class="fly-status">⏳ 飛紙仔會喺招募開始後每日派發（開盒後繼續到互選截止）；活動結束後就會封存。</p>`;
   return `<div class="card mt12 fly-card">${header}${intro}<div class="fly-body">${body}</div>${errEl}${toggleBtn}</div>`;
 }
 function flyThreadHtml(t, isIncoming, active) {
@@ -1958,17 +1961,37 @@ function flyThreadHtml(t, isIncoming, active) {
     ? `<div class="msg-list fly-messages">${msgs.map(m => `<div class="msg ${m.from_me ? 'me' : 'them'}">${esc(m.body)}<span class="msg-time">${esc(m.at ? fmtMDHM(m.at) : '')}</span></div>`).join('')}</div>`
     : '';
   let status;
-  if (t.sealed) status = `🔒 已封存：來回 3 輪（${total} 句）完滿結束，唔可以再飛。`;
-  else if (!active) status = '🔒 已封存（飛紙仔只限開盒前；開盒後已封存，只可以睇返）。';
+  if (t.sealed) status = `🔒 已封存：來回 6 輪（${total} 句）完滿結束，唔可以再飛。`;
+  else if (!active) status = '🔒 已封存（活動已結束，只可以睇返）。';
   else if (!enabled) status = '⏸ 你已暫停接收飛紙仔（對話保留；重新開啟「接收飛紙仔」可以繼續）。';
-  else if (canReply) status = myCount === 0 ? '寫低你想講嘅第一句（120 字內）。' : `可以回覆 1 句（你已飛 ${myCount} / 3 張）。`;
-  else if (myCount >= 3) status = '等對方回覆中…（你已飛 3 / 3 張）';
-  else status = `等對方回覆中…（已飛 ${total} / 6 句；對方回覆後先可以再飛，每人最多 3 張）`;
+  else if (canReply) status = myCount === 0 ? '寫低你想講嘅第一句（120 字內）。' : `可以回覆 1 句（你已飛 ${myCount} / 6 張）。`;
+  else if (myCount >= 6) status = '等對方回覆中…（你已飛 6 / 6 張）';
+  else status = `等對方回覆中…（已飛 ${total} / 12 句；對方回覆後先可以再飛，每人最多 6 張）`;
   const form = canReply
     ? `<div class="fly-form">
         <textarea class="text-input" id="fly-input-${esc(t.id)}" maxlength="120" rows="2" placeholder="${myCount === 0 ? '匿名紙仔第一句（120 字內・唔可以留 IG／電話／連結）' : '回覆 1 句（120 字內・唔可以留 IG／電話／連結）'}"></textarea>
         <button type="button" class="note-send" data-act="fly-send" data-thread="${esc(t.id)}">✈️ 飛紙仔</button>
       </div>` : '';
+  // 飛紙仔 → 想認識／成為朋友（開盒後、雙方都飛過至少一句先可以撳）
+  let friend = '';
+  if (t.mutual && t.threads_handle) {
+    friend = `<div class="handle-row" style="margin-top:10px;"><span class="lbl">💛 你哋都想認識對方・雙方已確認開放（${esc(handlePlatformLabel(t.handle_platform || 'threads'))}）</span><span class="val">${esc(t.threads_handle)}</span></div>
+      ${handleLinksHtml(t.threads_handle, t.handle_platform || 'threads')}
+      <button type="button" class="mini-action" data-act="fly-close-account" data-thread="${esc(t.id)}" style="margin-top:6px;">↩️ 取消開放帳戶</button>`;
+  } else if (t.mutual) {
+    friend = `<div class="mutual-open-box" style="margin-top:10px;">
+      <div class="mo-title">💛 你哋都想認識對方！下一步：雙方各自確認開放帳戶</div>
+      <p class="mo-text">雙方都各自撳「確認開放我嘅帳戶」，先會見到對方 IG／Threads。任何一方唔確認，帳戶永遠唔會公開；取消確認後對方即時隱藏，但已看過或截圖嘅資料無法收回。</p>
+      <div class="open-status"><div>你：${t.my_open ? '<span class="yes">✅ 已確認開放</span>' : '<span class="no">⏳ 未確認</span>'}</div><div>對方：${t.their_open ? '<span class="yes">✅ 已確認開放</span>' : '<span class="no">⏳ 未確認</span>'}</div></div>
+      <div class="duo-btns">${t.my_open
+        ? `<button type="button" class="btn-ghost-2" data-act="fly-close-account" data-thread="${esc(t.id)}">↩️ 取消確認</button>`
+        : `<button type="button" class="btn-primary-2" data-act="fly-open-account" data-thread="${esc(t.id)}">🔓 確認開放我嘅帳戶</button>`}</div>
+    </div>`;
+  } else if (t.my_interest) {
+    friend = `<p class="fly-status good" style="margin-top:8px;">💛 你已表達想認識・等對方回覆（對方都想認識就可以互相確認開放帳戶）。</p>`;
+  } else if (t.both_sent && active && !t.sealed) {
+    friend = `<div class="mini-actions" style="margin-top:8px;"><button type="button" class="mini-action gold" data-act="fly-interest" data-thread="${esc(t.id)}">💛 想認識（成為朋友）</button></div><p class="hint">雙方都飛過紙仔先可以撳；對方都想認識就可以互相確認開放帳戶。</p>`;
+  }
   const safety = `<div class="safety-row">
       <button type="button" class="btn-safety" data-act="fly-block" data-thread="${esc(t.id)}">🚫 封鎖</button>
       <button type="button" class="btn-safety danger" data-act="fly-report" data-thread="${esc(t.id)}">🚩 檢舉</button>
@@ -1977,11 +2000,11 @@ function flyThreadHtml(t, isIncoming, active) {
     <div class="fly-meta">
       <div class="avatar">✉️</div>
       <div class="who"><div class="name">${esc(code)}</div>
-        <div class="meta">${isIncoming ? '飛俾你' : ((state.fly && state.fly.today && state.fly.today.id === t.id) ? '今日隨機配對' : '之前飛出')} · 開盒前唔會顯示身份</div></div>
+        <div class="meta">${isIncoming ? '飛俾你' : ((state.fly && state.fly.today && state.fly.today.id === t.id) ? '今日隨機配對' : '之前飛出')} · 匿名代號（唔顯示真實身份）</div></div>
     </div>
     ${msgsHtml}
     <p class="fly-status ${t.sealed ? 'good' : ''}">${esc(status)}</p>
-    ${form}${safety}
+    ${form}${friend}${safety}
   </div>`;
 }
 async function reloadFly() {
@@ -2002,16 +2025,16 @@ async function doFlySend(threadId) {
     const r = await rpc('fly_send', { p_thread_id: threadId, p_body: text, ...rkArg() });
     await reloadFly();
     renderNotes(); renderBlindbox(); renderNotesDot();
-    if (r && r.sealed) toast('🔒 來回 3 輪完滿結束，呢張紙仔已封存。');
+    if (r && r.sealed) toast('🔒 來回 6 輪完滿結束，呢張紙仔已封存。');
     else toast((r && r.my_count === 1) ? '✈️ 紙仔已飛出！等對方回覆。' : '✈️ 已回覆。');
     track('fly_send');
   } catch (e) {
     const m = e.message || '';
     if (m.includes('contact_blocked')) showErr('⚠️ 唔可以留 IG／電話／連結或帳號，請刪走再試（系統自動攔截）。');
     else if (m.includes('fly_sealed')) showErr('🔒 呢個紙仔對話已封存，唔可以再飛。');
-    else if (m.includes('fly_limit_reached')) showErr('你已飛咗 3 張，等對方回覆。');
+    else if (m.includes('fly_limit_reached')) showErr('你已飛咗 6 張，等對方回覆。');
     else if (m.includes('wait_for_reply')) showErr('等對方回覆先可以再飛下一句。');
-    else if (m.includes('fly_closed')) showErr('飛紙仔只限開盒前，而家已封存。');
+    else if (m.includes('fly_closed')) showErr('活動已結束，飛紙仔已封存。');
     else if (m.includes('invalid_note_length')) showErr('紙仔要 1–120 字。');
     else if (m.includes('candidate_unavailable')) showErr('暫時未能傳送（對方可能已封鎖或不在池）。');
     else showErr('暫時未能傳送，請稍後再試。');
@@ -2027,6 +2050,51 @@ async function doFlyToggle(on) {
     toast(on ? '✅ 已開啟接收飛紙仔。' : '已關閉接收飛紙仔；系統唔會再派新紙仔俾你。');
   } catch (e) { toast('暫時未能更新設定，請稍後再試。'); }
   finally { state.busy = false; }
+}
+async function doFlyInterest(threadId) {
+  if (state.busy) return;
+  state.busy = true;
+  try {
+    const r = await rpc('fly_interest', { p_thread_id: threadId, ...rkArg() });
+    await reloadFly();
+    await reloadCenter(false);
+    renderNotes(); renderBlindbox(); renderNotesDot();
+    if (r && r.mutual) toast('💛 對方都想認識你！下一步：雙方各自確認開放帳戶，先會交換 IG／Threads。');
+    else toast('💛 已向對方表達想認識，等對方回覆。');
+  } catch (e) {
+    const m = e.message || '';
+    if (m.includes('not_revealed')) toast('開盒後（12/31 20:00）先可以用「想認識」。');
+    else if (m.includes('fly_need_reply')) toast('要雙方都飛過紙仔先可以撳「想認識」。');
+    else if (m.includes('candidate_unavailable')) toast('呢位對象暫時唔可以操作。');
+    else if (m.includes('profile_required')) toast('請先登入。');
+    else toast('暫時未能送出，請稍後再試。');
+  } finally { state.busy = false; }
+}
+async function doFlyOpen(threadId, open) {
+  if (state.busy) return;
+  if (!open) {
+    const ok = await openConfirm({
+      title: '取消確認開放帳戶？',
+      body: '<p>取消後，對方畫面會即時隱藏你嘅 IG／Threads。<strong>但對方已經看過或截圖嘅資料無法收回。</strong></p>',
+      okLabel: '確認取消開放', cancelLabel: '保留', danger: true
+    });
+    if (!ok) return;
+  }
+  state.busy = true;
+  try {
+    const r = await rpc('fly_open_account', { p_thread_id: threadId, p_open: !!open, ...rkArg() });
+    await reloadFly();
+    await reloadCenter(false);
+    renderNotes(); renderBlindbox(); renderNotesDot();
+    if (open) {
+      if (r && r.both_open) toast('🎉 雙方都確認開放帳戶！已交換 IG／Threads，成為朋友。');
+      else toast('✅ 已確認開放我嘅帳戶；等對方都確認，先會互相見到 IG／Threads。');
+    } else toast('已取消確認開放帳戶。');
+  } catch (e) {
+    const m = e.message || '';
+    if (m.includes('not_mutual')) toast('要雙方都想認識先可以確認開放帳戶。');
+    else toast('暫時未能更新，請稍後再試。');
+  } finally { state.busy = false; }
 }
 
 /* ---------- Render: notes ---------- */
@@ -2814,6 +2882,9 @@ function findCandidate(id) {
       if (Array.isArray(list)) { const hit = list.find(x => x.profile_id === id); if (hit) return hit; }
     }
   }
+  // 每日配對（預熱盲盒）對象：未開盒前由 state.preheat 拎匿名代號
+  const prh = state.preheat && state.preheat.result;
+  if (prh && prh.profile_id === id) return { profile_id: id, nickname: prh.code || '秘密對象', _preheat: true };
   // 飛紙仔對象（未入盲盒／未互選）都拎到化名等資料（封鎖／檢舉彈窗標題用）
   const f = state.fly;
   if (f && id) {
@@ -3358,6 +3429,9 @@ document.addEventListener('click', async e => {
   }
   if (act === 'fly-block') { await doFlyBlock(btn.dataset.thread); return; }
   if (act === 'fly-report') { openFlyReport(btn.dataset.thread); return; }
+  if (act === 'fly-interest') { await doFlyInterest(btn.dataset.thread); return; }
+  if (act === 'fly-open-account') { await doFlyOpen(btn.dataset.thread, true); return; }
+  if (act === 'fly-close-account') { await doFlyOpen(btn.dataset.thread, false); return; }
   if (act === 'report-invalid-handle') { openReport(id, true); return; }
   if (act === 'toggle-hide-name') { state.hideName = !state.hideName; renderProfile(); return; }
   if (act === 'toggle-public-preview') { state.publicPreview = !state.publicPreview; renderProfile(); return; }
