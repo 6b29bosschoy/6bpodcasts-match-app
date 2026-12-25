@@ -422,6 +422,26 @@
   .dr-pct { white-space: nowrap; color: var(--gold); font-variant-numeric: tabular-nums; font-size: 12.5px; flex: none; }
   .dr-bar { height: 7px; border-radius: 99px; background: rgba(255,255,255,.08); margin-top: 6px; overflow: hidden; }
   .dr-fill { height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--purple), var(--gold)); transition: width .3s; }
+  /* ---------- 每日預熱盲盒 ---------- */
+  .preheat-card { border-color: rgba(255,212,90,.45); background: linear-gradient(180deg, rgba(255,212,90,.10), var(--surface)); }
+  .preheat-sub { margin: 6px 0 0; }
+  .ph-btn { margin-top: 12px; }
+  .ph-result { display: flex; gap: 12px; align-items: stretch; margin-top: 12px; }
+  .ph-score { flex: 0 0 104px; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 16px; background: rgba(255,212,90,.12); border: 1px solid rgba(255,212,90,.45); padding: 10px 6px; }
+  .ph-score-num { font-size: 34px; font-weight: 900; color: var(--gold); line-height: 1; font-variant-numeric: tabular-nums; }
+  .ph-score-num small { font-size: 15px; font-weight: 800; margin-left: 1px; }
+  .ph-score-lbl { font-size: 11.5px; color: var(--muted); font-weight: 800; margin-top: 4px; }
+  .ph-info { flex: 1; min-width: 0; display: grid; gap: 8px; align-content: center; }
+  .ph-row { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; background: var(--surface2); border: 1px solid var(--line); border-radius: 11px; padding: 8px 10px; }
+  .ph-k { font-size: 11.5px; color: var(--muted); font-weight: 800; flex: none; }
+  .ph-v { font-size: 13.5px; font-weight: 900; text-align: right; overflow-wrap: anywhere; }
+  .ph-answer { background: var(--surface2); border: 1px solid var(--line); border-radius: 11px; padding: 8px 10px; display: grid; gap: 3px; }
+  .ph-ans-lbl { font-size: 11.5px; color: var(--muted); font-weight: 800; }
+  .ph-ans-q { font-size: 11.5px; color: var(--muted); line-height: 1.45; }
+  .ph-ans-val { font-size: 13.5px; font-weight: 900; color: var(--gold); line-height: 1.45; overflow-wrap: anywhere; }
+  .ph-answer-empty { font-size: 12px; color: var(--muted); line-height: 1.5; }
+  .ph-streak { margin: 10px 0 0; font-size: 12px; font-weight: 800; color: var(--muted); line-height: 1.5; }
+  .ph-streak.done { color: var(--ok); }
   .teaser-card { border-color: rgba(255,212,90,.5); background: linear-gradient(180deg, rgba(255,212,90,.12), var(--surface)); }
   .prelaunch-card { border-color: rgba(255,212,90,.5); background: linear-gradient(180deg, rgba(255,212,90,.12), var(--surface)); }
   .bonus-done { font-size: 12px; font-weight: 800; color: var(--gold); white-space: nowrap; }
@@ -524,7 +544,7 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </div>
 
-<script src="config.js?v=v2-p184"></script>
+<script src="config.js?v=v2-p185"></script>
 <script>
 'use strict';
 /* =========================================================
@@ -615,6 +635,7 @@ const state = {
   reportTarget: null,
   pool: null,
   daily: null,
+  preheat: null,       // 每日預熱盲盒 state（get_preheat_state）
   teaser: null,
   notifyPrefs: null,
   justJoined: false,
@@ -1000,6 +1021,61 @@ function dailyPromptHtml() {
     <p class="hint">💬 一撳即答 · 答完即睇全場分佈 · 你今屆累計答咗 ${Number(d.my_total) || 0} 日 · 唔答唔會罰，亦唔影響配對。</p>
   </div>`;
 }
+function preheatHtml() {
+  const p = state.preheat;
+  if (!state.profile || !p || !p.active) return '';
+  const seq = Number(p.seq) || 1;
+  const streak = Number(p.streak) || 0;
+  const bonus = !!p.bonus;
+  const totalDays = Number(p.total_days) || 0;
+  const streakLine = bonus
+    ? '✅ 已連續拆 3 日：除夕盲盒 +1 格已解鎖（已自動計入加碼名額）'
+    : `🔥 連續拆預熱盒 3 日 → 除夕 +1 格（已連續 ${streak} 日${Number(p.days_to_bonus) > 0 ? `，仲差 ${Number(p.days_to_bonus)} 日` : ''}）`;
+  let body;
+  if (!p.opened) {
+    body = `<p class="section-sub preheat-sub">登入即拆，每日 1 個：只會俾你睇到 <b>合拍度</b>、<b>對方性格類型</b> 同 <b>佢答每日紙仔題嘅匿名答案</b>。<br>唔會顯示化名、年齡、地區；唔可以互選、唔可以傳訊息。</p>
+      <button type="button" class="btn-primary ph-btn" data-act="preheat-open">🎁 拆開今日預熱盲盒</button>
+      <p class="hint">${totalDays > 0 ? `你今屆已拆咗 ${totalDays} 個預熱盒。` : '每日返嚟拆 1 個，吊住個癮等除夕晚上 8 點開真盲盒。'}</p>`;
+  } else {
+    const r = p.result || {};
+    const score = Number(r.score) || 0;
+    const pKey = r.personality_self || '';
+    const pLabel = PERSONALITIES[pKey] ? `${PERSONALITIES[pKey].emoji} ${PERSONALITIES[pKey].label}型` : '神秘性格';
+    const ans = r.answer_label
+      ? `<div class="ph-answer"><span class="ph-ans-lbl">💌 佢喺每日紙仔題答咗</span>${r.answer_prompt ? `<span class="ph-ans-q">「${esc(r.answer_prompt)}」</span>` : ''}<strong class="ph-ans-val">「${esc(String(r.answer_label))}」</strong></div>`
+      : `<div class="ph-answer ph-answer-empty">佢今日仲未答紙仔題，你可以去下面答先；聽日再嚟拆多個。</div>`;
+    body = `<div class="ph-result">
+        <div class="ph-score"><span class="ph-score-num">${score}<small>%</small></span><span class="ph-score-lbl">合拍度</span></div>
+        <div class="ph-info">
+          <div class="ph-row"><span class="ph-k">對方性格</span><span class="ph-v">${esc(pLabel)}</span></div>
+          ${ans}
+        </div>
+      </div>
+      <p class="hint">化名、年齡、地區唔顯示；唔可以互選或傳訊息。除夕（12/31）晚上 8:00 全場同時開真盲盒，到時先見真章 🎆</p>`;
+  }
+  return `<div class="card mt12 preheat-card">
+    <div class="row-between"><h3 class="section-title" style="margin:0;">🎁 每日預熱盲盒</h3><span class="pill-soft">第 ${seq} 日 · 每日 1 個</span></div>
+    ${body}
+    <p class="ph-streak ${bonus ? 'done' : ''}">${streakLine}</p>
+  </div>`;
+}
+async function openPreheat() {
+  if (state.busy) return;
+  state.busy = true;
+  try {
+    const res = await rpc('open_preheat_box', rkArg());
+    state.preheat = res;
+    await loadExtras();
+    renderAll();
+    if (res && res.opened) toast('🎁 已拆今日預熱盲盒！');
+  } catch (e) {
+    const m = e.message || '';
+    if (m.includes('preheat_closed')) toast('預熱盲盒只限開盒前（招募期至 12/31 20:00）。');
+    else if (m.includes('preheat_no_candidate')) toast('今日池入面暫時未有合適對象，聽日再嚟試。');
+    else if (m.includes('profile_required')) toast('請先登記／登入再拆。');
+    else toast('暫時未能拆盒，請稍後再試。');
+  } finally { state.busy = false; }
+}
 function prelaunchHtml() {
   if (state.phase !== 'upcoming' || !state.round) return '';
   const s = state.stats, h = state.highlights;
@@ -1122,10 +1198,12 @@ async function qaFlyPair() {
 }
 async function loadExtras() {
   try { state.pool = await rpcAnon('get_round_pool_stats', QA ? { p_round_key: QA.roundKey } : {}); } catch (e) {}
-  if (!state.profile) { state.daily = null; state.teaser = null; state.notifyPrefs = null; state.fly = null; state.flyPartners = new Set(); return; }
+  if (!state.profile) { state.daily = null; state.preheat = null; state.teaser = null; state.notifyPrefs = null; state.fly = null; state.flyPartners = new Set(); return; }
   try { state.notifyPrefs = await rpc('get_round_notify_prefs', rkArg()); } catch (e) { state.notifyPrefs = null; }
   // 每日紙仔題：任何登入用戶都可以答（唔使入局）
   try { state.daily = await rpc('get_daily_prompt', rkArg()); } catch (e) { state.daily = null; }
+  // 每日預熱盲盒：登入即拆，每日 1 個（開盒前）
+  try { state.preheat = await rpc('get_preheat_state', rkArg()); } catch (e) { state.preheat = null; }
   if (state.center && state.center.opted_in) {
     try { state.teaser = await rpc('get_reveal_teaser', rkArg()); } catch (e) { state.teaser = null; }
     try { state.fly = await rpc('get_fly_state', rkArg()); } catch (e) { state.fly = null; }
@@ -1326,7 +1404,7 @@ function heroHtml() {
     ${coverHtml()}
     <div class="hero-k">🎆 路邊配對 · 除夕跨年限定</div>
     <h1 class="hero-title">2026 除夕戀愛盲盒</h1>
-    <div class="hero-sub">12/31 晚上 8:00 開盒 · 跨年 2027</div>
+    <div class="hero-sub">12/31 晚上 8:00 全場同時開盒 · 跨年 2027</div>
     <div class="hero-age">🔞 18+ 限定 · 只限年滿 18 歲人士參加</div>
     ${femHtml}
     <p class="hero-safe">🛡️ 互選＋雙方各自確認先交換 IG／Threads・冇人可以主動 DM 你</p>
@@ -1386,7 +1464,7 @@ function trustHtml() {
       <span class="trust-chip">🛡️ 隨時封鎖檢舉</span>
       <span class="trust-chip">⏸ 隨時暫停刪除</span>
     </div>
-    <p class="trust-how">🎁 <strong>玩法一句：</strong>填資料入池 → 12/31 晚上 8:00 開盒 → 互相「想認識」→ 匿名對話 → <strong>雙方各自確認開放帳戶</strong>先交換 IG／Threads。</p>
+    <p class="trust-how">🎁 <strong>玩法一句：</strong>填資料入池 → 每日拆預熱盒／答紙仔題／飛紙仔 → 12/31 晚上 8:00 全場同時開盒 → 互相「想認識」→ 匿名對話 → <strong>雙方各自確認開放帳戶</strong>先交換 IG／Threads。</p>
     <p class="trust-dm">🔒 冇人可以主動 DM 你：開盒前冇人見到你嘅帳號；就算互選成功，都要你同對方都確認開放先會交換。</p>`;
 }
 
@@ -1394,8 +1472,10 @@ function howToHtml() {
   return `<details class="howto card mt12">
     <summary style="padding:2px 0;">🎁 盲盒點玩？</summary>
     <ul>
-      <li><strong>基礎 3 個盲盒</strong>：12/31 晚上 8:00 統一開盒，最多同時睇 3 位合拍對象。</li>
-      <li><strong>加碼</strong>：領取 BONUS +1 格；分享加碼 +2 格；合共最多 6 個盲盒（節日加碼另計）。</li>
+      <li><strong>每日預熱盲盒</strong>：開盒前（招募期）每日登入可拆 1 個，只顯示<strong>合拍度</strong>、<strong>對方性格類型</strong>同<strong>佢答每日紙仔題嘅匿名答案</strong>；唔顯示化名／年齡／地區，唔可以互選或傳訊息。<strong>連續拆 3 日 → 除夕 +1 格</strong>（上限照舊）。</li>
+      <li><strong>基礎 3 個盲盒</strong>：12/31 晚上 8:00 <strong>全場同時開盒</strong>，最多同時睇 3 位合拍對象。</li>
+      <li><strong>加碼</strong>：BONUS +1 格；分享加碼 +2 格；連續參加 +1 格；連續拆預熱盒 3 日 +1 格（全部自動計入，上限 8 格；節日加碼另計）。</li>
+      <li><strong>每日 3 件事（約 5 分鐘）</strong>：拆預熱盒、答每日紙仔題、飛紙仔。唔玩都唔影響配對。</li>
       <li><strong>核心流程</strong>：配對 → 雙方都撳「想認識」→ 匿名對話 → <strong>雙方各自確認「開放我嘅帳戶」</strong>→ 先交換 IG／Threads。任何一方唔確認，帳戶永遠唔會公開。</li>
       <li><strong>私隱</strong>：開盒前雙方都唔會見到對方身份；對象只會睇到化名、性別、年齡層、地區、性格同興趣。冇人可以主動 DM 你。</li>
       <li><strong>互動</strong>：可以傳匿名紙仔（互選後可自由對話，每句最多 1000 字、可分段）、飛紙仔（每日 1 張隨機匿名）、略過（15 秒內可撤銷）、封鎖或檢舉（對方唔會知係你檢舉）。</li>
@@ -1498,6 +1578,9 @@ function bonusHtml(center) {
   return `<div class="card mt12">
     <h3 class="section-title">🎁 加碼盲盒名額（最多 ${Number(center.max_slots) || 3} 格）</h3>
     ${center.streak_bonus ? `<div class="bonus-row"><div class="info">🔥 連續參加 +1 格<small>你上屆有開盒 → 今屆自動 +1 格（已計入上面最多 ${Number(center.max_slots) || 3} 格）</small></div><span class="bonus-done">已自動 ✓</span></div>` : ''}
+    ${center.preheat_bonus
+      ? `<div class="bonus-row"><div class="info">🎁 連續拆預熱盒 3 日 +1 格<small>已自動計入上面最多 ${Number(center.max_slots) || 3} 格</small></div><span class="bonus-done">已自動 ✓</span></div>`
+      : `<div class="bonus-row"><div class="info">🎁 連續拆預熱盒 3 日 +1 格<small>已拆 ${Number(center.preheat_days) || 0} 日・去盲盒頁每日拆 1 個預熱盒（連續 3 日即得）</small></div><span class="bonus-done" style="color:var(--muted);">未達成</span></div>`}
     ${Number(center.holiday_bonus_slots) > 0 ? `<div class="bonus-row"><div class="info">🎉 節日加碼 +${Number(center.holiday_bonus_slots)} 格<small>今屆限定，已自動計入</small></div><span class="bonus-done">已自動 ✓</span></div>` : ''}
     <div class="bonus-row">
       <div class="info">BONUS 額外名額 +1 格<small>每人限領一次，跨裝置保留</small></div>
@@ -1623,7 +1706,7 @@ function mutualCardHtml(c) {
 function blindboxBodyHtml() {
   const c = state.center;
   if (!c) return `<div class="card mt12"><div class="skel" style="height:110px;"></div></div>`;
-  if (!c.opted_in) return joinRoundHtml() + dailyPromptHtml();
+  if (!c.opted_in) return joinRoundHtml() + preheatHtml() + dailyPromptHtml();
   const r = state.round;
   const revealed = serverNow() >= Date.parse(r.reveals_at);
   let html = '';
@@ -1632,6 +1715,7 @@ function blindboxBodyHtml() {
 
   if (!revealed) {
     html += successCardHtml();
+    html += preheatHtml();
     html += teaserHtml();
     html += `<div class="card mt12 locked-box">
       <div class="big" aria-hidden="true">🎁</div>
@@ -2514,7 +2598,7 @@ async function logout() {
   clearStored();
   stopThreadPoll();
   state.profile = null; state.center = null; state.prefsOpen = false; state.prefDraft = null; state.thread = null;
-  state.justJoined = false; state.instantRevealed = false; state.daily = null; state.teaser = null; state.notifyPrefs = null;
+  state.justJoined = false; state.instantRevealed = false; state.daily = null; state.preheat = null; state.teaser = null; state.notifyPrefs = null;
   state.undo = null; state.reportTarget = null; state.notes = [];
   state.fly = null; state.flyPartners = new Set(); state.hideName = true; state.publicPreview = false;
   switchTab('blindbox');
@@ -2532,7 +2616,7 @@ async function withdraw() {
     await rpc('withdraw_public_profile');
     clearStored();
     state.profile = null; state.center = null; state.undo = null; state.prefsOpen = false;
-    state.justJoined = false; state.instantRevealed = false; state.daily = null; state.teaser = null; state.notifyPrefs = null;
+    state.justJoined = false; state.instantRevealed = false; state.daily = null; state.preheat = null; state.teaser = null; state.notifyPrefs = null;
     state.fly = null; state.flyPartners = new Set(); state.hideName = true; state.publicPreview = false; state.thread = null; state.reportTarget = null;
     switchTab('blindbox');
     renderAll();
@@ -3060,6 +3144,7 @@ document.addEventListener('click', async e => {
   if (act === 'go-daily') { switchTab('notes'); return; }
   if (act === 'go-fly') { switchTab('notes'); setTimeout(() => { document.querySelector('#notes-content .fly-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 120); return; }
   if (act === 'daily-answer') { await answerDaily(Number(btn.dataset.choice)); return; }
+  if (act === 'preheat-open') { await openPreheat(); return; }
   if (act === 'open-notify') { openNotifySheet(); return; }
   if (act === 'retry-load') { await retryLoad(); return; }
   if (act === 'fly-send') { await doFlySend(btn.dataset.thread); return; }
