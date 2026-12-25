@@ -546,7 +546,7 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </div>
 
-<script src="config.js?v=v2-p199"></script>
+<script src="config.js?v=v2-p200"></script>
 <script>
 'use strict';
 /* =========================================================
@@ -699,7 +699,7 @@ function bonusClaimClosed() {
   // 招募／截止登記前一定可以領；之後（開盒後）領到開盒當日 23:59:59 HKT
   return now >= bonusDeadlineTs() && now >= Date.parse(r.signup_closes_at);
 }
-const APP_VER = 'v2-p199';
+const APP_VER = 'v2-p200';
 function serverNow() { return Date.now() + state.clockOffset; }
 
 function computePhase() {
@@ -2386,9 +2386,8 @@ function shareDraftText() {
   const pr = state.profile || {};
   const persona = personaLabel(pr.personality_self);
   const first = persona ? `我係${persona}型 🎆` : '我係路邊配對嘅除夕盲盒玩家 🥂';
-  const url = new URL(SITE);
-  url.searchParams.set('utm_source', 'threads_share');
-  return `邀請朋友一齊玩 🎆 ${first}\n2026 除夕戀愛盲盒，${revealLabel()} 全場同時開盒，跨年 2027！\n唔使公開相 · 雙方互選先交換 IG / Threads\n👉 ${url.href}\n\n#路邊配對 #除夕盲盒 #路邊Podcasts`;
+  const shortUrl = String(SITE || 'https://match.6bpodcasts.com/').replace(/[?#].*$/, '');
+  return `邀請朋友一齊玩 🎆 ${first}\n2026 除夕戀愛盲盒，${revealLabel()} 全場同時開盒，跨年 2027！\n唔使公開相 · 雙方互選先交換 IG / Threads\n👉 ${shortUrl}\n\n#路邊配對 #除夕盲盒 #路邊Podcasts`;
 }
 function prepareShareLink() {
   const a = $('share-threads');
@@ -2657,6 +2656,12 @@ async function submitSignup() {
   if (state.busy) return;
   const d = state.draft;
   const handleClean = String(d.handle || '').trim().replace(/^@+/, '');
+  // v200：化名唔可以同 handle 一樣，亦唔可以似 handle／連結（避免互選前洩露帳號）
+  const nickRaw = String(d.nick || '').trim();
+  if (/@|https?:\/\/|www\.|instagram\.com|threads\.(com|net)/i.test(nickRaw) || (handleClean && nickRaw.toLowerCase().replace(/^@+/, '') === handleClean.toLowerCase())) {
+    toast('化名唔可以同 IG／Threads handle 一樣，亦唔可以包含 @ 或連結；請返第 1 步改化名。');
+    return;
+  }
   state.busy = true;
   const btn = $('su-next');
   if (btn) { btn.disabled = true; btn.textContent = '提交中…'; }
@@ -3146,11 +3151,12 @@ function renderThread() {
   const c = findCandidate(state.thread.targetId);
   const closed = state.phase === 'closed' || (state.round && serverNow() >= Date.parse(state.round.mutual_closes_at));
   const mutual = !!(c && (c.mutual || c.threads_handle));
-  const closedNoChat = closed && !mutual; // 活動結束後：已互選仍可繼續匿名對話；未互選只可睇返
+  const dailyChat = !!(c && (c._preheat || c.preheat_only));
+  const closedNoChat = closed && !mutual && !dailyChat; // 活動結束後：已互選／每日配對仍可繼續匿名對話；其他未互選只可睇返
   root.innerHTML = `
     ${c ? `<div class="head" style="margin-bottom:8px;"><div class="avatar ${c.gender === '女仔' ? 'f' : 'm'}">${esc(String(c.nickname || '?').slice(0, 1).toUpperCase())}</div><div class="who"><div class="name" style="font-size:15px;">${esc(c.nickname || '匿名')}</div><div class="meta">${(c._preheat || c.preheat_only) ? '每日配對・未互選前匿名' : `${esc(c.gender || '')}${c.age_band ? ` · ${esc(c.age_band)} 歲` : ''}${c.district ? ` · ${esc(c.district)}` : ''}`}${mutual ? ' · 💛 已互選' : ''}</div></div></div>` : ''}
     <div class="msg-list" id="th-msgs">${threadMsgsHtml()}</div>
-    ${closedNoChat ? '<p class="hint">互選期已結束，只可以睇返對話。</p>' : `
+    ${closedNoChat ? '<p class="hint">互選期已結束，只可以睇返對話（每日配對對話仍可繼續）。</p>' : `
     <div class="chat-compose">
       <textarea class="text-input" id="th-input" rows="2" maxlength="${NOTE_MAX}" placeholder="${mutual ? '你哋已互選：慢慢傾，了解下對方先決定要唔要交換帳戶…（最多 1000 字，可分段）' : '傳第一句匿名紙仔（最多 1000 字，可分段）…'}" autocomplete="off"></textarea>
       <div class="chat-meta"><span id="th-count" class="chat-count">0 / ${NOTE_MAX}</span><span>Ctrl／⌘ + Enter 傳送</span></div>
