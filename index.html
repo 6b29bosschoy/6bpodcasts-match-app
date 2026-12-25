@@ -546,7 +546,7 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </div>
 
-<script src="config.js?v=v2-p190"></script>
+<script src="config.js?v=v2-p191"></script>
 <script>
 'use strict';
 /* =========================================================
@@ -690,7 +690,7 @@ function bonusDeadlineLabel() {
   const p = hkParts(r.reveals_at);
   return `${Number(p.month)}/${Number(p.day)} 23:59`;
 }
-const APP_VER = 'v2-p190';
+const APP_VER = 'v2-p191';
 function serverNow() { return Date.now() + state.clockOffset; }
 
 function computePhase() {
@@ -1141,7 +1141,7 @@ function preheatHtml() {
         </div>
       </div>
       ${r.profile_id ? `<div class="mini-actions" style="margin-top:10px;"><button type="button" class="mini-action gold" data-act="note" data-id="${esc(r.profile_id)}">💌 傳紙仔／同佢傾偈</button></div>
-      <p class="hint">每日配對可以匿名對話：未收到對方回覆前只可主動傳 1 句；對方回覆後就可以一直傾（每句最多 1000 字、可分段）。每日開過嘅對象唔會再重複；雙方確認開放帳戶前會自動攔截 IG／電話／連結。</p>` : ''}
+      <p class="hint">每日配對可以匿名對話：未收到對方回覆前可主動傳 3 句；對方回覆後就可以一直傾（每對象最多 30 句、每日 100 句；每句最多 1000 字、可分段）。每日開過嘅對象唔會再重複；雙方確認開放帳戶前會自動攔截 IG／電話／連結。</p>` : ''}
       <p class="hint">化名、年齡、地區唔顯示（只有匿名代號）；未開盒前唔可以互選，但可以傳匿名紙仔傾偈。${afterReveal ? `🎆 真盲盒已開！每日返嚟仲可以抽多 1 個預熱盒（直到 ${esc(closeLabel())} 互選截止）。` : `${esc(revealLabel())} 全場同時開真盲盒，開盒後先見真章 🎆`}</p>
       <p class="hint" style="color:var(--gold);font-weight:700;">🕛 聽日（香港時間 00:00）可以再拆 1 個預熱盒（新對象，唔會重複）。</p>`;
   }
@@ -1585,7 +1585,7 @@ function howToHtml() {
       <li><strong>每日 3 件事（約 5 分鐘）</strong>：拆預熱盒、答每日紙仔題、飛紙仔。唔玩都唔影響配對。</li>
       <li><strong>核心流程</strong>：配對 → 雙方都撳「想認識」→ 匿名對話 → <strong>雙方各自確認「開放我嘅帳戶」</strong>→ 先交換 IG／Threads。任何一方唔確認，帳戶永遠唔會公開。<strong>活動結束後：已互選用戶仍可繼續匿名對話（冇句數上限）同確認開放帳戶</strong>；未互選就只可以睇返對話。</li>
       <li><strong>私隱</strong>：開盒前雙方都唔會見到對方身份；對象只會睇到化名、性別、年齡層、地區、性格同興趣。冇人可以主動 DM 你。</li>
-      <li><strong>互動</strong>：可以傳匿名紙仔（互選後可自由對話，每句最多 1000 字、可分段）、<strong>飛紙仔</strong>（每日 1 張隨機匿名，開盒後繼續到互選截止；每人最多 6 張、來回最多 12 句；互有回覆後可撳「想認識」，雙方都想認識可確認開放帳戶成為朋友）、略過（15 秒內可撤銷）、封鎖或檢舉（對方唔會知係你檢舉）。</li>
+      <li><strong>互動</strong>：可以傳匿名紙仔（未互選：未收到對方回覆前可主動傳 <strong>3 句</strong>；回覆後可一直傾，每對象 <strong>30 句</strong>、每日 <strong>100 句</strong>；互選後自由對話 300／300；每句最多 1000 字、可分段）、<strong>飛紙仔</strong>（每日 1 張隨機匿名，由招募開始一直營運到 <strong>2027/3/30</strong>；每人最多 6 張、來回最多 12 句；互有回覆後可撳「想認識」，雙方都想認識可確認開放帳戶成為朋友）、略過（15 秒內可撤銷）、封鎖或檢舉（對方唔會知係你檢舉）。</li>
       <li><strong>舊人</strong>：上一屆已登記嘅朋友，用 PIN 登入後一㩒入局，唔使再填表。</li>
     </ul>
   </details>`;
@@ -1927,7 +1927,7 @@ function flyCardHtml() {
   const outgoing = Array.isArray(f.outgoing) ? f.outgoing : [];
   const active = !!f.active;
   const header = `<div class="fly-head"><h3 class="section-title" style="margin:0;">✈️ 飛紙仔</h3><span class="pill-soft">每日 1 張・隨機匿名・最多 6 輪</span></div>`;
-  const intro = `<p class="section-sub" style="margin-top:6px;">每日系統隨機派 <strong>1 位異性</strong>俾你飛一張匿名紙仔（唔可以自己揀人、冇人可以主動 DM 你）。<strong>只會顯示隨機代號（紙仔旅人），唔會見到對方化名／性別／年齡／地區</strong>。對方可以回覆，來回最多 <strong>6 輪（12 句）</strong>就自動封存；<strong>開盒後會繼續營運到互選截止</strong>，互有回覆後可撳「💛 想認識」——雙方都想認識就可以互相確認開放帳戶，成為朋友。唔可以留 IG／電話／連結或帳號（包括中文數字寫法），系統會自動攔截；對方唔知你係邊個，檢舉即封鎖。</p>`;
+  const intro = `<p class="section-sub" style="margin-top:6px;">每日系統隨機派 <strong>1 位異性</strong>俾你飛一張匿名紙仔（唔可以自己揀人、冇人可以主動 DM 你）。<strong>只會顯示隨機代號（紙仔旅人），唔會見到對方化名／性別／年齡／地區</strong>。對方可以回覆，來回最多 <strong>6 輪（12 句）</strong>就自動封存；<strong>由招募開始一直營運到 2027/3/30</strong>，互有回覆後可撳「💛 想認識」——雙方都想認識就可以互相確認開放帳戶，成為朋友。唔可以留 IG／電話／連結或帳號（包括中文數字寫法），系統會自動攔截；對方唔知你係邊個，檢舉即封鎖。</p>`;
   const toggleBtn = `<button type="button" class="mini-action ${enabled ? '' : 'gold'}" data-act="fly-toggle" data-on="${enabled ? '0' : '1'}" style="margin-top:10px;">${enabled ? '🚫 關閉接收飛紙仔' : '✅ 開啟接收飛紙仔'}</button>`;
   const errEl = '<p class="error fly-error" role="alert" hidden></p>';
   if (!enabled) {
@@ -1946,7 +1946,7 @@ function flyCardHtml() {
   if (outgoing.length) body += `<p class="fly-incoming-title">📤 你之前飛出嘅紙仔（${outgoing.length} 張・未封存）</p>` + outgoing.map(t => flyThreadHtml(t, false, active)).join('');
   if (incoming.length) body += `<p class="fly-incoming-title">📨 人哋飛俾你嘅紙仔（${incoming.length} 張）</p>` + incoming.map(t => flyThreadHtml(t, true, active)).join('');
   if (!active && (today || incoming.length || outgoing.length)) body = `<p class="fly-status">🔒 活動已結束：以下係封存咗嘅飛紙仔對話（只可以睇返）。</p>` + body;
-  if (!active && !today && !incoming.length && !outgoing.length) body = `<p class="fly-status">⏳ 飛紙仔會喺招募開始後每日派發（開盒後繼續到互選截止）；活動結束後就會封存。</p>`;
+  if (!active && !today && !incoming.length && !outgoing.length) body = `<p class="fly-status">⏳ 飛紙仔會喺招募開始後每日派發（開盒後繼續營運到 2027/3/30）；完結後就會封存。</p>`;
   return `<div class="card mt12 fly-card">${header}${intro}<div class="fly-body">${body}</div>${errEl}${toggleBtn}</div>`;
 }
 function flyThreadHtml(t, isIncoming, active) {
@@ -3150,7 +3150,7 @@ function renderThread() {
       <button type="button" class="chip" data-act="th-quick" data-v="✨ 如果除夕有人陪，你最想做咩？">✨ 除夕想做咩？</button>
       <button type="button" class="chip" data-act="th-quick" data-v="🌙 老實講，你覺得兩個人最夾係點樣？">🌙 點樣先叫夾？</button>
     </div>
-    <p class="chat-rule ${mutual ? 'good' : ''}">${mutual ? (closed ? '💛 你哋已互選：互選期已結束，但你哋仍然可以繼續匿名對話（冇句數上限；每句最多 1000 字、可分段）；雙方各自確認「開放我嘅帳戶」先會交換，亦可以隨時取消確認。' : '💛 你哋已互選：可以自由傾（每句最多 1000 字、可分段）；雙方各自確認「開放我嘅帳戶」之前，訊息會自動攔截 IG／電話（包括中文數字寫法）／WhatsApp／Telegram／連結；兩邊都確認先會交換 IG／Threads。活動結束後仍可繼續匿名對話。') : '規則：未收到對方回覆前只可以主動傳 1 句；對方回覆後就可以一直傾（同一對象最多 15 句・每日 60 句；每句最多 1000 字、可分段）；雙方確認開放帳戶前會自動攔截 IG／電話／WhatsApp／Telegram／連結等聯絡資料；封鎖後即時隱藏。'}</p>
+    <p class="chat-rule ${mutual ? 'good' : ''}">${mutual ? (closed ? '💛 你哋已互選：互選期已結束，但你哋仍然可以繼續匿名對話（冇句數上限；每句最多 1000 字、可分段）；雙方各自確認「開放我嘅帳戶」先會交換，亦可以隨時取消確認。' : '💛 你哋已互選：可以自由傾（每句最多 1000 字、可分段）；雙方各自確認「開放我嘅帳戶」之前，訊息會自動攔截 IG／電話（包括中文數字寫法）／WhatsApp／Telegram／連結；兩邊都確認先會交換 IG／Threads。活動結束後仍可繼續匿名對話。') : '規則：未收到對方回覆前可主動傳 3 句；對方回覆後就可以一直傾（同一對象最多 30 句・每日 100 句；每句最多 1000 字、可分段）；雙方確認開放帳戶前會自動攔截 IG／電話／WhatsApp／Telegram／連結等聯絡資料；封鎖後即時隱藏。'}</p>
     <p class="error" id="th-error" role="alert" hidden></p>`}
     ${c?.mutual && !c?.threads_handle ? `<div class="mutual-open-box" style="margin-top:12px;">
       <div class="mo-title">💛 已互選・等雙方確認開放帳戶</div>
@@ -3203,8 +3203,8 @@ async function sendNote(body) {
   } catch (e) {
     const m = e.message || '';
     if (m.includes('contact_blocked')) showErr('⚠️ 為保障私隱，雙方各自確認「開放我嘅帳戶」之前，唔可以喺匿名對話傳 IG handle／電話（包括中文數字）／WhatsApp／Telegram／連結等聯絡資料。傾到啱，雙方各自撳「確認開放我嘅帳戶」先交換啦。');
-    else if (m.includes('wait_for_reply')) showErr('未收到對方回覆前，只可以主動傳 1 句紙仔。等對方回覆先可以再傳。');
-    else if (m.includes('note_pair_limit_reached')) showErr('你哋之間嘅紙仔已達上限（未互選每對象最多 15 句）。');
+    else if (m.includes('wait_for_reply')) showErr('未收到對方回覆前，最多可以主動傳 3 句紙仔。等對方回覆先可以再傳。');
+    else if (m.includes('note_pair_limit_reached')) showErr('你哋之間嘅紙仔已達上限（未互選每對象最多 30 句）。');
     else if (m.includes('note_limit_reached')) showErr('今日傳送數量已達上限，聽日再試。');
     else if (m.includes('invalid_note_length')) showErr(`紙仔要 1–${NOTE_MAX} 字。`);
     else if (m.includes('interest_closed')) showErr('互選期已結束，唔可以再傳紙仔。');
