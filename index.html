@@ -124,7 +124,7 @@
   }
   .tab-btn .ico { font-size: 21px; line-height: 1; }
   .tab-btn.active { color: var(--gold); }
-  .tab-btn .dot { position: absolute; top: 5px; right: calc(50% - 17px); width: 8px; height: 8px; border-radius: 50%; background: var(--danger); box-shadow: 0 0 0 2px rgba(12,15,29,1); }
+  .tab-btn .dot { position: absolute; top: 2px; right: calc(50% - 28px); min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--danger); color: #fff; font-size: 10.5px; font-weight: 800; line-height: 18px; text-align: center; box-shadow: 0 0 0 2px rgba(12,15,29,1); box-sizing: border-box; }
 
   /* ---------- Shared components ---------- */
   .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--rad); padding: 16px; }
@@ -584,7 +584,7 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </div>
 
-<script src="config.js?v=v2-p208"></script>
+<script src="config.js?v=v2-p209"></script>
 <script>
 'use strict';
 /* =========================================================
@@ -737,7 +737,7 @@ function bonusClaimClosed() {
   // 招募／截止登記前一定可以領；之後（開盒後）領到開盒當日 23:59:59 HKT
   return now >= bonusDeadlineTs() && now >= Date.parse(r.signup_closes_at);
 }
-const APP_VER = 'v2-p208';
+const APP_VER = 'v2-p209';
 function serverNow() { return Date.now() + state.clockOffset; }
 
 function computePhase() {
@@ -1043,8 +1043,10 @@ function renderAll() {
   renderUndoBar();
 }
 function renderNotesDot() {
-  const n = state.center?.inbox_count || 0;
-  $('notes-dot').hidden = !(n > 0);
+  const n = Number(state.center?.inbox_count) || 0;
+  const dot = $('notes-dot');
+  dot.hidden = !(n > 0);
+  dot.textContent = n > 99 ? '99+' : String(n);
 }
 function renderUndoBar() {
   const bar = $('undo-bar');
