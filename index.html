@@ -546,7 +546,7 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </div>
 
-<script src="config.js?v=v2-p192"></script>
+<script src="config.js?v=v2-p193"></script>
 <script>
 'use strict';
 /* =========================================================
@@ -690,7 +690,15 @@ function bonusDeadlineLabel() {
   const p = hkParts(r.reveals_at);
   return `${Number(p.month)}/${Number(p.day)} 23:59`;
 }
-const APP_VER = 'v2-p192';
+function bonusClaimClosed() {
+  const r = state.round;
+  if (!r) return true;
+  if (state.phase === 'closed') return true;
+  const now = serverNow();
+  // 招募／截止登記前一定可以領；之後（開盒後）領到開盒當日 23:59:59 HKT
+  return now >= bonusDeadlineTs() && now >= Date.parse(r.signup_closes_at);
+}
+const APP_VER = 'v2-p193';
 function serverNow() { return Date.now() + state.clockOffset; }
 
 function computePhase() {
@@ -1490,19 +1498,24 @@ function nextCover() {
 function heroHtml() {
   const r = state.round;
   const pm = phaseMeta();
-  const pool = state.pool && r && state.pool.round_key === r.round_key ? state.pool : null;
-  const poolN = pool ? Number(pool.total) || 0 : 0;
-  const poolF = pool ? Number(pool.female) || 0 : 0;
+  const p = state.pool;
+  const isCopy = !!(p && (p.round_key === 'qa_full' || p.is_qa_copy));
+  // 三個數分開：累積池（歷屆真數字 stats）／今屆已入池（真數字 round pool）／QA 副本（唔計真數字）
+  const realPool = (p && r && !QA && !isCopy && p.round_key === r.round_key) ? p : null;
+  const poolN = realPool ? Number(realPool.total) || 0 : 0;
+  const poolF = realPool ? Number(realPool.female) || 0 : 0;
   const cumF = state.stats ? Number(state.stats.female) || 0 : 0;
   let femHtml = '';
-  if (state.phase === 'upcoming') {
-    femHtml = `<div class="hero-female">👩 歷屆已有 <strong>${cumF.toLocaleString()}</strong> 位女仔參加過・今屆 ${esc(fmtMDHM(r.starts_at))} 開始招募</div>`;
+  if (QA) {
+    femHtml = isCopy && p
+      ? `<div class="hero-female">👩 累積池已有 <strong>${cumF.toLocaleString()}</strong> 位女仔參加過（真數字）・🧪 QA 副本 ${Number(p.total) || 0} 人（唔計真數字）</div>`
+      : `<div class="hero-female">👩 累積池已有 <strong>${cumF.toLocaleString()}</strong> 位女仔參加過（真數字）・🧪 QA 模擬（唔計真數字）</div>`;
+  } else if (state.phase === 'upcoming') {
+    femHtml = `<div class="hero-female">👩 累積池已有 <strong>${cumF.toLocaleString()}</strong> 位女仔參加過・${esc(fmtMDHM(r.starts_at))} 開始招募</div>`;
   } else if (poolN > 0) {
-    femHtml = poolF > 0
-      ? `<div class="hero-female">👩 今屆已有 <strong>${poolF.toLocaleString()}</strong> 位女仔入池・共 <strong>${poolN.toLocaleString()}</strong> 人</div>`
-      : `<div class="hero-female">🎉 今屆已有 <strong>${poolN.toLocaleString()}</strong> 人入池・等緊第一批女仔加入</div>`;
-  } else if (cumF > 0) {
-    femHtml = `<div class="hero-female">👩 歷屆已有 <strong>${cumF.toLocaleString()}</strong> 位女仔參加過・今屆啱啱開始招募</div>`;
+    femHtml = `<div class="hero-female">👩 累積池已有 <strong>${cumF.toLocaleString()}</strong> 位女仔參加過・今屆已入池 <strong>${poolN.toLocaleString()}</strong> 人${poolF > 0 ? `（女仔 ${poolF.toLocaleString()}）` : ''}</div>`;
+  } else {
+    femHtml = `<div class="hero-female">👩 累積池已有 <strong>${cumF.toLocaleString()}</strong> 位女仔參加過・今屆招募中</div>`;
   }
   return `<section class="hero">
     ${coverHtml()}
@@ -1536,7 +1549,7 @@ function timelineHtml() {
     const cls = closed ? 'done' : (i < active ? 'done' : i === active ? 'now' : '');
     return `<li class="tl-item ${cls}"><span class="tl-dot"></span><span class="tl-name">${esc(it.name)}</span><span class="tl-time">${esc(it.time)}</span></li>`;
   }).join('');
-  return `<div class="card mt12"><h3 class="section-title">🗓️ 時間軸（香港時間）</h3><ul class="timeline">${html}</ul></div>`;
+  return `<div class="card mt12"><h3 class="section-title">${QA ? '🧪 時間軸（<span class="mini-tag" style="background:rgba(56,189,248,.18);color:#bae6fd;border:1px solid rgba(56,189,248,.45);">模擬</span> QA 模擬日期・非正式活動日期）' : '🗓️ 時間軸（香港時間）'}</h3><ul class="timeline">${html}</ul></div>`;
 }
 
 function statsHtml() {
@@ -1683,7 +1696,7 @@ function joinRoundHtml() {
 function bonusHtml(center) {
   const claimed = Boolean(center.bonus_slot_claimed);
   const shared = Boolean(center.share_bonus_unlocked);
-  const closed = state.phase === 'closed' || (state.round && serverNow() >= bonusDeadlineTs());
+  const closed = bonusClaimClosed();
   return `<div class="card mt12">
     <h3 class="section-title">🎁 加碼盲盒名額（已解鎖 ${Number(center.max_slots) || 3} 格・最多 8 格）</h3>
     <p class="hint">舊人（上屆有開盒）連續參加自動 +1 格；再＋連續拆預熱盒 3 日 +1 格，合共最多 8 格。</p>
