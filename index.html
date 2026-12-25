@@ -320,16 +320,18 @@
   .note-item .from { font-size: 11.5px; color: var(--muted); margin-top: 4px; }
 
   /* ---------- Sheet / modal ---------- */
-  .backdrop { position: absolute; inset: 0; background: rgba(2, 3, 10, .72); z-index: 40; display: flex; align-items: flex-end; justify-content: center; }
-  .sheet { width: 100%; max-height: 93dvh; background: var(--bg); border: 1px solid var(--line); border-bottom: 0; border-radius: 22px 22px 0 0; display: flex; flex-direction: column; overflow: hidden; }
-  .sheet-head { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 14px 18px 10px; border-bottom: 1px solid rgba(255,255,255,.06); }
-  .sheet-title { font-size: 15px; font-weight: 900; }
+  .backdrop { position: absolute; inset: 0; background: rgba(2, 3, 10, .72); z-index: 40; display: flex; align-items: flex-end; justify-content: center; overscroll-behavior: contain; overflow: hidden; }
+  .sheet { width: 100%; max-height: min(93dvh, calc(100dvh - env(safe-area-inset-top, 0px) - 6px)); background: var(--bg); border: 1px solid var(--line); border-bottom: 0; border-radius: 22px 22px 0 0; display: flex; flex-direction: column; overflow: hidden; }
+  .sheet-head { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 14px 18px 10px; border-bottom: 1px solid rgba(255,255,255,.06); background: var(--bg); }
+  .sheet-title { font-size: 15px; font-weight: 900; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .sheet-close { width: 38px; height: 38px; border-radius: 50%; background: var(--surface2); font-size: 15px; font-weight: 800; flex: none; }
-  .sheet-body { overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 14px 18px calc(env(safe-area-inset-bottom, 0px) + 18px); }
+  .sheet-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding: 14px 18px calc(env(safe-area-inset-bottom, 0px) + 18px); }
   .modal { width: calc(100% - 36px); max-width: 380px; background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 18px; margin: auto; }
   .backdrop.center { align-items: center; }
 
   .su-progress { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: center; font-size: 12px; color: var(--muted); font-weight: 700; margin-bottom: 12px; }
+  .sheet-body:has(.su-progress) { padding-top: 0; }
+  .su-progress { position: sticky; top: 0; z-index: 5; background: var(--bg); margin: 0 -18px 12px; padding: 10px 18px; border-bottom: 1px solid rgba(255,255,255,.06); }
   .progress-track { height: 5px; background: var(--surface2); border-radius: 99px; overflow: hidden; }
   .progress-fill { height: 100%; background: linear-gradient(90deg, #ffd45a, #ff9f43); border-radius: 99px; transition: width .25s ease; }
   .su-h { font-size: 19px; font-weight: 900; margin: 2px 0 12px; }
@@ -544,7 +546,7 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </div>
 
-<script src="config.js?v=v2-p186"></script>
+<script src="config.js?v=v2-p187"></script>
 <script>
 'use strict';
 /* =========================================================
@@ -633,6 +635,7 @@ const state = {
   threadPoll: null,
   notes: [],
   reportTarget: null,
+  reportFlyThread: null,
   pool: null,
   daily: null,
   preheat: null,       // 每日預熱盲盒 state（get_preheat_state）
@@ -641,6 +644,7 @@ const state = {
   justJoined: false,
   instantRevealed: false,
   qaRejected: false,
+  qaBusy: false,
   fly: null,              // 飛紙仔 state（get_fly_state）
   flyPartners: new Set(), // 飛過紙仔嘅對象 profile_id（只作標示，唔會自動開放帳戶）
   hideName: true,         // 人格卡預設隱藏化名版本（老闆 2026-12-25 決定）
@@ -662,6 +666,17 @@ function hkParts(iso) {
 function fmtMDHM(iso) { const p = hkParts(iso); return `${Number(p.month)}/${Number(p.day)} ${p.hour}:${p.minute}`; }
 function fmtHM(iso) { const p = hkParts(iso); return `${p.hour}:${p.minute}`; }
 function fmtHMTs(ts) { return fmtHM(new Date(ts).toISOString()); }
+function fmtHKTFull(ts) {
+  try {
+    const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Hong_Kong', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(new Date(ts));
+    const g = t => (parts.find(p => p.type === t) || {}).value || '';
+    const hh = g('hour') === '24' ? '00' : g('hour');
+    return `${g('year')}/${g('month')}/${g('day')} ${hh}:${g('minute')} HKT`;
+  } catch (e) { return ''; }
+}
+function revealLabel() { return state.round ? fmtMDHM(state.round.reveals_at) : '—'; }
+function closeLabel() { return state.round ? fmtMDHM(state.round.mutual_closes_at) : '—'; }
+const APP_VER = 'v2-p187';
 function serverNow() { return Date.now() + state.clockOffset; }
 
 function computePhase() {
@@ -782,19 +797,48 @@ function toast(msg) {
 
 /* ---------- Sheet / modal ---------- */
 let sheetOnClose = null;
+let sheetKind = null;
 function openSheet(title, html, onClose) {
   sheetOnClose = onClose || null;
+  sheetKind = 'general';
   $('sheet-title').textContent = title;
   $('sheet-body').innerHTML = html;
   $('sheet-backdrop').hidden = false;
   $('sheet-body').scrollTop = 0;
 }
 function closeSheet() {
+  if (sheetKind === 'signup' && state.draft && hasDraftContent(state.draft)) {
+    // 關閉後保留草稿（PIN 除外）：清走 PIN，下次由第 1 步重新輸入
+    try {
+      state.draft.pin = ''; state.draft.pin2 = '';
+      state.suStep = 1; state.expectedStep = 1;
+      state.draftRestored = true; state.draftNeedPin = true;
+      saveSignupDraft();
+    } catch (e) {}
+  }
+  sheetKind = null;
   stopThreadPoll();
   $('sheet-backdrop').hidden = true;
   $('sheet-body').innerHTML = '';
   if (sheetOnClose) { const fn = sheetOnClose; sheetOnClose = null; fn(); }
 }
+function tryCloseSheet() {
+  if (sheetKind === 'signup' && state.draft && hasDraftContent(state.draft)) {
+    openConfirm({
+      title: '離開登記表單？',
+      body: '<p>已填寫嘅資料會保留為草稿（<strong>PIN 除外</strong>，下次要重新輸入密碼），你可以隨時返嚟繼續。</p>',
+      okLabel: '離開・保留草稿', cancelLabel: '繼續填'
+    }).then(ok => { if (ok) closeSheet(); });
+    return;
+  }
+  closeSheet();
+}
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  const modal = $('modal-backdrop');
+  if (modal && !modal.hidden) { const c = $('modal-cancel'); if (c) c.click(); else modal.hidden = true; return; }
+  if (!$('sheet-backdrop').hidden) tryCloseSheet();
+});
 function openConfirm({ title, body, okLabel = '確定', cancelLabel = '取消', danger = false }) {
   return new Promise(resolve => {
     $('modal-title').textContent = title;
@@ -880,6 +924,18 @@ async function tryRestore() {
 async function initQA() {
   const roundKey = QA_ROUND_MAP[QA_PARAM];
   if (!roundKey) return;
+  // 正式站禁止 QA 沙盒／模擬時間／測試控制：只限 GitHub Pages、Cloudflare Pages 預覽同本機
+  const host = location.hostname;
+  const qaHostOk = host === 'localhost' || host === '127.0.0.1' || host === '6b29bosschoy.github.io' || host === 'nye-2026-preview.6b-roadside-match-demo.pages.dev' || /\.pages\.dev$/i.test(host);
+  if (!qaHostOk) {
+    QA = null;
+    try {
+      const u = new URL(location.href);
+      ['qa', 'code'].forEach(k => u.searchParams.delete(k));
+      if (u.search !== location.search) history.replaceState(null, '', u.pathname + u.search + u.hash);
+    } catch (e) {}
+    return;
+  }
   let code = QS.get('code') || '';
   if (!code) { try { code = sessionStorage.getItem(QA_CODE_STORE) || ''; } catch (e) {} }
   let ok = false;
@@ -905,6 +961,7 @@ async function boot() {
   if (!BACKEND_READY) { state.booted = true; renderAll(); return; }
   await initQA();
   await Promise.all([loadPublic(), loadStats(), tryRestore()]);
+  updateDocMeta();
   await loadExtras();
   state.booted = true;
   renderAll();
@@ -961,15 +1018,29 @@ function poolStatsHtml() {
   const p = state.pool;
   if (!p || !p.round_key) return '';
   const total = Number(p.total) || 0, male = Number(p.male) || 0, female = Number(p.female) || 0;
+  const isCopy = p.round_key === 'qa_full' || !!p.is_qa_copy;
+  if (isCopy) {
+    const st = state.stats || {};
+    return `<div class="card mt12 pool-card" style="border-color:rgba(56,189,248,.35);">
+      <div class="row-between"><h3 class="section-title" style="margin:0;white-space:nowrap;flex:none;">🎭 QA 副本池</h3><span class="mini-tag" style="border:1px dashed rgba(56,189,248,.55);color:#bae6fd;">唔計真數字</span></div>
+      <div class="stat-strip">
+        <div class="stat-box total"><div class="n">${total.toLocaleString()}</div><div class="l">已複製</div></div>
+        <div class="stat-box male"><div class="n">${male.toLocaleString()}</div><div class="l">男仔</div></div>
+        <div class="stat-box female"><div class="n">${female.toLocaleString()}</div><div class="l">女仔</div></div>
+      </div>
+      <p class="female-line">👩 副本有 <strong>${female.toLocaleString()}</strong> 位女仔</p>
+      <p class="calc-note">去識別化複本：主池現時真實 ${state.stats ? `${Number(st.total) || 0} 位（男 ${Number(st.male) || 0}／女 ${Number(st.female) || 0}）` : '—'} → 副本 ${total} 位；複製時間 ${esc(p.snapshot_at ? fmtHKTFull(p.snapshot_at) : '—')}。副本只作 QA 測試，<strong>唔計入任何公開真數字</strong>，亦唔可以登入。</p>
+    </div>`;
+  }
   return `<div class="card mt12 pool-card">
-    <div class="row-between"><h3 class="section-title" style="margin:0;white-space:nowrap;flex:none;">📊 今屆池</h3><span class="muted" style="font-size:11px;">真數字 · 唔計測試帳號</span></div>
+    <div class="row-between"><h3 class="section-title" style="margin:0;white-space:nowrap;flex:none;">📊 今屆已入池</h3><span class="muted" style="font-size:11px;">真數字・唔計測試／QA</span></div>
     <div class="stat-strip">
-      <div class="stat-box total"><div class="n">${total.toLocaleString()}</div><div class="l">已入池</div></div>
-      <div class="stat-box male"><div class="n">${male.toLocaleString()}</div><div class="l">男仔</div></div>
-      <div class="stat-box female"><div class="n">${female.toLocaleString()}</div><div class="l">女仔</div></div>
+      <div class="stat-box total"><div class="n">${total.toLocaleString()}</div><div class="l">已入池（今屆）</div></div>
+      <div class="stat-box male"><div class="n">${male.toLocaleString()}</div><div class="l">男仔（今屆）</div></div>
+      <div class="stat-box female"><div class="n">${female.toLocaleString()}</div><div class="l">女仔（今屆）</div></div>
     </div>
-    <p class="female-line">👩 已有 <strong>${female.toLocaleString()}</strong> 位女仔參加</p>
-    <p class="calc-note">計法：今屆已入池嘅真實用戶（唔計測試帳號、無加底數）· 今日新增 <strong>${Number(p.today_new) || 0}</strong> 人（男 +${Number(p.today_male) || 0} · 女 +${Number(p.today_female) || 0}）· 最後更新 ${esc(p.as_of ? fmtHMTs(p.as_of) : '—')}（香港時間）</p>
+    <p class="female-line">👩 今屆已有 <strong>${female.toLocaleString()}</strong> 位女仔入池</p>
+    <p class="calc-note">計法：<strong>今屆</strong>親身入池嘅真實用戶（唔計測試帳號同 QA 副本、無加底數）· 今日新增 <strong>${Number(p.today_new) || 0}</strong> 人（男 +${Number(p.today_male) || 0} · 女 +${Number(p.today_female) || 0}）· 最後更新 ${esc(p.as_of ? fmtHMTs(p.as_of) : '—')}（香港時間）。<strong>歷屆累計登記</strong>睇「實時數字（歷屆累計）」卡。</p>
   </div>`;
 }
 function teaserHtml() {
@@ -1053,7 +1124,8 @@ function preheatHtml() {
           ${ans}
         </div>
       </div>
-      <p class="hint">化名、年齡、地區唔顯示；唔可以互選或傳訊息。除夕（12/31）晚上 8:00 全場同時開真盲盒，到時先見真章 🎆</p>`;
+      <p class="hint">化名、年齡、地區唔顯示；唔可以互選或傳訊息。${esc(revealLabel())} 全場同時開真盲盒，到時先見真章 🎆</p>
+      <p class="hint" style="color:var(--gold);font-weight:700;">🕛 聽日（香港時間 00:00）可以再拆 1 個預熱盒。</p>`;
   }
   return `<div class="card mt12 preheat-card">
     <div class="row-between"><h3 class="section-title" style="margin:0;">🎁 每日預熱盲盒</h3><span class="pill-soft">第 ${seq} 日 · 每日 1 個</span></div>
@@ -1066,14 +1138,14 @@ async function openPreheat() {
   state.busy = true;
   try {
     const res = await rpc('open_preheat_box', rkArg());
-    state.preheat = res;
-    await loadExtras();
+    if (res) state.preheat = res;
+    await reloadCenter(false); // 同步 center.preheat_bonus / max_slots / 所有頁面
     renderAll();
-    if (res && res.opened) toast('🎁 已拆今日預熱盲盒！');
+    if (state.preheat && state.preheat.opened) toast('🎁 已拆今日預熱盲盒！');
   } catch (e) {
     const m = e.message || '';
-    if (m.includes('preheat_closed')) toast('預熱盲盒只限開盒前（招募期至 12/31 20:00）。');
-    else if (m.includes('preheat_no_candidate')) toast('今日池入面暫時未有合適對象，聽日再嚟試。');
+    if (m.includes('preheat_closed')) toast(`預熱盲盒只限開盒前（${revealLabel()} 開盒前）。`);
+    else if (m.includes('preheat_no_candidate')) toast('今日池入面暫時未有合適對象（可能未有人入池）；聽日再嚟試。');
     else if (m.includes('profile_required')) toast('請先登記／登入再拆。');
     else toast('暫時未能拆盒，請稍後再試。');
   } finally { state.busy = false; }
@@ -1084,7 +1156,7 @@ function prelaunchHtml() {
   return `<div class="card mt12 prelaunch-card">
     <span class="pill-gold">🎆 除夕版預告</span>
     <h3 class="section-title" style="margin-top:8px;">${esc(fmtMDHM(state.round.starts_at))} 招募開始 · ${esc(fmtMDHM(state.round.reveals_at))} 開盒</h3>
-    <p class="section-sub">歷屆真成績：<strong>${s ? Number(s.total).toLocaleString() : '—'}</strong> 人登記 · <strong>${h ? Number(h.mutual_pairs) : '—'}</strong> 對成功互選（真數字，無加底數）。<br>填過唔使再填 —— 舊人用 PIN 登入，一㩒入局；12/26 招募一開即刻入池。</p>
+    <p class="section-sub">歷屆真成績：<strong>${s ? Number(s.total).toLocaleString() : '—'}</strong> 人登記 · <strong>${h ? Number(h.mutual_pairs) : '—'}</strong> 對成功互選（真數字，無加底數）。<br>填過唔使再填 —— 舊人用 PIN 登入，一㩒入局；${esc(fmtMDHM(state.round.starts_at))} 招募一開即刻入池。</p>
   </div>`;
 }
 function successCardHtml() {
@@ -1096,7 +1168,7 @@ function successCardHtml() {
   return `<div class="card mt12 success-card" id="success-card">
     <div class="success-head">✅ 已成功入池！你嘅盲盒已準備好</div>
     <div class="success-grid">
-      <div><span class="muted small">今屆池（真數字）</span><strong>${(Number(pool.total) || 0).toLocaleString()} 人</strong><span class="muted small">男 ${Number(pool.male) || 0} · 女 ${Number(pool.female) || 0}</span></div>
+      <div><span class="muted small">今屆已入池（真數字）</span><strong>${(Number(pool.total) || 0).toLocaleString()} 人</strong><span class="muted small">男 ${Number(pool.male) || 0} · 女 ${Number(pool.female) || 0}${state.stats ? ` ・ 歷屆累計 ${Number(state.stats.total) || 0} 人` : ''}</span></div>
       <div><span class="muted small">你嘅性格卡</span><strong>${esc(personaTag(pr.personality_self) || '未設定')}</strong><span class="muted small">${esc(pr.nickname || '')}</span></div>
     </div>
     <p class="success-cd" style="margin:10px 0 0;font-size:13px;font-weight:800;color:var(--gold);"><span id="sc-cd">⏳ 距離開盒（${esc(fmtMDHM(state.round.reveals_at))}）仲有 ${esc(countdownText(state.round.reveals_at))}</span></p>
@@ -1168,17 +1240,24 @@ async function promptInstall() {
     : '<p class="section-sub">Chrome／Edge：撳右上角 <strong>⋮</strong> → <strong>安裝應用程式／加入主畫面</strong>。如果瀏覽器未彈到安裝選項，可以先用「加入行事曆」做提醒。</p>');
 }
 async function setQaPhase(ph) {
-  if (!QA) return;
+  if (!QA || state.qaBusy) return;
+  state.qaBusy = true;
+  const names = { recruiting: '招募中（可登記・未開盒）', teaser: '開盒前 24 小時（預告生效）', revealed: '已開盒（可開盒・互選）', closed: '已結束（互選截止）' };
   try {
-    await rpc('qa_set_phase', { p_qa_code: QA.code, p_round_key: QA.roundKey, p_phase: ph });
-    await loadPublic();
-    await reloadCenter(false);
-    state.justJoined = false;
-    state.instantRevealed = false;
+    // 切換前先清走唔再適用嘅彈窗／對話／舊狀態，避免用舊階段資料操作
+    closeSheet(); stopThreadPoll();
+    state.thread = null; state.notes = []; state.undo = null; state.reportTarget = null; state.reportFlyThread = null;
+    state.justJoined = false; state.instantRevealed = false; state.preheat = null; state.daily = null; state.fly = null; state.teaser = null;
     renderAll();
-    const names = { recruiting: '招募中（可登記・未開盒）', teaser: '開盒前 24 小時（預告生效）', revealed: '已開盒（可開盒／互選）', closed: '已結束（互選截止）' };
-    toast('⏩ 已模擬時間：' + (names[ph] || ph));
+    toast('⏳ 切換模擬時間中…');
+    await rpc('qa_set_phase', { p_qa_code: QA.code, p_round_key: QA.roundKey, p_phase: ph });
+    await Promise.all([loadPublic(), loadStats()]);
+    if (state.profile) { try { state.profile = await rpc('get_my_round_profile'); } catch (e) {} }
+    await reloadCenter(false);
+    const names2 = names;
+    toast('⏩ 已模擬時間：' + (names2[ph] || ph));
   } catch (e) { toast('切換失敗：' + (e.message || '')); }
+  finally { state.qaBusy = false; renderAll(); }
 }
 async function qaFlyPair() {
   if (!QA) return;
@@ -1391,22 +1470,25 @@ function nextCover() {
 function heroHtml() {
   const r = state.round;
   const pm = phaseMeta();
-  // 首屏女性即時數：招募／開盒階段用今屆已入池女仔數；未開始就顯示歷屆女仔數
-  let heroFem = null, femLead = '已有';
+  const pool = state.pool && r && state.pool.round_key === r.round_key ? state.pool : null;
+  const poolN = pool ? Number(pool.total) || 0 : 0;
+  const poolF = pool ? Number(pool.female) || 0 : 0;
+  const cumF = state.stats ? Number(state.stats.female) || 0 : 0;
+  let femHtml = '';
   if (state.phase === 'upcoming') {
-    heroFem = state.stats ? Number(state.stats.female) || 0 : null;
-    femLead = '歷屆已有';
-  } else if (state.pool && Number.isFinite(Number(state.pool.female))) {
-    heroFem = Number(state.pool.female);
-  } else if (state.stats) {
-    heroFem = Number(state.stats.female) || 0;
+    femHtml = `<div class="hero-female">👩 歷屆已有 <strong>${cumF.toLocaleString()}</strong> 位女仔參加過・今屆 ${esc(fmtMDHM(r.starts_at))} 開始招募</div>`;
+  } else if (poolN > 0) {
+    femHtml = poolF > 0
+      ? `<div class="hero-female">👩 今屆已有 <strong>${poolF.toLocaleString()}</strong> 位女仔入池・共 <strong>${poolN.toLocaleString()}</strong> 人</div>`
+      : `<div class="hero-female">🎉 今屆已有 <strong>${poolN.toLocaleString()}</strong> 人入池・等緊第一批女仔加入</div>`;
+  } else if (cumF > 0) {
+    femHtml = `<div class="hero-female">👩 歷屆已有 <strong>${cumF.toLocaleString()}</strong> 位女仔參加過・今屆啱啱開始招募</div>`;
   }
-  const femHtml = heroFem != null ? `<div class="hero-female">👩 ${femLead} <strong>${heroFem.toLocaleString()}</strong> 位女仔${state.phase === 'upcoming' ? '參加過' : '入池'}</div>` : '';
   return `<section class="hero">
     ${coverHtml()}
     <div class="hero-k">🎆 路邊配對 · 除夕跨年限定</div>
     <h1 class="hero-title">2026 除夕戀愛盲盒</h1>
-    <div class="hero-sub">12/31 晚上 8:00 全場同時開盒 · 跨年 2027</div>
+    <div class="hero-sub">${esc(revealLabel())} 全場同時開盒 · 跨年 2027</div>
     <div class="hero-age">🔞 18+ 限定 · 只限年滿 18 歲人士參加</div>
     ${femHtml}
     <p class="hero-safe">🛡️ 互選＋雙方各自確認先交換 IG／Threads・冇人可以主動 DM 你</p>
@@ -1447,15 +1529,15 @@ function statsHtml() {
   const asOf = s.as_of ? fmtHMTs(s.as_of) : '—';
   const pairs = h ? Number(h.mutual_pairs) : null;
   return `<div class="card mt12">
-    <div class="row-between"><h3 class="section-title" style="margin:0;white-space:nowrap;flex:none;">🔥 實時數字</h3><span class="muted" style="font-size:11px;text-align:right;line-height:1.4;">最後更新 ${esc(asOf)}<br>（香港時間）</span></div>
+    <div class="row-between"><h3 class="section-title" style="margin:0;white-space:nowrap;flex:none;">📈 實時數字（歷屆累計）</h3><span class="muted" style="font-size:11px;text-align:right;line-height:1.4;">最後更新 ${esc(asOf)}<br>（香港時間）</span></div>
     <div class="stat-strip">
-      <div class="stat-box total"><div class="n">${total.toLocaleString()}</div><div class="l">累計登記</div></div>
-      <div class="stat-box male"><div class="n">${male.toLocaleString()}</div><div class="l">男仔</div></div>
-      <div class="stat-box female"><div class="n">${female.toLocaleString()}</div><div class="l">女仔</div></div>
+      <div class="stat-box total"><div class="n">${total.toLocaleString()}</div><div class="l">歷屆累計登記</div></div>
+      <div class="stat-box male"><div class="n">${male.toLocaleString()}</div><div class="l">男仔（歷屆）</div></div>
+      <div class="stat-box female"><div class="n">${female.toLocaleString()}</div><div class="l">女仔（歷屆）</div></div>
     </div>
-    <p class="female-line">👩 已有 <strong>${female.toLocaleString()}</strong> 位女仔參加</p>
-    <div class="mutual-line">💘 成功配對 <strong>${pairs == null ? '—' : pairs}</strong> 對（累計）</div>
-    <p class="calc-note">計法：累計登記＝歷屆所有已同意參加嘅真實用戶（不包括已隱藏帳號同測試帳號，無加任何底數）；成功配對＝雙方互相選擇嘅對數（累計，包括歷屆）。今日新增 <strong>${Number.isInteger(Number(s.today_new)) ? Number(s.today_new) : 0}</strong> 人。</p>
+    <p class="female-line">👩 歷屆已有 <strong>${female.toLocaleString()}</strong> 位女仔參加過</p>
+    <div class="mutual-line">💘 累計成功配對（歷屆） <strong>${pairs == null ? '—' : pairs}</strong> 對</div>
+    <p class="calc-note">計法：累計登記＝<strong>歷屆</strong>所有已同意參加嘅真實用戶（唔包已隱藏帳號、測試／QA 帳號，冇加任何底數）；成功配對＝歷屆雙方互相選擇嘅對數。今日新增 <strong>${Number.isInteger(Number(s.today_new)) ? Number(s.today_new) : 0}</strong> 人（全站）。<strong>今屆已入池人數</strong>另列喺「今屆已入池」卡，唔會同歷屆數字混淆。</p>
   </div>`;
 }
 
@@ -1466,7 +1548,7 @@ function trustHtml() {
       <span class="trust-chip">🛡️ 隨時封鎖檢舉</span>
       <span class="trust-chip">⏸ 隨時暫停刪除</span>
     </div>
-    <p class="trust-how">🎁 <strong>玩法一句：</strong>填資料入池 → 每日拆預熱盒／答紙仔題／飛紙仔 → 12/31 晚上 8:00 全場同時開盒 → 互相「想認識」→ 匿名對話 → <strong>雙方各自確認開放帳戶</strong>先交換 IG／Threads。</p>
+    <p class="trust-how">🎁 <strong>玩法一句：</strong>填資料入池 → 每日拆預熱盒／答紙仔題／飛紙仔 → ${esc(revealLabel())} 全場同時開盒 → 互相「想認識」→ 匿名對話 → <strong>雙方各自確認開放帳戶</strong>先交換 IG／Threads。</p>
     <p class="trust-dm">🔒 冇人可以主動 DM 你：開盒前冇人見到你嘅帳號；就算互選成功，都要你同對方都確認開放先會交換。</p>`;
 }
 
@@ -1475,7 +1557,7 @@ function howToHtml() {
     <summary style="padding:2px 0;">🎁 盲盒點玩？</summary>
     <ul>
       <li><strong>每日預熱盲盒</strong>：開盒前（招募期）每日登入可拆 1 個，只顯示<strong>合拍度</strong>、<strong>對方性格類型</strong>同<strong>佢答每日紙仔題嘅匿名答案</strong>；唔顯示化名／年齡／地區，唔可以互選或傳訊息。<strong>連續拆 3 日 → 除夕 +1 格</strong>（上限照舊）。</li>
-      <li><strong>基礎 3 個盲盒</strong>：12/31 晚上 8:00 <strong>全場同時開盒</strong>，最多同時睇 3 位合拍對象。</li>
+      <li><strong>基礎 3 個盲盒</strong>：${esc(revealLabel())} <strong>全場同時開盒</strong>，最多同時睇 3 位合拍對象。</li>
       <li><strong>加碼</strong>：BONUS +1 格；分享加碼 +2 格；連續參加 +1 格；連續拆預熱盒 3 日 +1 格（全部自動計入，上限 8 格；節日加碼另計）。</li>
       <li><strong>每日 3 件事（約 5 分鐘）</strong>：拆預熱盒、答每日紙仔題、飛紙仔。唔玩都唔影響配對。</li>
       <li><strong>核心流程</strong>：配對 → 雙方都撳「想認識」→ 匿名對話 → <strong>雙方各自確認「開放我嘅帳戶」</strong>→ 先交換 IG／Threads。任何一方唔確認，帳戶永遠唔會公開。</li>
@@ -1491,7 +1573,7 @@ function privacyHtml() {
     <summary>🔒 私隱說明（收集咩・分享範圍・保存期限・刪除方法）</summary>
     <p><strong>收集咩：</strong>IG／Threads 帳號、經加密雜湊嘅 4 位密碼（絕不明文儲存）、化名、性別、年齡層、身高（選填）、地區、食煙／飲酒習慣、交友目的、性格、理想對象年齡／身高、興趣。如你自願提供：WhatsApp／Email（開盒通知）、線下活動聯絡電話、行銷聯絡同意、合作夥伴分享同意。</p>
     <p><strong>用嚟做咩：</strong>計算同顯示合拍對象、支援跨裝置用 PIN 登入睇返配對。只有你另外勾咗自願同意，先用嚟通知你線下活動／節目資訊，或分享俾線下活動合作夥伴聯絡你。自願項同參加配對完全解綁，唔勾唔影響入池。</p>
-    <p><strong>分享範圍：</strong>配對對象只會睇到你嘅化名、性別、年齡層、地區、性格同興趣；IG／Threads 帳號要<strong>雙方互選，並各自確認「開放我嘅帳戶」之後</strong>先會交換，任何一方唔確認，帳戶永遠唔會公開。雙方確認開放帳戶之前，匿名對話同飛紙仔會<strong>自動攔截 IG handle、電話（包括中文數字寫法）、WhatsApp／Telegram／微信同連結</strong>，收件預覽亦唔會顯示原文。身高、食煙／飲酒習慣只用作計算合拍度，唔會向對象顯示。路邊團隊會睇到報名資料作配對同活動安排。未經你同意，我哋唔會將資料賣俾第三方。</p>
+    <p><strong>分享範圍：</strong>配對對象只會睇到你嘅化名、性別、年齡層、地區、性格同興趣；IG／Threads 帳號要<strong>雙方互選，並各自確認「開放我嘅帳戶」之後</strong>先會交換，任何一方唔確認，帳戶永遠唔會公開。一方取消確認後，對方畫面會即時隱藏你嘅帳號，匿名對話亦會重新攔截聯絡資料；<strong>但對方已經看過或截圖嘅資料無法收回</strong>。雙方確認開放帳戶之前，匿名對話同飛紙仔會<strong>自動攔截 IG handle、電話（包括中文數字寫法）、WhatsApp／Telegram／微信同連結</strong>，收件預覽亦唔會顯示原文。身高、食煙／飲酒習慣只用作計算合拍度，唔會向對象顯示。路邊團隊會睇到報名資料作配對同活動安排。未經你同意，我哋唔會將資料賣俾第三方。</p>
     <p><strong>保存期限：</strong>資料會保存至你要求刪除為止，或最遲 2027 年 3 月 31 日；之後會刪除或只保留無法識別個人嘅統計數字。路邊配對係累積池，會跨屆使用；系統會自動排除你過往屆別見過嘅對象。</p>
     <p><strong>點退出／刪除：</strong>任何時候可以喺「我的」撳「退出並刪除我嘅資料」即時刪除，或「暫停配對」。亦可 IG／Threads 私訊 @6bpodcasts，或電郵 hello@6bpodcasts.com 要求刪除、查詢或取消行銷同意。</p>
   </details>`;
@@ -1529,8 +1611,13 @@ function qaBannerHtml() {
   const here = QA.roundKey === 'qa_lock' ? 'recruit' : QA.roundKey === 'qa_live' ? 'live' : QA.roundKey === 'qa_soon' ? 'soon' : QA.roundKey === 'qa_now' ? 'now' : QA.roundKey === 'qa_full' ? 'full' : 'pre';
   const phaseNow = state.phase === 'recruiting' ? 'recruiting' : state.phase === 'locked' ? 'teaser' : state.phase === 'revealed' ? 'revealed' : state.phase === 'closed' ? 'closed' : '';
   const simRound = QA.roundKey === 'qa_now' || QA.roundKey === 'qa_full';
-  return `<div class="qa-banner">🧪 QA 測試沙盒（獨立測試池・唔計入真數字・唔影響真用戶）
-    ${here === 'full' ? `<br>🎭 <strong>真實數據副本</strong>：主池 ${state.pool && state.pool.total ? state.pool.total + ' 位' : '全部'}真實用戶嘅去識別化複本（保留配對資料；冇 IG handle／PIN／WhatsApp／Email，唔可以登入、唔計入真數字）。` : ''}
+  const phaseLabel = state.qaBusy ? '⏳ 切換中…' : state.phase === 'recruiting' ? '招募中' : state.phase === 'locked' ? '開盒前 24h 預告' : state.phase === 'revealed' ? '已開盒' : state.phase === 'closed' ? '已結束' : state.phase === 'upcoming' ? '預告模式（未開始）' : '—';
+  const snapAt = state.pool && state.pool.snapshot_at ? fmtHKTFull(state.pool.snapshot_at) : '—';
+  const st = state.stats || {};
+  const dis = state.qaBusy ? ' disabled' : '';
+  return `<div class="qa-banner ${state.qaBusy ? 'qa-busy' : ''}">🧪 QA SANDBOX・已同步 · 版本 <strong>${esc(APP_VER)}</strong> · 目前模擬：<strong>${esc(phaseLabel)}</strong> · 模擬時間：<strong>${esc(fmtHKTFull(serverNow()))}</strong>${state.qaBusy ? '<br>⏳ 切換模擬時間中，載入緊最新狀態…' : ''}<br><span style="font-weight:600;opacity:.85;">（以上係 QA 模擬日期，唔係正式活動日期；正式：12/26 00:00 招募 → 12/30 23:59 截止 → 12/31 20:00 開盒 → 1/3 23:59 截止互選）</span>
+    <br>⚠️ 模擬時間全體 QA 共用：切換會影響其他測試員；登記／登入／登出唔會重設模擬時間。
+    ${here === 'full' ? `<br>🎭 <strong>真實數據副本</strong>：主池現時真實 ${st.total ? `${Number(st.total)} 位（男 ${Number(st.male)}／女 ${Number(st.female)}）` : '—'} → 副本 ${state.pool && state.pool.total != null ? state.pool.total + ' 位' : '—'}（複製時間 ${esc(snapAt)}；唔計真數字）。副本保留配對資料，冇 IG handle／PIN／WhatsApp／Email，唔可以登入。` : ''}
     <div class="qa-links">
       <a href="?qa=now" class="${here === 'now' ? 'on' : ''}">⏩ 全流程模擬</a>
       <a href="?qa=full" class="${here === 'full' ? 'on' : ''}">🎭 真實數據副本</a>
@@ -1541,10 +1628,10 @@ function qaBannerHtml() {
     </div>
     ${simRound ? `<div class="qa-links qa-phase-row">
       <span class="qa-phase-lbl">⏩ 模擬時間（唔使等真日期）：</span>
-      <button type="button" class="${phaseNow === 'recruiting' ? 'on' : ''}" data-act="qa-phase" data-phase="recruiting">招募中</button>
-      <button type="button" class="${phaseNow === 'teaser' ? 'on' : ''}" data-act="qa-phase" data-phase="teaser">開盒前 24h</button>
-      <button type="button" class="${phaseNow === 'revealed' ? 'on' : ''}" data-act="qa-phase" data-phase="revealed">已開盒</button>
-      <button type="button" class="${phaseNow === 'closed' ? 'on' : ''}" data-act="qa-phase" data-phase="closed">已結束</button>
+      <button type="button" class="${phaseNow === 'recruiting' ? 'on' : ''}" data-act="qa-phase" data-phase="recruiting"${dis}>招募中</button>
+      <button type="button" class="${phaseNow === 'teaser' ? 'on' : ''}" data-act="qa-phase" data-phase="teaser"${dis}>開盒前 24h</button>
+      <button type="button" class="${phaseNow === 'revealed' ? 'on' : ''}" data-act="qa-phase" data-phase="revealed"${dis}>已開盒</button>
+      <button type="button" class="${phaseNow === 'closed' ? 'on' : ''}" data-act="qa-phase" data-phase="closed"${dis}>已結束</button>
     </div>
     <div class="qa-links qa-phase-row">
       <span class="qa-phase-lbl">✈️ 強制今日飛紙仔配對（UAT 幫手・兩個 QA 帳號）：</span>
@@ -1568,7 +1655,7 @@ function joinRoundHtml() {
     <div class="field" style="margin-top:10px;"><input class="text-input" id="join-whatsapp" type="tel" inputmode="tel" autocomplete="off" placeholder="💬 WhatsApp（選填）" style="margin-bottom:8px;">
       <input class="text-input" id="join-email" type="email" inputmode="email" autocomplete="off" placeholder="📧 Email（選填）"></div>
     <label class="check"><input type="checkbox" id="join-offline"><span>🎙️（自願）優先通知我 2027 路邊線下活動早鳥位（感情／命理玄學／配對交友）</span></label>
-    <button type="button" class="btn-primary" data-act="join-round" ${open ? '' : 'disabled'} style="margin-top:8px;">${open ? (preConfirm ? '🎆 預先確認參加除夕屆（12/26 自動入池）' : '🎆 一㩒入局（沿用我嘅資料）') : '今屆登記已截止'}</button>
+    <button type="button" class="btn-primary" data-act="join-round" ${open ? '' : 'disabled'} style="margin-top:8px;">${open ? (preConfirm ? `🎆 預先確認參加除夕屆（${esc(fmtMDHM(state.round.starts_at))} 自動入池）` : '🎆 一㩒入局（沿用我嘅資料）') : '今屆登記已截止'}</button>
     <p class="fine">想先改擇偶條件？去「我的」分頁修改，或者直接入局之後再改。</p>
   </div>`;
 }
@@ -1576,9 +1663,9 @@ function joinRoundHtml() {
 function bonusHtml(center) {
   const claimed = Boolean(center.bonus_slot_claimed);
   const shared = Boolean(center.share_bonus_unlocked);
-  const closed = state.phase === 'closed';
+  const closed = state.phase === 'closed' || (state.round && serverNow() >= Date.parse(state.round.mutual_closes_at));
   return `<div class="card mt12">
-    <h3 class="section-title">🎁 加碼盲盒名額（最多 ${Number(center.max_slots) || 3} 格）</h3>
+    <h3 class="section-title">🎁 加碼盲盒名額（已解鎖 ${Number(center.max_slots) || 3} 格・最多 8 格）</h3>
     ${center.streak_bonus ? `<div class="bonus-row"><div class="info">🔥 連續參加 +1 格<small>你上屆有開盒 → 今屆自動 +1 格（已計入上面最多 ${Number(center.max_slots) || 3} 格）</small></div><span class="bonus-done">已自動 ✓</span></div>` : ''}
     ${center.preheat_bonus
       ? `<div class="bonus-row"><div class="info">🎁 連續拆預熱盒 3 日 +1 格<small>已自動計入上面最多 ${Number(center.max_slots) || 3} 格</small></div><span class="bonus-done">已自動 ✓</span></div>`
@@ -1589,8 +1676,8 @@ function bonusHtml(center) {
       <button type="button" class="bonus-btn" data-act="claim-bonus" ${claimed || closed ? 'disabled' : ''}>${claimed ? '已領取 ✓' : '領取 BONUS（+1 格）'}</button>
     </div>
     <div class="bonus-row">
-      <div class="info">分享加碼 +2 格<small>下載人格卡或邀請朋友一齊玩（唔使公開化名）</small></div>
-      <button type="button" class="bonus-btn" data-act="claim-share" ${shared || closed ? 'disabled' : ''}>${shared ? '已解鎖 ✓' : '領取分享加碼（+2 格）'}</button>
+      <div class="info">邀請加碼 +2 格<small>下載人格卡或邀請朋友一齊玩（唔使公開化名；每人限領一次，唔需要公開帖文）</small></div>
+      <button type="button" class="bonus-btn" data-act="claim-share" ${shared || closed ? 'disabled' : ''}>${shared ? '已解鎖 ✓' : '領取邀請加碼（+2 格）'}</button>
     </div>
   </div>`;
 }
@@ -1639,7 +1726,7 @@ function candidateCardHtml(c) {
     ${who}
     <div class="mutual-open-box">
       <div class="mo-title">💛 互選成功！下一步：雙方各自確認開放帳戶</div>
-      <p class="mo-text">你哋可以繼續匿名對話；<strong>雙方都各自撳「確認開放我嘅帳戶」</strong>，先會見到對方 IG／Threads。任何一方唔確認，帳戶永遠唔會公開。</p>
+      <p class="mo-text">你哋可以繼續匿名對話；<strong>雙方都各自撳「確認開放我嘅帳戶」</strong>，先會見到對方 IG／Threads。任何一方唔確認，帳戶永遠唔會公開。取消確認後對方畫面會即時隱藏，但<strong>已經看過或截圖嘅資料無法收回</strong>。</p>
       <div class="open-status">
         <div>你：${myOpen ? '<span class="yes">✅ 已確認開放</span>' : '<span class="no">⏳ 未確認</span>'}</div>
         <div>對方：${theirOpen ? '<span class="yes">✅ 已確認開放</span>' : '<span class="no">⏳ 未確認</span>'}</div>
@@ -1694,6 +1781,7 @@ function mutualCardHtml(c) {
     </div>
     <div class="handle-row"><span class="lbl">對方 ${handlePlatformLabel(platform)} 帳號（雙方已確認開放）</span><span class="val">${esc(handle)}</span></div>
     ${handleLinksHtml(handle, platform)}
+    <button type="button" class="link-btn" data-act="report-invalid-handle" data-id="${esc(c.profile_id)}" style="font-size:12px;color:var(--muted);text-decoration:underline;padding:4px 0;">搵唔到呢個帳號？回報路邊</button>
     <div class="duo-btns">
       <button type="button" class="btn-ghost-2" data-act="note" data-id="${esc(c.profile_id)}">💌 匿名對話</button>
       <button type="button" class="btn-ghost-2" data-act="close-account" data-id="${esc(c.profile_id)}" ${mutualClosed ? 'disabled' : ''}>↩️ 取消開放帳戶</button>
@@ -1820,7 +1908,7 @@ function flyCardHtml() {
   const errEl = '<p class="error fly-error" role="alert" hidden></p>';
   if (!enabled) {
     return `<div class="card mt12 fly-card">${header}${intro}
-      <p class="fly-status good">你已關閉接收飛紙仔：系統唔會派新紙仔俾你，你亦唔會收到人哋嘅紙仔。</p>${toggleBtn}
+      <p class="fly-status good">⏸ 你已暫停接收飛紙仔：系統唔會派新紙仔俾你，你亦唔會收到人哋嘅紙仔；之前開始嘅對話仍然保留（封存前可睇返）。</p>${toggleBtn}
       ${today || incoming.length || outgoing.length ? '<p class="hint">之前已開始嘅紙仔對話仍然可以喺下面睇返。</p>' : ''}
       ${today ? flyThreadHtml(today, false, false) : ''}
       ${outgoing.map(t => flyThreadHtml(t, false, false)).join('')}
@@ -1843,25 +1931,27 @@ function flyThreadHtml(t, isIncoming, active) {
   const code = o.code || '紙仔旅人';
   const msgs = Array.isArray(t.messages) ? t.messages : [];
   const myCount = Number(t.my_count) || 0, total = Number(t.total) || 0;
-  const canReply = !!t.can_send && !!active && !!state.fly && state.fly.enabled !== false;
+  const enabled = !state.fly || state.fly.enabled !== false;
+  const canReply = !!t.can_send && !!active && enabled;
   const msgsHtml = msgs.length
     ? `<div class="msg-list fly-messages">${msgs.map(m => `<div class="msg ${m.from_me ? 'me' : 'them'}">${esc(m.body)}<span class="msg-time">${esc(m.at ? fmtMDHM(m.at) : '')}</span></div>`).join('')}</div>`
     : '';
   let status;
   if (t.sealed) status = `🔒 已封存：來回 3 輪（${total} 句）完滿結束，唔可以再飛。`;
-  else if (!active) status = '已封存（飛紙仔只限開盒前）。';
+  else if (!active) status = '🔒 已封存（飛紙仔只限開盒前；開盒後已封存，只可以睇返）。';
+  else if (!enabled) status = '⏸ 你已暫停接收飛紙仔（對話保留；重新開啟「接收飛紙仔」可以繼續）。';
   else if (canReply) status = myCount === 0 ? '寫低你想講嘅第一句（120 字內）。' : `可以回覆 1 句（你已飛 ${myCount} / 3 張）。`;
-  else if (myCount >= 3) status = '你已飛咗 3 張，等對方回覆。';
+  else if (myCount >= 3) status = '等對方回覆中…（你已飛 3 / 3 張）';
   else status = `等對方回覆中…（已飛 ${total} / 6 句；對方回覆後先可以再飛，每人最多 3 張）`;
   const form = canReply
     ? `<div class="fly-form">
         <textarea class="text-input" id="fly-input-${esc(t.id)}" maxlength="120" rows="2" placeholder="${myCount === 0 ? '匿名紙仔第一句（120 字內・唔可以留 IG／電話／連結）' : '回覆 1 句（120 字內・唔可以留 IG／電話／連結）'}"></textarea>
         <button type="button" class="note-send" data-act="fly-send" data-thread="${esc(t.id)}">✈️ 飛紙仔</button>
       </div>` : '';
-  const safety = !t.sealed && o.profile_id ? `<div class="safety-row">
-      <button type="button" class="btn-safety" data-act="block" data-id="${esc(o.profile_id)}">🚫 封鎖</button>
-      <button type="button" class="btn-safety danger" data-act="report" data-id="${esc(o.profile_id)}">🚩 檢舉</button>
-    </div>` : '';
+  const safety = `<div class="safety-row">
+      <button type="button" class="btn-safety" data-act="fly-block" data-thread="${esc(t.id)}">🚫 封鎖</button>
+      <button type="button" class="btn-safety danger" data-act="fly-report" data-thread="${esc(t.id)}">🚩 檢舉</button>
+    </div>`;
   return `<div class="fly-thread ${t.sealed ? 'sealed' : ''}" data-fly="${esc(t.id)}">
     <div class="fly-meta">
       <div class="avatar">✉️</div>
@@ -2013,7 +2103,7 @@ function renderProfile() {
         <button type="button" class="btn-ghost" data-act="toggle-prefs" style="flex:1;">✏️ 擇偶條件有變？修改設定</button>
         <button type="button" class="btn-ghost" data-act="toggle-pause" style="flex:1;">${paused ? '▶️ 恢復配對' : '⏸ 暫停配對'}</button>
       </div>
-      <p class="hint">${paused ? '⏸ 現時已暫停：你唔會出現喺其他人嘅盲盒，亦唔會收到新配對；狀態會保留，隨時可以恢復。' : '⏸ 想靜一靜？隨時可以暫停配對（即時生效），或者喺下面 🗑️ 刪除資料。'}</p>
+      <p class="hint">${paused ? '⏸ 已暫停配對：你唔會出現喺其他人嘅盲盒、預熱盒同飛紙仔，亦唔會收到新配對；狀態會保留（重新登入都有效），隨時可以恢復。現有對話同配對紀錄會保留，但暫停期間唔會更新。' : '⏸ 想靜一靜？暫停配對即時生效：你唔會出現喺其他人嘅盲盒、預熱盒同飛紙仔，亦唔會收到新配對；現有對話紀錄保留，恢復後重新入池。'}</p>
       <div class="row-between" style="margin-top:8px;gap:8px;">
         <button type="button" class="btn-ghost" data-act="toggle-public-preview" style="flex:1;">👀 其他人睇到嘅我${state.publicPreview ? '（收埋）' : ''}</button>
       </div>
@@ -2113,7 +2203,7 @@ function shareDraftText() {
   const first = persona ? `我係${persona}型 🎆` : '我係路邊配對嘅除夕盲盒玩家 🥂';
   const url = new URL(SITE);
   url.searchParams.set('utm_source', 'threads_share');
-  return `${first}\n2026 除夕戀愛盲盒，12/31 晚上 8:00 開盒，跨年 2027！\n唔使公開相 · 雙方互選先交換 IG / Threads\n👉 ${url.href}\n\n#路邊配對 #除夕盲盒 #路邊Podcasts`;
+  return `${first}\n2026 除夕戀愛盲盒，${revealLabel()} 全場同時開盒，跨年 2027！\n唔使公開相 · 雙方互選先交換 IG / Threads\n👉 ${url.href}\n\n#路邊配對 #除夕盲盒 #路邊Podcasts`;
 }
 function prepareShareLink() {
   const a = $('share-threads');
@@ -2210,7 +2300,7 @@ function renderShareCard() {
   // 底部
   ctx.fillStyle = '#ffd45a';
   ctx.font = '900 40px "Noto Sans TC", "PingFang HK", sans-serif';
-  ctx.fillText('12/31 晚上 8:00 開盒', W / 2, 1160);
+  ctx.fillText(`${revealLabel()} 開盒`, W / 2, 1160);
   ctx.fillStyle = 'rgba(248,250,252,0.85)';
   ctx.font = '500 32px "Noto Sans TC", "PingFang HK", sans-serif';
   ctx.fillText('match.6bpodcasts.com', W / 2, 1215);
@@ -2268,19 +2358,20 @@ function readSignupDraft() {
 function clearSignupDraft() { try { localStorage.removeItem(SIGNUP_DRAFT_KEY); } catch (e) {} }
 function openSignup() {
   if (!signupOpen()) { toast(state.phase === 'upcoming' && state.round ? `招募期仲未開始，${fmtMDHM(state.round.starts_at)} 開始。` : '今屆新登記已截止。'); return; }
-  // 同一個 session 內關閉再開：直接用記憶體入面嘅草稿（PIN 都仲喺度）；頁面 reload 後先用 localStorage 草稿（冇 PIN，要重新輸入）
+  // 同一個 session 內關閉再開：用記憶體草稿（PIN 唔保留，要重新輸入）；頁面 reload 後用 localStorage 草稿（同樣冇 PIN）
   const mem = (state.draft && hasDraftContent(state.draft))
-    ? { draft: state.draft, step: state.suStep, extra: state.suExtra || newSuExtra(), needPin: false }
+    ? { draft: state.draft, step: state.suStep, extra: state.suExtra || newSuExtra(), needPin: !state.draft.pin }
     : null;
   const saved = readSignupDraft();
   const use = mem || saved;
   if (use) {
     state.draft = { ...newDraft(), ...use.draft };
+    state.draft.pin = ''; state.draft.pin2 = '';
     state.suStep = Math.min(3, Math.max(1, Number(use.step) || 1));
     state.suExtra = { ...newSuExtra(), ...(use.extra || {}) };
     state.draftRestored = true;
-    state.draftNeedPin = !!use.needPin;
-    if (use.needPin) state.suStep = 1;
+    state.draftNeedPin = !!use.needPin || !state.draft.pin;
+    if (state.draftNeedPin) state.suStep = 1;
   } else {
     state.draft = newDraft();
     state.suStep = 1;
@@ -2290,8 +2381,9 @@ function openSignup() {
   }
   state.handleCheck = { value: '', status: '' };
   openSheet('參加 2026 除夕戀愛盲盒', '<div id="su-root"></div>');
+  sheetKind = 'signup';
   renderSignupStep();
-  if (use) toast('💾 幫你留返上次填到嘅嘢，可以繼續。');
+  if (use) toast('💾 幫你留返上次填到嘅嘢（PIN 除外），可以繼續。');
   track('signup_start');
 }
 function suOpts(group, list, cur) {
@@ -2332,7 +2424,7 @@ function renderSignupStep() {
       <div class="field" id="f-drinking"><span class="field-label">飲酒習慣 <span class="req">*</span> <span class="opt-tag">只計合拍度・對方睇唔到</span></span>${suOpts('drinking', DRINK_OPTIONS, d.drinking)}</div>`;
   } else {
     title = '性格・興趣・同意';
-    sub = '最後一步！揀完就可以加入 2026 除夕戀愛盲盒（12/31 晚上 8:00 開盒）。';
+    sub = `最後一步！揀完就可以加入 2026 除夕戀愛盲盒（${revealLabel()} 開盒）。`;
     const pSelf = PERSONALITY_KEYS.map(k => `<button type="button" class="opt-btn ${d.personalitySelf === k ? 'on' : ''}" data-act="su-pick" data-group="personalitySelf" data-value="${k}" style="flex:1 1 46%;text-align:left;padding:11px 12px;"><strong>${PERSONALITIES[k].emoji} ${PERSONALITIES[k].label}</strong><br><span style="font-size:11px;color:var(--muted);font-weight:500;">${PERSONALITIES[k].desc}</span></button>`).join('');
     const pWant = [...PERSONALITY_KEYS, 'any'].map(k => `<button type="button" class="opt-btn ${d.personalityWant.includes(k) ? 'on' : ''}" data-act="su-pick" data-group="personalityWant" data-value="${k}" style="flex:1 1 46%;text-align:left;padding:11px 12px;"><strong>${PERSONALITIES[k].emoji} ${PERSONALITIES[k].label}</strong></button>`).join('');
     const its = INTERESTS.map(it => `<button type="button" class="chip ${d.interests.includes(it) ? 'on' : ''}" data-act="su-pick" data-group="interests" data-value="${esc(it)}">${esc(interestTag(it))}</button>`).join('');
@@ -2535,7 +2627,9 @@ async function submitSignup() {
     closeSheet();
     switchTab('blindbox');
     renderAll();
-    toast(`🎆 ${d.nick.trim()}，已成功加入 2026 除夕戀愛盲盒！`);
+    toast(`🎆 ${d.nick.trim()}，已成功入池！${state.preheat && state.preheat.active && !state.preheat.opened ? '拆埋今日預熱盲盒睇下合拍度 🎁' : '等開盒！'}`);
+    // 首次登記即時引導去預熱盲盒
+    setTimeout(() => { const pc = document.querySelector('.preheat-card'); if (pc) { try { pc.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {} } }, 450);
     track('signup_complete', { personality: d.personalitySelf });
   } catch (e) {
     suError(mapSignupError(e.message));
@@ -2647,7 +2741,7 @@ async function doJoinRound() {
     state.justJoined = true;
     state.instantRevealed = false;
     renderAll();
-    toast(state.phase === 'upcoming' ? '✅ 已預先確認！12/26 00:00 招募一開始會自動入池。' : '🎆 已一㩒入局！等 12/31 晚上 8:00 開盒。');
+    toast(state.phase === 'upcoming' ? `✅ 已預先確認！${fmtMDHM(state.round.starts_at)} 招募一開始會自動入池。` : `🎆 已一㩒入局！等 ${revealLabel()} 全場同時開盒。`);
   } catch (e) {
     const m = e.message || '';
     if (m.includes('registration_closed')) toast('今屆登記已截止。');
@@ -2770,14 +2864,17 @@ async function doClaimBonus(kind) {
   if (state.busy) return;
   state.busy = true;
   try {
-    if (kind === 'bonus') await rpc('claim_bonus_slot', {});
-    else await rpc('claim_share_bonus', {});
+    if (kind === 'bonus') await rpc('claim_bonus_slot', { ...rkArg() });
+    else await rpc('claim_share_bonus', { ...rkArg() });
     await reloadCenter(false);
     renderAll();
     track('bonus_claim', { channel: kind });
-    toast(kind === 'bonus' ? '🎁 已領取 BONUS（+1 格）！' : '🎁 已解鎖分享加碼（+2 格）！');
-  } catch (e) { toast('暫時未能領取，請稍後再試。'); }
-  finally { state.busy = false; }
+    toast(kind === 'bonus' ? '🎁 已領取 BONUS（+1 格）！' : '🎁 已解鎖邀請加碼（+2 格）！');
+  } catch (e) {
+    const m = e.message || '';
+    if (m.includes('bonus_closed')) { toast('活動已結束，加碼已截止領取。'); await reloadCenter(false); renderAll(); }
+    else toast('暫時未能領取，請稍後再試。');
+  } finally { state.busy = false; }
 }
 async function doPause() {
   if (!state.profile || state.busy) return;
@@ -2789,7 +2886,7 @@ async function doPause() {
     state.profile.matching_paused = next;
     await reloadCenter(false);
     renderAll();
-    toast(next ? '已暫停配對，你唔會出現喺其他人嘅盲盒。' : '已恢復配對。');
+    toast(next ? '⏸ 已暫停配對：你唔會出現喺其他人嘅盲盒／預熱盒／飛紙仔，亦唔會收到新配對；現有對話紀錄保留。' : '▶️ 已恢復配對：重新入池，之後嘅開盒會再見到你。');
   } catch (e) { toast('暫時未能更新配對狀態，請稍後再試。'); }
   finally { state.busy = false; }
 }
@@ -2828,12 +2925,31 @@ function refreshThreadMsgsOnly() {
   box.scrollTop = box.scrollHeight;
   return true;
 }
+function openStatusMismatch(targetId, st) {
+  if (!st || !st.ok) return false;
+  const c = findCandidate(targetId);
+  if (!c) return false;
+  const wantHandle = st.both_open ? (st.threads_handle || null) : null;
+  return (!!c.mutual !== !!st.mutual) || (!!c.my_open !== !!st.my_open) || (!!c.their_open !== !!st.their_open) || ((c.threads_handle || null) !== wantHandle);
+}
+async function syncOpenStatus(targetId, st) {
+  // 對方確認／撤回確認／封鎖：即刻拉最新 center，雙方畫面即時隱藏或顯示帳戶資料
+  if (!openStatusMismatch(targetId, st)) return false;
+  await reloadCenter(false);
+  if (!state.thread || state.thread.targetId !== targetId) return true;
+  if ($('th-root')) renderThread();
+  renderAll();
+  return true;
+}
 function startThreadPoll(targetId) {
   stopThreadPoll();
   state.threadPoll = setInterval(async () => {
     if (!state.thread || state.thread.targetId !== targetId || !$('th-root') || state.busy) return;
     try {
-      const rows = await rpc('round_get_notes', { p_target: targetId });
+      const [rows, st] = await Promise.all([
+        rpc('round_get_notes', { p_target: targetId, ...rkArg() }),
+        rpc('round_get_open_status', { p_target: targetId, ...rkArg() }).catch(() => null)
+      ]);
       // await 期間可能已經傳送咗新訊息或轉咗對話：再檢查一次，唔好用舊資料蓋新狀態
       if (state.busy || !state.thread || state.thread.targetId !== targetId || !$('th-root')) return;
       const next = Array.isArray(rows) ? rows : [];
@@ -2843,6 +2959,7 @@ function startThreadPoll(targetId) {
         // 對話開緊＝已讀：有新訊息都即時標記已讀
         if (next.some(n => !n.sender_is_me)) markThreadRead(targetId);
       }
+      if (st) await syncOpenStatus(targetId, st);
     } catch (e) { /* 背景更新失敗唔打擾用家 */ }
   }, 5000);
 }
@@ -2869,9 +2986,13 @@ async function openThread(targetId) {
   startThreadPoll(targetId);
   markThreadRead(targetId);
   try {
-    const rows = await rpc('round_get_notes', { p_target: targetId });
+    const [rows, st] = await Promise.all([
+      rpc('round_get_notes', { p_target: targetId, ...rkArg() }),
+      rpc('round_get_open_status', { p_target: targetId, ...rkArg() }).catch(() => null)
+    ]);
     if (!state.thread || state.thread.targetId !== targetId) return;
     state.notes = Array.isArray(rows) ? rows : [];
+    if (st && openStatusMismatch(targetId, st)) await reloadCenter(false);
   } catch { if (!state.thread || state.thread.targetId !== targetId) return; state.notes = []; }
   renderThread();
 }
@@ -2937,7 +3058,8 @@ function renderThread() {
         : `<button type="button" class="btn-primary-2" data-act="open-account" data-id="${esc(c.profile_id)}" ${closed ? 'disabled' : ''}>🔓 確認開放我嘅帳戶</button>`}</div>
     </div>` : ''}
     ${c?.threads_handle ? `<div class="handle-row" style="margin-top:12px;"><span class="lbl">已互選・雙方已確認開放（${esc(handlePlatformLabel(c.handle_platform || 'threads'))}）</span><span class="val">${esc(c.threads_handle)}</span></div>
-      ${handleLinksHtml(c.threads_handle, c.handle_platform || 'threads')}` : ''}
+      ${handleLinksHtml(c.threads_handle, c.handle_platform || 'threads')}
+      <button type="button" class="link-btn" data-act="report-invalid-handle" data-id="${esc(state.thread.targetId)}" style="font-size:12px;color:var(--muted);text-decoration:underline;padding:4px 0;">搵唔到呢個帳號？回報路邊</button>` : ''}
     <div class="safety-row">
       <button type="button" class="btn-safety" data-act="block" data-id="${esc(state.thread.targetId)}">🚫 封鎖</button>
       <button type="button" class="btn-safety danger" data-act="report" data-id="${esc(state.thread.targetId)}">🚩 檢舉</button>
@@ -2990,7 +3112,7 @@ async function sendNote(body) {
   const ta0 = $('th-input'); if (ta0) ta0.value = '';
   const localNote = { id: sent?.id || ('local-' + Date.now()), sender_is_me: true, body: sent?.body || text, created_at: sent?.created_at || new Date().toISOString() };
   try {
-    const rows = await rpc('round_get_notes', { p_target: t.targetId });
+    const rows = await rpc('round_get_notes', { p_target: t.targetId, ...rkArg() });
     state.notes = Array.isArray(rows) ? rows : state.notes.concat([localNote]);
     await reloadCenter(false);
     renderThread();
@@ -3004,31 +3126,70 @@ async function sendNote(body) {
 }
 
 /* ---------- Report / block ---------- */
-function openReport(id) {
-  const c = findCandidate(id);
-  state.reportTarget = id;
-  openSheet(`🚩 檢舉 · ${c?.nickname || '呢位對象'}`, `
-    <p class="section-sub">提交後路邊團隊會核查呢個帳號。提交檢舉會同時封鎖對方（雙方唔會再見到大家）。<strong style="color:var(--text);">對方唔會知係你檢舉</strong>，亦唔會見到你嘅身份。</p>
+function reportFormHtml(prefixText, presetReason, placeholder) {
+  return `
+    <p class="section-sub">${prefixText}提交後路邊團隊會核查呢個帳號；提交會同時封鎖對方（雙方唔會再見到大家）。<strong style="color:var(--text);">對方唔會知係你檢舉</strong>，亦唔會見到你嘅身份。</p>
     <div class="field" style="margin-top:12px;"><label for="rp-reason">檢舉原因 <span class="req">*</span></label>
       <select class="text-input" id="rp-reason">
         <option value="">請揀一個原因</option>
-        ${REPORT_REASONS.map(r => `<option value="${esc(r)}">${esc(r)}</option>`).join('')}
+        ${REPORT_REASONS.map(r => `<option value="${esc(r)}"${r === presetReason ? ' selected' : ''}>${esc(r)}</option>`).join('')}
       </select></div>
     <div class="field"><label for="rp-detail">補充詳情 <span class="opt-tag">（選填，最多 300 字）</span></label>
-      <textarea class="text-input" id="rp-detail" rows="3" maxlength="300" placeholder="例如：個 IG 搵唔到、帳號似假 AC…"></textarea></div>
+      <textarea class="text-input" id="rp-detail" rows="3" maxlength="300" placeholder="${esc(placeholder)}"></textarea></div>
     <p class="error" id="rp-error" role="alert" hidden></p>
-    <button type="button" class="btn-primary" data-act="submit-report">確認提交檢舉</button>`);
+    <button type="button" class="btn-primary" data-act="submit-report">確認提交${presetReason ? '回報' : '檢舉'}</button>`;
+}
+function openReport(id, presetInvalid) {
+  const c = findCandidate(id);
+  state.reportTarget = id;
+  state.reportFlyThread = null;
+  if (presetInvalid) {
+    openSheet(`🚩 回報無效帳號 · ${c?.nickname || '呢位對象'}`, reportFormHtml('對方嘅 IG／Threads handle 搵唔到？', '冒認身份或可疑帳號', '例如：個 IG／Threads handle 搵唔到'));
+  } else {
+    openSheet(`🚩 檢舉 · ${c?.nickname || '呢位對象'}`, reportFormHtml('', '', '例如：個 IG 搵唔到、帳號似假 AC…'));
+  }
+}
+function flyCodeByThread(threadId) {
+  const f = state.fly;
+  const ths = [f && f.today, ...((f && f.incoming) || []), ...((f && f.outgoing) || [])].filter(Boolean);
+  const t = ths.find(x => x.id === threadId);
+  return (t && t.other && t.other.code) || '紙仔旅人';
+}
+function openFlyReport(threadId) {
+  state.reportTarget = null;
+  state.reportFlyThread = threadId;
+  openSheet(`🚩 檢舉 · ${flyCodeByThread(threadId)}`, reportFormHtml('', '', '例如：內容不當、留下聯絡方法…'));
+}
+async function doFlyBlock(threadId) {
+  const ok = await openConfirm({
+    title: '封鎖呢位紙仔對象？',
+    body: `<p>封鎖「${esc(flyCodeByThread(threadId))}」之後，雙方唔會再見到呢張紙仔對話，亦唔會再被配對到大家。</p>`,
+    okLabel: '確認封鎖', cancelLabel: '取消', danger: true
+  });
+  if (!ok) return;
+  try {
+    const saved = await rpc('fly_block_or_report', { p_thread_id: threadId, p_reason: '用戶主動封鎖', p_is_report: false, ...rkArg() });
+    if (saved !== true) throw new Error('not_saved');
+    if (!$('sheet-backdrop').hidden) closeSheet();
+    await reloadCenter(false);
+    renderAll();
+    toast('已封鎖，雙方唔會再見到呢張紙仔。');
+  } catch (e) { toast('暫時未能封鎖，請稍後再試。'); }
 }
 async function submitReport() {
   const id = state.reportTarget;
+  const flyThread = state.reportFlyThread;
   const reason = $('rp-reason')?.value || '';
   const detail = ($('rp-detail')?.value || '').trim();
   const errEl = $('rp-error');
   if (!reason) { if (errEl) { errEl.textContent = '請揀一個檢舉原因。'; errEl.hidden = false; } return; }
   try {
-    const ok = await rpc('round_block_or_report', { p_target_profile: id, p_reason: reason, p_is_report: true, p_detail: detail || null, ...rkArg() });
+    const ok = flyThread
+      ? await rpc('fly_block_or_report', { p_thread_id: flyThread, p_reason: reason, p_is_report: true, p_detail: detail || null, ...rkArg() })
+      : await rpc('round_block_or_report', { p_target_profile: id, p_reason: reason, p_is_report: true, p_detail: detail || null, ...rkArg() });
     if (ok !== true) throw new Error('not_saved');
     state.reportTarget = null;
+    state.reportFlyThread = null;
     closeSheet();
     await reloadCenter(false);
     renderAll();
@@ -3152,7 +3313,17 @@ document.addEventListener('click', async e => {
   if (act === 'fly-send') { await doFlySend(btn.dataset.thread); return; }
   if (act === 'fly-toggle') { await doFlyToggle(btn.dataset.on === '1'); return; }
   if (act === 'open-account') { await doSetOpen(id, true); return; }
-  if (act === 'close-account') { await doSetOpen(id, false); return; }
+  if (act === 'close-account') {
+    openConfirm({
+      title: '取消確認開放帳戶？',
+      body: '<p>取消後，對方畫面會即時隱藏你嘅 IG／Threads，匿名對話亦會重新攔截聯絡資料。<br><strong>但對方已經看過或截圖嘅資料無法收回。</strong></p>',
+      okLabel: '確認取消開放', cancelLabel: '保留', danger: true
+    }).then(ok => { if (ok) doSetOpen(id, false); });
+    return;
+  }
+  if (act === 'fly-block') { await doFlyBlock(btn.dataset.thread); return; }
+  if (act === 'fly-report') { openFlyReport(btn.dataset.thread); return; }
+  if (act === 'report-invalid-handle') { openReport(id, true); return; }
   if (act === 'toggle-hide-name') { state.hideName = !state.hideName; renderProfile(); return; }
   if (act === 'toggle-public-preview') { state.publicPreview = !state.publicPreview; renderProfile(); return; }
   if (act === 'save-notify') { await saveNotify(true); return; }
@@ -3257,8 +3428,8 @@ document.addEventListener('click', async e => {
 });
 
 /* Sheet / modal backdrop close */
-$('sheet-close').addEventListener('click', closeSheet);
-$('sheet-backdrop').addEventListener('click', e => { if (e.target === $('sheet-backdrop')) closeSheet(); });
+$('sheet-close').addEventListener('click', tryCloseSheet);
+$('sheet-backdrop').addEventListener('click', e => { if (e.target === $('sheet-backdrop')) tryCloseSheet(); });
 $('modal-backdrop').addEventListener('click', e => { if (e.target === $('modal-backdrop')) { $('modal-backdrop').hidden = true; } });
 $('undo-btn').addEventListener('click', doUndoSkip);
 
@@ -3280,12 +3451,36 @@ function tick() {
 }
 setInterval(tick, 1000);
 
+function updateDocMeta() {
+  if (!state.round) return;
+  try {
+    const rl = revealLabel();
+    document.title = `路邊配對 · 2026 除夕戀愛盲盒（${rl} 開盒・跨年 2027）`;
+    const d = document.querySelector('meta[name="description"]');
+    if (d) d.setAttribute('content', `路邊配對 2026 除夕戀愛盲盒：唔使公開相、雙方互選先交換 IG / Threads。${rl} 全場同時開盒，跨年 2027。`);
+  } catch (e) {}
+}
+
 setInterval(async () => {
   if (!state.booted || !BACKEND_READY) return;
   await loadPublic();
+  updateDocMeta();
   if (state.tab === 'blindbox') renderBlindbox();
   else if (state.tab === 'profile') { /* no need */ }
 }, 60000);
+
+// 已開盒期間每 20 秒同步 center（新紙仔／未讀、對方撤回開放、互選狀態），背景唔打擾輸入焦點
+setInterval(async () => {
+  if (document.visibilityState !== 'visible' || !state.booted || !state.profile || state.busy || state.qaBusy) return;
+  if (!$('modal-backdrop').hidden || state.phase !== 'revealed') return;
+  try {
+    const prev = JSON.stringify(state.center);
+    await reloadCenter(false);
+    if (state.thread && !$('sheet-backdrop').hidden) { renderThread(); return; }
+    if (!$('sheet-backdrop').hidden) return;
+    if (JSON.stringify(state.center) !== prev) renderAll();
+  } catch (e) {}
+}, 20000);
 
 setInterval(() => { if (document.visibilityState === 'visible') loadStats().then(() => { if (state.tab === 'blindbox') renderBlindbox(); }); }, 60000);
 document.addEventListener('visibilitychange', () => {

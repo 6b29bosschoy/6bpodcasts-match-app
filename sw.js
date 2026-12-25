@@ -1,5 +1,5 @@
 /* 路邊配對 2.0 · 輕量 Service Worker（PWA：離線提示頁 + 靜態資源快取） */
-const CACHE = 'rd-match-v2-15';
+const CACHE = 'rd-match-v2-16';
 const SHELL = ['./', './index.html', './config.js', './manifest.webmanifest', './offline.html', './assets/logo.jpg', './assets/cover-1.webp', './assets/cover-2.webp', './assets/cover-3.webp', './assets/icon-192.png', './assets/icon-512.png', './assets/apple-touch-icon.png'];
 
 self.addEventListener('install', event => {
