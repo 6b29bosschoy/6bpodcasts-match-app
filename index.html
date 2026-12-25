@@ -546,7 +546,7 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </div>
 
-<script src="config.js?v=v2-p187"></script>
+<script src="config.js?v=v2-p188"></script>
 <script>
 'use strict';
 /* =========================================================
@@ -676,7 +676,21 @@ function fmtHKTFull(ts) {
 }
 function revealLabel() { return state.round ? fmtMDHM(state.round.reveals_at) : '—'; }
 function closeLabel() { return state.round ? fmtMDHM(state.round.mutual_closes_at) : '—'; }
-const APP_VER = 'v2-p187';
+function bonusDeadlineTs() {
+  const r = state.round;
+  if (!r) return 0;
+  try {
+    const d = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Hong_Kong', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(r.reveals_at));
+    return Date.parse(d + 'T00:00:00+08:00') + 86400000; // 開盒當日 23:59:59 HKT 之後截止
+  } catch (e) { return 0; }
+}
+function bonusDeadlineLabel() {
+  const r = state.round;
+  if (!r) return '—';
+  const p = hkParts(r.reveals_at);
+  return `${Number(p.month)}/${Number(p.day)} 23:59`;
+}
+const APP_VER = 'v2-p188';
 function serverNow() { return Date.now() + state.clockOffset; }
 
 function computePhase() {
@@ -1095,6 +1109,7 @@ function dailyPromptHtml() {
 function preheatHtml() {
   const p = state.preheat;
   if (!state.profile || !p || !p.active) return '';
+  const afterReveal = !!(state.round && serverNow() >= Date.parse(state.round.reveals_at));
   const seq = Number(p.seq) || 1;
   const streak = Number(p.streak) || 0;
   const bonus = !!p.bonus;
@@ -1124,7 +1139,7 @@ function preheatHtml() {
           ${ans}
         </div>
       </div>
-      <p class="hint">化名、年齡、地區唔顯示；唔可以互選或傳訊息。${esc(revealLabel())} 全場同時開真盲盒，到時先見真章 🎆</p>
+      <p class="hint">化名、年齡、地區唔顯示；唔可以互選或傳訊息。${afterReveal ? `🎆 真盲盒已開！每日返嚟仲可以抽多 1 個預熱盒（直到 ${esc(closeLabel())} 互選截止）。` : `${esc(revealLabel())} 全場同時開真盲盒，到時先見真章 🎆`}</p>
       <p class="hint" style="color:var(--gold);font-weight:700;">🕛 聽日（香港時間 00:00）可以再拆 1 個預熱盒。</p>`;
   }
   return `<div class="card mt12 preheat-card">
@@ -1556,11 +1571,11 @@ function howToHtml() {
   return `<details class="howto card mt12">
     <summary style="padding:2px 0;">🎁 盲盒點玩？</summary>
     <ul>
-      <li><strong>每日預熱盲盒</strong>：開盒前（招募期）每日登入可拆 1 個，只顯示<strong>合拍度</strong>、<strong>對方性格類型</strong>同<strong>佢答每日紙仔題嘅匿名答案</strong>；唔顯示化名／年齡／地區，唔可以互選或傳訊息。<strong>連續拆 3 日 → 除夕 +1 格</strong>（上限照舊）。</li>
+      <li><strong>每日預熱盲盒</strong>：每日登入可抽 1 個（招募期至互選截止），只顯示<strong>合拍度</strong>、<strong>對方性格類型</strong>同<strong>佢答每日紙仔題嘅匿名答案</strong>；唔顯示化名／年齡／地區，唔可以互選或傳訊息。<strong>連續拆 3 日 → 除夕 +1 格</strong>（上限照舊）。開盒後每日仍可繼續抽 1 個。</li>
       <li><strong>基礎 3 個盲盒</strong>：${esc(revealLabel())} <strong>全場同時開盒</strong>，最多同時睇 3 位合拍對象。</li>
-      <li><strong>加碼</strong>：BONUS +1 格；分享加碼 +2 格；連續參加 +1 格；連續拆預熱盒 3 日 +1 格（全部自動計入，上限 8 格；節日加碼另計）。</li>
+      <li><strong>加碼</strong>：BONUS +1 格；邀請加碼 +2 格；連續參加 +1 格；連續拆預熱盒 3 日 +1 格（全部自動計入，上限 8 格；節日加碼另計）。<strong>BONUS／邀請加碼可領到開盒當日 ${esc(bonusDeadlineLabel())}（香港時間）</strong>，開盒後至當晚 23:59 仍可領，之後截止。</li>
       <li><strong>每日 3 件事（約 5 分鐘）</strong>：拆預熱盒、答每日紙仔題、飛紙仔。唔玩都唔影響配對。</li>
-      <li><strong>核心流程</strong>：配對 → 雙方都撳「想認識」→ 匿名對話 → <strong>雙方各自確認「開放我嘅帳戶」</strong>→ 先交換 IG／Threads。任何一方唔確認，帳戶永遠唔會公開。</li>
+      <li><strong>核心流程</strong>：配對 → 雙方都撳「想認識」→ 匿名對話 → <strong>雙方各自確認「開放我嘅帳戶」</strong>→ 先交換 IG／Threads。任何一方唔確認，帳戶永遠唔會公開。<strong>活動結束後：已互選用戶仍可繼續匿名對話（冇句數上限）同確認開放帳戶</strong>；未互選就只可以睇返對話。</li>
       <li><strong>私隱</strong>：開盒前雙方都唔會見到對方身份；對象只會睇到化名、性別、年齡層、地區、性格同興趣。冇人可以主動 DM 你。</li>
       <li><strong>互動</strong>：可以傳匿名紙仔（互選後可自由對話，每句最多 1000 字、可分段）、飛紙仔（每日 1 張隨機匿名）、略過（15 秒內可撤銷）、封鎖或檢舉（對方唔會知係你檢舉）。</li>
       <li><strong>舊人</strong>：上一屆已登記嘅朋友，用 PIN 登入後一㩒入局，唔使再填表。</li>
@@ -1663,9 +1678,10 @@ function joinRoundHtml() {
 function bonusHtml(center) {
   const claimed = Boolean(center.bonus_slot_claimed);
   const shared = Boolean(center.share_bonus_unlocked);
-  const closed = state.phase === 'closed' || (state.round && serverNow() >= Date.parse(state.round.mutual_closes_at));
+  const closed = state.phase === 'closed' || (state.round && serverNow() >= bonusDeadlineTs());
   return `<div class="card mt12">
     <h3 class="section-title">🎁 加碼盲盒名額（已解鎖 ${Number(center.max_slots) || 3} 格・最多 8 格）</h3>
+    <p class="hint">⏰ BONUS／邀請加碼領取期限：${esc(bonusDeadlineLabel())}（香港時間）；開盒後至當晚 23:59 仍可領取，之後截止。</p>
     ${center.streak_bonus ? `<div class="bonus-row"><div class="info">🔥 連續參加 +1 格<small>你上屆有開盒 → 今屆自動 +1 格（已計入上面最多 ${Number(center.max_slots) || 3} 格）</small></div><span class="bonus-done">已自動 ✓</span></div>` : ''}
     ${center.preheat_bonus
       ? `<div class="bonus-row"><div class="info">🎁 連續拆預熱盒 3 日 +1 格<small>已自動計入上面最多 ${Number(center.max_slots) || 3} 格</small></div><span class="bonus-done">已自動 ✓</span></div>`
@@ -1704,7 +1720,7 @@ function candidateCardHtml(c) {
   const safetyRow = `<div class="safety-row">
       <button type="button" class="btn-safety" data-act="block" data-id="${esc(c.profile_id)}">🚫 封鎖</button>
       <button type="button" class="btn-safety danger" data-act="report" data-id="${esc(c.profile_id)}">🚩 檢舉</button>
-    </div>${mutualClosed ? '<p class="hint" style="margin-top:8px;">已截止互選：只可以睇返結果；仍然可以封鎖或檢舉（對方唔會知係你檢舉）。</p>' : ''}`;
+    </div>${mutualClosed ? `<p class="hint" style="margin-top:8px;">已截止互選：新互選同略過已停止${c.mutual ? '；你哋已互選，仍可繼續匿名對話同確認開放帳戶' : '，只可以睇返'}；仍然可以封鎖或檢舉（對方唔會知係你檢舉）。</p>` : ''}`;
   const badges = `<span style="display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end;">${c.personality_badge ? '<span class="badge-mutual">💛 性格互選</span>' : ''}</span>`;
   const who = `<div class="head">
       <div class="avatar ${cls}">${esc(String(c.nickname || '?').slice(0, 1).toUpperCase())}</div>
@@ -1734,10 +1750,8 @@ function candidateCardHtml(c) {
       <div class="duo-btns">
         <button type="button" class="btn-ghost-2" data-act="note" data-id="${esc(c.profile_id)}">💌 匿名對話</button>
         ${myOpen
-          ? (mutualClosed
-            ? '<button type="button" class="btn-primary-2" disabled>✅ 已確認開放</button>'
-            : `<button type="button" class="btn-ghost-2" data-act="close-account" data-id="${esc(c.profile_id)}">↩️ 取消確認</button>`)
-          : `<button type="button" class="btn-primary-2" data-act="open-account" data-id="${esc(c.profile_id)}" ${mutualClosed ? 'disabled' : ''}>🔓 確認開放我嘅帳戶</button>`}
+          ? `<button type="button" class="btn-ghost-2" data-act="close-account" data-id="${esc(c.profile_id)}">↩️ 取消確認</button>`
+          : `<button type="button" class="btn-primary-2" data-act="open-account" data-id="${esc(c.profile_id)}">🔓 確認開放我嘅帳戶</button>`}
       </div>
       <p class="hint">${myOpen && theirOpen ? '雙方都確認咗，IG／Threads 已經交換。' : myOpen ? '你已確認；等對方都確認，先會互相見到 IG／Threads。' : theirOpen ? '對方已確認開放；而家輪到你決定。' : '雙方都未確認：你嘅 IG／Threads 暫時冇人見到。'}</p>
     </div>
@@ -1784,7 +1798,7 @@ function mutualCardHtml(c) {
     <button type="button" class="link-btn" data-act="report-invalid-handle" data-id="${esc(c.profile_id)}" style="font-size:12px;color:var(--muted);text-decoration:underline;padding:4px 0;">搵唔到呢個帳號？回報路邊</button>
     <div class="duo-btns">
       <button type="button" class="btn-ghost-2" data-act="note" data-id="${esc(c.profile_id)}">💌 匿名對話</button>
-      <button type="button" class="btn-ghost-2" data-act="close-account" data-id="${esc(c.profile_id)}" ${mutualClosed ? 'disabled' : ''}>↩️ 取消開放帳戶</button>
+      <button type="button" class="btn-ghost-2" data-act="close-account" data-id="${esc(c.profile_id)}">↩️ 取消開放帳戶</button>
     </div>
     <div class="safety-row">
       <button type="button" class="btn-safety" data-act="block" data-id="${esc(c.profile_id)}">🚫 封鎖</button>
@@ -1828,6 +1842,7 @@ function blindboxBodyHtml() {
       <p class="count-sub">撳一下開盒，就會見到今屆為你揀嘅合拍對象。</p>
       <button type="button" class="btn-primary" data-act="open-box" style="margin-top:14px;" ${c.paused || c.hidden ? 'disabled' : ''}>🎁 開啟我嘅盲盒</button>
     </div>`;
+    html += preheatHtml();
     html += dailyPromptHtml();
     html += bonusHtml(c);
     return html;
@@ -1858,6 +1873,7 @@ function blindboxBodyHtml() {
       <p class="section-sub" style="margin:0 2px;">雙方都確認開放帳戶，先會交換 IG／Threads；任何一方唔確認，帳戶永遠唔會公開。</p>`;
     html += mutualWait.map(candidateCardHtml).join('');
   }
+  html += preheatHtml();
   html += bonusHtml(c);
   if (mutual.length) {
     html += `<h3 class="section-title" style="margin:18px 2px 0;">💛 已互選・已交換 IG／Threads（${mutual.length} 位）</h3>`;
@@ -2872,7 +2888,7 @@ async function doClaimBonus(kind) {
     toast(kind === 'bonus' ? '🎁 已領取 BONUS（+1 格）！' : '🎁 已解鎖邀請加碼（+2 格）！');
   } catch (e) {
     const m = e.message || '';
-    if (m.includes('bonus_closed')) { toast('活動已結束，加碼已截止領取。'); await reloadCenter(false); renderAll(); }
+    if (m.includes('bonus_closed')) { toast(`加碼領取已截止（開盒當日 ${bonusDeadlineLabel()}）。`); await reloadCenter(false); renderAll(); }
     else toast('暫時未能領取，請稍後再試。');
   } finally { state.busy = false; }
 }
@@ -3027,10 +3043,11 @@ function renderThread() {
   const c = findCandidate(state.thread.targetId);
   const closed = state.phase === 'closed' || (state.round && serverNow() >= Date.parse(state.round.mutual_closes_at));
   const mutual = !!(c && (c.mutual || c.threads_handle));
+  const closedNoChat = closed && !mutual; // 活動結束後：已互選仍可繼續匿名對話；未互選只可睇返
   root.innerHTML = `
     ${c ? `<div class="head" style="margin-bottom:8px;"><div class="avatar ${c.gender === '女仔' ? 'f' : 'm'}">${esc(String(c.nickname || '?').slice(0, 1).toUpperCase())}</div><div class="who"><div class="name" style="font-size:15px;">${esc(c.nickname || '匿名')}</div><div class="meta">${esc(c.gender || '')}${c.age_band ? ` · ${esc(c.age_band)} 歲` : ''}${c.district ? ` · ${esc(c.district)}` : ''}${mutual ? ' · 💛 已互選' : ''}</div></div></div>` : ''}
     <div class="msg-list" id="th-msgs">${threadMsgsHtml()}</div>
-    ${closed ? '<p class="hint">互選期已結束，只可以睇返對話。</p>' : `
+    ${closedNoChat ? '<p class="hint">互選期已結束，只可以睇返對話。</p>' : `
     <div class="chat-compose">
       <textarea class="text-input" id="th-input" rows="2" maxlength="${NOTE_MAX}" placeholder="${mutual ? '你哋已互選：慢慢傾，了解下對方先決定要唔要交換帳戶…（最多 1000 字，可分段）' : '傳第一句匿名紙仔（最多 1000 字，可分段）…'}" autocomplete="off"></textarea>
       <div class="chat-meta"><span id="th-count" class="chat-count">0 / ${NOTE_MAX}</span><span>Ctrl／⌘ + Enter 傳送</span></div>
@@ -3044,7 +3061,7 @@ function renderThread() {
       <button type="button" class="chip" data-act="th-quick" data-v="✨ 如果除夕有人陪，你最想做咩？">✨ 除夕想做咩？</button>
       <button type="button" class="chip" data-act="th-quick" data-v="🌙 老實講，你覺得兩個人最夾係點樣？">🌙 點樣先叫夾？</button>
     </div>
-    <p class="chat-rule ${mutual ? 'good' : ''}">${mutual ? '💛 你哋已互選：可以自由傾（每句最多 1000 字、可分段）；雙方各自確認「開放我嘅帳戶」之前，訊息會自動攔截 IG／電話（包括中文數字寫法）／WhatsApp／Telegram／連結；兩邊都確認先會交換 IG／Threads。' : '規則：未收到對方回覆前只可以主動傳 1 句；對方回覆後就可以一直傾（同一對象最多 15 句・每日 60 句；每句最多 1000 字、可分段）；雙方確認開放帳戶前會自動攔截 IG／電話／WhatsApp／Telegram／連結等聯絡資料；封鎖後即時隱藏。'}</p>
+    <p class="chat-rule ${mutual ? 'good' : ''}">${mutual ? (closed ? '💛 你哋已互選：互選期已結束，但你哋仍然可以繼續匿名對話（冇句數上限；每句最多 1000 字、可分段）；雙方各自確認「開放我嘅帳戶」先會交換，亦可以隨時取消確認。' : '💛 你哋已互選：可以自由傾（每句最多 1000 字、可分段）；雙方各自確認「開放我嘅帳戶」之前，訊息會自動攔截 IG／電話（包括中文數字寫法）／WhatsApp／Telegram／連結；兩邊都確認先會交換 IG／Threads。活動結束後仍可繼續匿名對話。') : '規則：未收到對方回覆前只可以主動傳 1 句；對方回覆後就可以一直傾（同一對象最多 15 句・每日 60 句；每句最多 1000 字、可分段）；雙方確認開放帳戶前會自動攔截 IG／電話／WhatsApp／Telegram／連結等聯絡資料；封鎖後即時隱藏。'}</p>
     <p class="error" id="th-error" role="alert" hidden></p>`}
     ${c?.mutual && !c?.threads_handle ? `<div class="mutual-open-box" style="margin-top:12px;">
       <div class="mo-title">💛 已互選・等雙方確認開放帳戶</div>
@@ -3054,8 +3071,8 @@ function renderThread() {
         <div>對方：${c.their_open ? '<span class="yes">✅ 已確認開放</span>' : '<span class="no">⏳ 未確認</span>'}</div>
       </div>
       <div class="duo-btns">${c.my_open
-        ? (closed ? '<button type="button" class="btn-primary-2" disabled>✅ 已確認開放</button>' : `<button type="button" class="btn-ghost-2" data-act="close-account" data-id="${esc(c.profile_id)}">↩️ 取消確認</button>`)
-        : `<button type="button" class="btn-primary-2" data-act="open-account" data-id="${esc(c.profile_id)}" ${closed ? 'disabled' : ''}>🔓 確認開放我嘅帳戶</button>`}</div>
+        ? `<button type="button" class="btn-ghost-2" data-act="close-account" data-id="${esc(c.profile_id)}">↩️ 取消確認</button>`
+        : `<button type="button" class="btn-primary-2" data-act="open-account" data-id="${esc(c.profile_id)}">🔓 確認開放我嘅帳戶</button>`}</div>
     </div>` : ''}
     ${c?.threads_handle ? `<div class="handle-row" style="margin-top:12px;"><span class="lbl">已互選・雙方已確認開放（${esc(handlePlatformLabel(c.handle_platform || 'threads'))}）</span><span class="val">${esc(c.threads_handle)}</span></div>
       ${handleLinksHtml(c.threads_handle, c.handle_platform || 'threads')}
@@ -3064,7 +3081,7 @@ function renderThread() {
       <button type="button" class="btn-safety" data-act="block" data-id="${esc(state.thread.targetId)}">🚫 封鎖</button>
       <button type="button" class="btn-safety danger" data-act="report" data-id="${esc(state.thread.targetId)}">🚩 檢舉</button>
     </div>
-    ${closed ? '<p class="hint" style="margin-top:8px;">互選期已結束：只可以睇返對話；仍然可以封鎖或檢舉（對方唔會知係你檢舉）。</p>' : ''}`;
+    ${closed ? (mutual ? '<p class="hint" style="margin-top:8px;">互選期已結束：新互選已停止；你哋已互選，仍可繼續匿名對話同確認／取消開放帳戶。封鎖或檢舉隨時可用（對方唔會知係你檢舉）。</p>' : '<p class="hint" style="margin-top:8px;">互選期已結束：只可以睇返對話；仍然可以封鎖或檢舉（對方唔會知係你檢舉）。</p>') : ''}`;
   const msgsEl = $('th-msgs');
   if (msgsEl) msgsEl.scrollTop = msgsEl.scrollHeight;
   const ta = $('th-input');
