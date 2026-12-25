@@ -571,7 +571,7 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </div>
 
-<script src="config.js?v=v2-p201"></script>
+<script src="config.js?v=v2-p202"></script>
 <script>
 'use strict';
 /* =========================================================
@@ -724,7 +724,7 @@ function bonusClaimClosed() {
   // 招募／截止登記前一定可以領；之後（開盒後）領到開盒當日 23:59:59 HKT
   return now >= bonusDeadlineTs() && now >= Date.parse(r.signup_closes_at);
 }
-const APP_VER = 'v2-p201';
+const APP_VER = 'v2-p202';
 function serverNow() { return Date.now() + state.clockOffset; }
 
 function computePhase() {
@@ -1080,6 +1080,17 @@ function poolStatsHtml() {
       </div>
       <p class="female-line">👩 副本有 <strong>${female.toLocaleString()}</strong> 位女仔</p>
       <p class="calc-note">去識別化複本：主池現時真實 ${state.stats ? `${Number(st.total) || 0} 位（男 ${Number(st.male) || 0}／女 ${Number(st.female) || 0}）` : '—'} → 副本 ${total} 位；複製時間 ${esc(p.snapshot_at ? fmtHKTFull(p.snapshot_at) : '—')}。副本只作 QA 測試，<strong>唔計入任何公開真數字</strong>，亦唔可以登入。</p>
+    </div>`;
+  }
+  if (QA) {
+    return `<div class="card mt12 pool-card" style="border-color:rgba(56,189,248,.35);">
+      <div class="row-between"><h3 class="section-title" style="margin:0;white-space:nowrap;flex:none;">🧪 QA 測試池</h3><span class="mini-tag" style="border:1px dashed rgba(56,189,248,.55);color:#bae6fd;">唔計真數字</span></div>
+      <div class="stat-strip">
+        <div class="stat-box total"><div class="n">${total.toLocaleString()}</div><div class="l">QA 帳號</div></div>
+        <div class="stat-box male"><div class="n">${male.toLocaleString()}</div><div class="l">男仔（QA）</div></div>
+        <div class="stat-box female"><div class="n">${female.toLocaleString()}</div><div class="l">女仔（QA）</div></div>
+      </div>
+      <p class="calc-note">以上係 QA 沙盒測試帳號池（<strong>唔計入真實數字</strong>）；真實累積池睇「實時數字（歷屆累計）」卡（真數字：${state.stats ? `${Number(state.stats.total) || 0} 人／女仔 ${Number(state.stats.female) || 0} 位` : '—'}）。</p>
     </div>`;
   }
   return `<div class="card mt12 pool-card">
@@ -2692,6 +2703,7 @@ function validateSuStep(step) {
   if (step === 1) {
     const n = String(d.nick || '').trim();
     if (n.length < 1 || n.length > 20) errs.push({ field: 'nick', msg: '請填化名（1–20 字）。' });
+    else if (/@|https?:\/\/|www\.|instagram\.com|threads\.(com|net)/i.test(n)) errs.push({ field: 'nick', msg: '化名唔可以包含 @ 或連結（唔好用 IG／Threads handle 做化名）。' });
     if (!d.gender) errs.push({ field: 'gender', msg: '請揀「我係」。' });
     if (!d.age) errs.push({ field: 'age', msg: '請揀年齡層。' });
     if (!d.district) errs.push({ field: 'district', msg: '請揀「平時主要出沒區」。' });
