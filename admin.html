@@ -486,51 +486,6 @@
       <div id="loginErr" class="err-msg"></div>
     </form>
 
-    <div class="section-head">
-      <h2>🎆 屆別設定（活動引擎）＆ 同意名單</h2>
-      <span>換屆唔使改 code：改日期／名稱即時生效；同意名單只列已勾選自願同意嘅人</span>
-    </div>
-    <section class="card">
-      <h3>現行屆別設定（儲存後即時生效）</h3>
-      <div id="roundInfo" class="ok-msg">載入中…</div>
-      <form id="roundForm" class="ops-form" style="flex-wrap:wrap;gap:10px;">
-        <input id="roundName" class="input" type="text" placeholder="屆別名稱" style="flex:1 1 100%;" />
-        <label style="font-size:12px;color:var(--muted);">招募開始（香港時間）<input id="roundStarts" class="input" type="datetime-local" /></label>
-        <label style="font-size:12px;color:var(--muted);">截止登記（香港時間）<input id="roundSignupClose" class="input" type="datetime-local" /></label>
-        <label style="font-size:12px;color:var(--muted);">開盒（香港時間）<input id="roundReveal" class="input" type="datetime-local" /></label>
-        <label style="font-size:12px;color:var(--muted);">截止互選（香港時間）<input id="roundMutualClose" class="input" type="datetime-local" /></label>
-        <label style="font-size:12px;color:var(--muted);">主題描述（hero 副標）<input id="roundDesc" class="input" type="text" placeholder="12/31 晚上 8:00 開盒 · 跨年 2027" /></label>
-        <label style="font-size:12px;color:var(--muted);">主題圖 URL（選填）<input id="roundTheme" class="input" type="text" placeholder="https://…/theme.jpg" /></label>
-        <label style="font-size:12px;color:var(--muted);">節日加碼格數（holiday_bonus_slots）<input id="roundHoliday" class="input" type="number" min="0" max="5" value="0" /></label>
-        <label style="font-size:12px;color:var(--muted);">開盒前預告時數（teaser_hours，預設 24）<input id="roundTeaser" class="input" type="number" min="0" max="5000" value="24" /></label>
-        <label style="font-size:12px;color:var(--muted);flex:1 1 100%;">每日紙仔題（每行一條；>1 條會按日輪替）<textarea id="roundPrompts" class="input" rows="4" placeholder="每行一條題目"></textarea></label>
-        <button id="roundSaveBtn" class="btn-coral" type="submit">儲存屆別設定</button>
-        <button id="roundCadenceBtn" class="btn-coral" type="button" title="預設 48–72 小時一屆：週五晚招募、週日晚開盒">套用預設節奏（週五晚招募／週日晚開盒）</button>
-      </form>
-      <div id="roundMsg" class="ok-msg"></div>
-    </section>
-    <section class="card">
-      <h3>每日紙仔題（選擇題）管理＋即日統計</h3>
-      <p style="font-size:12px;color:var(--muted);">可以為指定日期揀選出邊一條題目（覆蓋預設輪替）；全部 18 題每題 5 個選項。統計表顯示該日各選項人數／百分比（QA 屆計測試帳號，正式屆唔計）。</p>
-      <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;">
-        <label style="font-size:12px;color:var(--muted);">日期（香港時間）<input id="dpDate" class="input" type="date" /></label>
-        <label style="font-size:12px;color:var(--muted);flex:1 1 260px;">題目<select id="dpSelect" class="input"></select></label>
-        <button id="dpApplyBtn" class="btn-coral" type="button">套用此題目</button>
-        <button id="dpClearBtn" class="btn-coral" type="button">清除（用返預設輪替）</button>
-        <button id="dpLoadBtn" class="btn-coral" type="button">重新載入</button>
-      </div>
-      <div id="dpMsg" class="ok-msg"></div>
-      <div id="dpCurrent" class="round-info"></div>
-      <div id="dpStats" style="overflow-x:auto;margin-top:10px;"></div>
-    </section>
-    <section class="card">
-      <h3>聯絡資料／同意名單匯出</h3>
-      <p style="font-size:12px;color:var(--muted);">包括所有留過 WhatsApp／Email／活動聯絡，或已勾選行銷／夥伴分享同意嘅用戶。<strong>行銷推廣只可以向 marketing_consent = true 嘅人發送</strong>（其他聯絡資料只作開盒／活動人手跟進）。</p>
-      <button id="consentLoadBtn" class="btn-coral" type="button">載入同意名單</button>
-      <button id="consentCsvBtn" class="btn-coral" type="button" disabled>下載 CSV</button>
-      <div id="consentMsg" class="ok-msg"></div>
-      <div id="consentTable" style="overflow-x:auto;margin-top:10px;"></div>
-    </section>
   </main>
 
   <!-- Main Dashboard -->
@@ -624,6 +579,77 @@
           <code>update public.admin_settings set value = extensions.crypt('你的新密碼', extensions.gen_salt('bf', 8)), updated_at = now() where key = 'dashboard_passcode_hash';</code>
         </p>
       </details>
+    </section>
+    <div class="section-head">
+      <h2>🎆 屆別設定（活動引擎）＆ 同意名單</h2>
+      <span>換屆唔使改 code：改日期／名稱即時生效；同意名單只列已勾選自願同意嘅人</span>
+    </div>
+    <section class="card">
+      <h3>現行屆別設定（儲存後即時生效）</h3>
+      <div id="roundInfo" class="ok-msg">載入中…</div>
+      <form id="roundForm" class="ops-form" style="flex-wrap:wrap;gap:10px;">
+        <input id="roundName" class="input" type="text" placeholder="屆別名稱" style="flex:1 1 100%;" />
+        <label style="font-size:12px;color:var(--muted);">招募開始（香港時間）<input id="roundStarts" class="input" type="datetime-local" /></label>
+        <label style="font-size:12px;color:var(--muted);">截止登記（香港時間）<input id="roundSignupClose" class="input" type="datetime-local" /></label>
+        <label style="font-size:12px;color:var(--muted);">開盒（香港時間）<input id="roundReveal" class="input" type="datetime-local" /></label>
+        <label style="font-size:12px;color:var(--muted);">截止互選（香港時間）<input id="roundMutualClose" class="input" type="datetime-local" /></label>
+        <label style="font-size:12px;color:var(--muted);">主題描述（hero 副標）<input id="roundDesc" class="input" type="text" placeholder="12/31 晚上 8:00 開盒 · 跨年 2027" /></label>
+        <label style="font-size:12px;color:var(--muted);">主題圖 URL（選填）<input id="roundTheme" class="input" type="text" placeholder="https://…/theme.jpg" /></label>
+        <label style="font-size:12px;color:var(--muted);">節日加碼格數（holiday_bonus_slots）<input id="roundHoliday" class="input" type="number" min="0" max="5" value="0" /></label>
+        <label style="font-size:12px;color:var(--muted);">開盒前預告時數（teaser_hours，預設 24）<input id="roundTeaser" class="input" type="number" min="0" max="5000" value="24" /></label>
+        <label style="font-size:12px;color:var(--muted);flex:1 1 100%;">每日紙仔題（每行一條；>1 條會按日輪替）<textarea id="roundPrompts" class="input" rows="4" placeholder="每行一條題目"></textarea></label>
+        <button id="roundSaveBtn" class="btn-coral" type="submit">儲存屆別設定</button>
+        <button id="roundCadenceBtn" class="btn-coral" type="button" title="預設 48–72 小時一屆：週五晚招募、週日晚開盒">套用預設節奏（週五晚招募／週日晚開盒）</button>
+      </form>
+      <div id="roundMsg" class="ok-msg"></div>
+    </section>
+    <section class="card">
+      <h3>每日紙仔題（選擇題）管理＋即日統計</h3>
+      <p style="font-size:12px;color:var(--muted);">可以為指定日期揀選出邊一條題目（覆蓋預設輪替）；全部 18 題每題 5 個選項。統計表顯示該日各選項人數／百分比（QA 屆計測試帳號，正式屆唔計）。</p>
+      <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;">
+        <label style="font-size:12px;color:var(--muted);">日期（香港時間）<input id="dpDate" class="input" type="date" /></label>
+        <label style="font-size:12px;color:var(--muted);flex:1 1 260px;">題目<select id="dpSelect" class="input"></select></label>
+        <button id="dpApplyBtn" class="btn-coral" type="button">套用此題目</button>
+        <button id="dpClearBtn" class="btn-coral" type="button">清除（用返預設輪替）</button>
+        <button id="dpLoadBtn" class="btn-coral" type="button">重新載入</button>
+      </div>
+      <div id="dpMsg" class="ok-msg"></div>
+      <div id="dpCurrent" class="round-info"></div>
+      <div id="dpStats" style="overflow-x:auto;margin-top:10px;"></div>
+    </section>
+    <section class="card">
+      <h3>聯絡資料／同意名單匯出</h3>
+      <p style="font-size:12px;color:var(--muted);">包括所有留過 WhatsApp／Email／活動聯絡，或已勾選行銷／夥伴分享同意嘅用戶。<strong>行銷推廣只可以向 marketing_consent = true 嘅人發送</strong>（其他聯絡資料只作開盒／活動人手跟進）。</p>
+      <button id="consentLoadBtn" class="btn-coral" type="button">載入同意名單</button>
+      <button id="consentCsvBtn" class="btn-coral" type="button" disabled>下載 CSV</button>
+      <div id="consentMsg" class="ok-msg"></div>
+      <div id="consentTable" style="overflow-x:auto;margin-top:10px;"></div>
+    </section>
+
+    <div class="section-head">
+      <h2>👥 今屆會員：新人／舊人分佈</h2>
+      <span>舊人＝今屆開始前已登記（自動入池，沿用上次設定）；新人＝今屆新登記</span>
+    </div>
+    <section class="card">
+      <h3>新人／舊人＋活躍狀態（活躍＝今屆期間有上線）</h3>
+      <button id="membersLoadBtn" class="btn-coral" type="button">載入今屆會員名單</button>
+      <div id="membersMsg" class="ok-msg"></div>
+      <div id="membersSummary" class="round-info"></div>
+      <div id="membersTable" style="overflow-x:auto;margin-top:10px;"></div>
+    </section>
+    <div class="section-head">
+      <h2>🔎 會員搜尋／配對紀錄（包括聖誕屆）</h2>
+      <span>用對方 Threads／IG 帳號搵返曾經配對／傾過嘅對象（只限後台）</span>
+    </div>
+    <section class="card">
+      <h3>用 Threads／IG 帳號搜尋</h3>
+      <p style="font-size:12px;color:var(--muted);">可以輸入 <code>@username</code>、<code>username</code>，或者 IG／Threads 連結。結果會顯示該用戶資料、新人／舊人、曾經互選配對嘅對象（連對方 Threads／IG 帳號），以及曾經對話嘅對象同最近訊息。</p>
+      <form id="lookupForm" class="ops-form">
+        <input id="lookupQuery" class="input" type="text" placeholder="輸入 Threads／IG 帳號（例如 @username 或 username）" required />
+        <button id="lookupBtn" class="btn-coral" type="submit">搜尋</button>
+      </form>
+      <div id="lookupMsg" class="ok-msg"></div>
+      <div id="lookupResult" style="margin-top:10px;"></div>
     </section>
   </main>
 
@@ -963,6 +989,7 @@
           renderSimpleBars('goalBars', data.goals || [], 'coral');
           renderSimpleBars('utmBars', data.utms || [], 'purple');
           renderSimpleBars('eventBars', data.events || [], 'green', EVENT_LABELS);
+          loadMembers(passcode);
         } catch (err) {
           sessionStorage.removeItem(STORAGE_KEY);
           gateView.classList.remove('hidden');
@@ -1202,6 +1229,108 @@
         } catch (e) { dpMsg.textContent = '❌ ' + e.message; }
       });
       loadRoundSettings().then(() => { dpLoad(); }).catch(() => {});
+
+      // ===== 新人／舊人分佈＋會員搜尋（配對紀錄） =====
+      const membersLoadBtn = document.getElementById('membersLoadBtn');
+      const membersMsg = document.getElementById('membersMsg');
+      const membersSummary = document.getElementById('membersSummary');
+      const membersTable = document.getElementById('membersTable');
+      const lookupForm = document.getElementById('lookupForm');
+      const lookupQuery = document.getElementById('lookupQuery');
+      const lookupBtn = document.getElementById('lookupBtn');
+      const lookupMsg = document.getElementById('lookupMsg');
+      const lookupResult = document.getElementById('lookupResult');
+
+      function fmtDT(v) {
+        if (!v) return '—';
+        try { return new Date(v).toLocaleString('zh-HK', { hour12: false }); } catch (e) { return String(v); }
+      }
+      function handleLink(handle, platform) {
+        const name = String(handle || '').replace(/^@+/, '');
+        if (!name) return '—';
+        const p = platform === 'ig' || platform === 'both' ? 'ig' : 'threads';
+        const url = p === 'ig' ? `https://www.instagram.com/${encodeURIComponent(name)}/` : `https://www.threads.com/@${encodeURIComponent(name)}`;
+        return `<a href="${url}" target="_blank" rel="noopener noreferrer" style="color:var(--gold);text-decoration:underline;">${esc(handle)}</a>`;
+      }
+      async function loadMembers(code) {
+        const passcode = code || sessionStorage.getItem(STORAGE_KEY);
+        if (!passcode) { membersMsg.textContent = '請先登入後台（或用下方欄位登入）。'; return; }
+        membersLoadBtn.disabled = true;
+        membersMsg.textContent = '載入中…';
+        try {
+          const d = await callRpc('admin_list_round_members', { p_passcode: passcode, p_round_key: null });
+          const sm = d.summary || {};
+          membersMsg.textContent = `屆別：${d.round_name || d.round_key}（${fmtDT(d.starts_at)} 開始）`;
+          membersSummary.innerHTML = `<div style="display:flex;flex-wrap:wrap;gap:10px;">
+            <span>總會員 <strong>${sm.total || 0}</strong></span>
+            <span>🟡 舊人 <strong>${sm.old_users || 0}</strong>（已入池 ${sm.old_opted_in || 0}）</span>
+            <span>🟢 新人 <strong>${sm.new_users || 0}</strong>（已入池 ${sm.new_opted_in || 0}）</span>
+            <span>自動入池 <strong>${sm.auto_enrolled || 0}</strong></span>
+            <span>活躍（今屆有上線）<strong>${sm.active_now || 0}</strong>（舊 ${sm.old_active_now || 0}／新 ${sm.new_active_now || 0}）</span>
+          </div>`;
+          const rows = Array.isArray(d.members) ? d.members : [];
+          membersTable.innerHTML = rows.length ? `<table style="width:100%;border-collapse:collapse;font-size:12.5px;">
+            <thead><tr style="text-align:left;color:var(--muted);"><th>帳號</th><th>化名</th><th>性別</th><th>新人／舊人</th><th>自動入池</th><th>已更新選項</th><th>活躍</th><th>上次上線</th><th>暫停</th></tr></thead>
+            <tbody>${rows.map(r => `<tr style="border-top:1px solid rgba(255,255,255,.07);">
+              <td>${esc(r.threads_handle)}</td><td>${esc(r.nickname || '')}</td><td>${esc(r.gender || '')}</td>
+              <td>${r.member_type === 'old' ? '🟡 舊人' : '🟢 新人'}</td>
+              <td>${r.auto_enrolled ? '✅' : '—'}</td>
+              <td>${r.prefs_updated_at ? '✅ ' + esc(fmtDT(r.prefs_updated_at)) : '—'}</td>
+              <td>${r.active_now ? '🟢 活躍' : '⚪ 閒置'}</td>
+              <td>${esc(fmtDT(r.last_seen_at))}</td>
+              <td>${r.matching_paused ? '⏸' : ''}${r.is_hidden ? ' 🙈' : ''}</td>
+            </tr>`).join('')}</tbody></table>` : '<div style="color:var(--muted);">未有會員資料</div>';
+        } catch (err) {
+          membersMsg.textContent = '❌ ' + (err.message || '載入失敗');
+          membersSummary.innerHTML = '';
+          membersTable.innerHTML = '';
+        } finally { membersLoadBtn.disabled = false; }
+      }
+      membersLoadBtn.addEventListener('click', () => loadMembers());
+
+      function renderLookupResults(data) {
+        const results = (data && data.results) || [];
+        if (!results.length) { lookupResult.innerHTML = ''; lookupMsg.textContent = '搵唔到相符嘅真實用戶帳號。'; return; }
+        lookupMsg.textContent = `搵到 ${results.length} 個結果（目前屆別：${data.active_round || '—'}）`;
+        lookupResult.innerHTML = results.map(p => {
+          const matches = (p.matches || []).map(m => `<tr style="border-top:1px solid rgba(255,255,255,.07);">
+            <td>${handleLink(m.partner_handle, m.partner_platform)}</td><td>${esc(m.partner_nickname || '')}</td><td>${esc(m.partner_gender || '')}</td>
+            <td>${esc(m.edition || '')}</td><td>${esc(fmtDT(m.matched_at))}</td><td>${m.msg_count || 0}</td><td>${esc(fmtDT(m.last_msg_at))}</td>
+          </tr>`).join('');
+          const chats = (p.chats || []).map(c => {
+            const recent = (c.recent || []).slice().reverse().map(m => `<div style="margin:2px 0;"><span style="color:var(--muted);">${esc(fmtDT(m.at))}</span> ${m.from_me ? '👤 佢：' : '💬 對方：'}${esc(m.body)}</div>`).join('');
+            return `<div style="border-top:1px solid rgba(255,255,255,.07);padding:8px 0;">
+              <div><strong>${handleLink(c.partner_handle, c.partner_platform)}</strong> · ${esc(c.partner_nickname || '')} · ${esc(c.edition || '')} · ${c.msg_count || 0} 句 · 最後 ${esc(fmtDT(c.last_at))} ${c.mutual ? '· 💛 已互選' : ''}</div>
+              <details style="margin-top:4px;"><summary>睇最近訊息（${Math.min(6, (c.recent || []).length)} 句）</summary><div style="font-size:12px;margin-top:4px;">${recent}</div></details>
+            </div>`;
+          }).join('');
+          return `<div style="border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:12px;margin-bottom:12px;background:rgba(255,255,255,.03);">
+            <div style="font-size:15px;font-weight:800;">${esc(p.threads_handle)} · ${esc(p.nickname || '')} <span style="font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;background:${p.member_type === 'old' ? 'rgba(255,212,90,.18)' : 'rgba(74,222,128,.18)'};">${p.member_type === 'old' ? '🟡 舊人' : '🟢 新人'}</span></div>
+            <div style="font-size:12.5px;color:var(--muted);margin-top:4px;">${esc(p.gender || '')} · ${esc(p.age_band || '')} · ${esc(p.district || '')} · 平台：${esc(p.handle_platform || 'threads')} · 登記：${esc(fmtDT(p.created_at))} · 上次上線：${esc(fmtDT(p.last_seen_at))} ${p.matching_paused ? '· ⏸ 暫停配對' : ''}${p.is_hidden ? '· 🙈 已隱藏' : ''}</div>
+            <div style="font-size:12.5px;color:var(--muted);margin-top:2px;">今屆入池：${p.opted_in ? '✅' : '❌'}${p.auto_enrolled ? '（自動入池）' : ''} · 已更新今屆選項：${p.prefs_updated_at ? '✅ ' + esc(fmtDT(p.prefs_updated_at)) : '—'} · WhatsApp：${esc(p.notify_whatsapp || '—')} · Email：${esc(p.notify_email || '—')} · 聖誕屆開盒：${p.christmas_box_at ? esc(fmtDT(p.christmas_box_at)) : '—'}</div>
+            <div style="margin-top:10px;font-weight:700;">💛 曾經互選配對（${(p.matches || []).length}）</div>
+            ${matches ? `<table style="width:100%;border-collapse:collapse;font-size:12.5px;margin-top:4px;"><thead><tr style="text-align:left;color:var(--muted);"><th>對方帳號</th><th>化名</th><th>性別</th><th>屆別</th><th>互選時間</th><th>訊息數</th><th>最後訊息</th></tr></thead><tbody>${matches}</tbody></table>` : '<div style="font-size:12.5px;color:var(--muted);">冇互選配對紀錄</div>'}
+            <div style="margin-top:10px;font-weight:700;">💬 曾經對話嘅對象（${(p.chats || []).length}）</div>
+            ${chats || '<div style="font-size:12.5px;color:var(--muted);">冇對話紀錄</div>'}
+          </div>`;
+        }).join('');
+      }
+      lookupForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const code = sessionStorage.getItem(STORAGE_KEY);
+        if (!code) { lookupMsg.textContent = '請先登入後台。'; return; }
+        const q = lookupQuery.value.trim();
+        if (!q) return;
+        lookupBtn.disabled = true;
+        lookupMsg.textContent = '搜尋中…';
+        lookupResult.innerHTML = '';
+        try {
+          const data = await callRpc('admin_lookup_user', { p_passcode: code, p_query: q });
+          renderLookupResults(data);
+        } catch (err) {
+          lookupMsg.textContent = '❌ ' + (err.message || '搜尋失敗');
+        } finally { lookupBtn.disabled = false; }
+      });
 
       // Auto-login if passcode is still in current browser session
       const cached = sessionStorage.getItem(STORAGE_KEY);
