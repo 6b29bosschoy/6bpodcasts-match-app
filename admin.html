@@ -465,8 +465,8 @@
     <div class="brand">
       <img src="assets/logo.jpg" alt="6B Podcasts" />
       <div>
-        <div class="brand-title">6B 路邊配對 · 後台數據及宣傳 Dashboard</div>
-        <div class="brand-sub" id="asOfText">私密營運面板 · 僅限授權管理員</div>
+        <div class="brand-title">6B 路邊配對 · 後台數據及宣傳 Dashboard <span style="font-size:12px;color:var(--gold);font-weight:600;">v2-p197</span></div>
+        <div class="brand-sub" id="asOfText">私密營運面板 · 僅限授權管理員 · 版本 v2-p197</div>
       </div>
     </div>
     <div class="topbar-actions hidden" id="topbarActions">
@@ -480,7 +480,7 @@
   <main id="gateView" class="gate-wrap">
     <form id="loginForm" class="gate-card">
       <h1>🔐 管理員登入</h1>
-      <p>輸入後台專用密碼以讀取實時營運數據、宣傳分析及客服工具。所有數據僅作聚合統計，不會顯示用戶私隱。</p>
+      <p>輸入後台專用密碼以讀取實時營運數據、宣傳分析及客服工具。<strong>授權管理員可查閱會員帳號、聯絡資料、配對同對話紀錄</strong>，用於客服、安全審查及活動營運；資料只限授權人員存取，唔會向第三方披露。</p>
       <input id="passcodeInput" class="input" type="password" placeholder="輸入後台密碼" autocomplete="current-password" required />
       <button id="loginBtn" class="btn-gold" type="submit" style="width:100%;margin-top:12px;padding:12px;">進入後台 Dashboard</button>
       <div id="loginErr" class="err-msg"></div>
@@ -624,6 +624,33 @@
       <button id="consentCsvBtn" class="btn-coral" type="button" disabled>下載 CSV</button>
       <div id="consentMsg" class="ok-msg"></div>
       <div id="consentTable" style="overflow-x:auto;margin-top:10px;"></div>
+    </section>
+
+    <div class="section-head">
+      <h2>📊 今屆關鍵指標（真實數字）</h2>
+      <span>增女仔／留人成效；全部排除測試帳號，分子分母寫清楚</span>
+    </div>
+    <section class="card">
+      <h3>今屆關鍵指標</h3>
+      <button id="metricsLoadBtn" class="btn-coral" type="button">重新載入指標</button>
+      <div id="metricsMsg" class="ok-msg"></div>
+      <div id="metricsCards" class="kpi-grid"></div>
+      <div id="metricsDetail" style="font-size:12.5px;color:var(--muted);line-height:1.8;margin-top:8px;"></div>
+    </section>
+    <div class="section-head">
+      <h2>💌 主持人暖信位</h2>
+      <span>顯示喺盲盒頁頂；開盒前可隨時更新</span>
+    </div>
+    <section class="card">
+      <h3>主持人暖信（Ray／嘉賓）</h3>
+      <p style="font-size:12px;color:var(--muted);">寫俾用戶嘅暖信；署名同內容會顯示喺前台盲盒頁頂。內容留空＝清走暖信。最多 2000 字。</p>
+      <form id="letterForm" class="ops-form" style="flex-wrap:wrap;">
+        <input id="letterAuthor" class="input" type="text" maxlength="40" placeholder="署名（例如 Ray @ 路邊配對）" style="flex:1 1 220px;" />
+        <textarea id="letterBody" class="input" rows="5" maxlength="2000" placeholder="暖信內容…" style="flex:1 1 100%;"></textarea>
+        <button id="letterSaveBtn" class="btn-coral" type="submit">儲存暖信</button>
+        <button id="letterClearBtn" class="btn-coral" type="button">清走暖信</button>
+      </form>
+      <div id="letterMsg" class="ok-msg"></div>
     </section>
 
     <div class="section-head">
@@ -990,6 +1017,8 @@
           renderSimpleBars('utmBars', data.utms || [], 'purple');
           renderSimpleBars('eventBars', data.events || [], 'green', EVENT_LABELS);
           loadMembers(passcode);
+          loadMetrics(passcode);
+          loadLetter(passcode);
         } catch (err) {
           sessionStorage.removeItem(STORAGE_KEY);
           gateView.classList.remove('hidden');
@@ -1330,6 +1359,83 @@
         } catch (err) {
           lookupMsg.textContent = '❌ ' + (err.message || '搜尋失敗');
         } finally { lookupBtn.disabled = false; }
+      });
+
+      // ===== 今屆關鍵指標＋主持人暖信位 =====
+      const metricsLoadBtn = document.getElementById('metricsLoadBtn');
+      const metricsMsg = document.getElementById('metricsMsg');
+      const metricsCards = document.getElementById('metricsCards');
+      const metricsDetail = document.getElementById('metricsDetail');
+      const letterForm = document.getElementById('letterForm');
+      const letterAuthor = document.getElementById('letterAuthor');
+      const letterBody = document.getElementById('letterBody');
+      const letterMsg = document.getElementById('letterMsg');
+
+      function fmtPct(v) { return (v == null) ? '—' : (Number(v).toFixed(1).replace(/\.0$/, '') + '%'); }
+      async function loadMetrics(code) {
+        const passcode = code || sessionStorage.getItem(STORAGE_KEY);
+        if (!passcode) { metricsMsg.textContent = '請先登入後台。'; return; }
+        metricsLoadBtn.disabled = true;
+        metricsMsg.textContent = '載入中…';
+        try {
+          const d = await callRpc('admin_get_round_metrics', { p_passcode: passcode, p_round_key: null });
+          const n = d.new || {}, o = d.opted_in || {}, a = d.active || {}, op = d.opened || {}, r = d.reply || {};
+          metricsMsg.textContent = `屆別：${d.round_name || d.round_key} · 數據截至 ${fmtDT(d.as_of)}`;
+          const cards = [
+            { label: '🆕 今屆新登記', val: n.total || 0, sub: `男 ${n.male || 0} · 女 ${n.female || 0}` },
+            { label: '🟢 今屆已入池', val: o.total || 0, sub: `男 ${o.male || 0} · 女 ${o.female || 0}` },
+            { label: '🔥 今屆活躍用戶', val: a.total || 0, sub: `男 ${a.male || 0} · 女 ${a.female || 0}`, highlight: true },
+            { label: '👩 女仔佔活躍比例', val: fmtPct(a.female_ratio), sub: `${a.female || 0} / ${a.total || 0} 位活躍用戶` },
+            { label: '💘 互選率', val: fmtPct(op.mutual_rate), sub: `已開盒 ${op.total || 0} 位（男 ${op.male || 0}／女 ${op.female || 0}）中有 ${op.with_mutual || 0} 位有互選` },
+            { label: '💬 回覆率（48 小時內）', val: fmtPct(r.reply_rate), sub: `${r.pairs_replied_within_48h || 0} / ${r.pairs_started || 0} 個今屆對話有回覆` },
+            { label: '🚩 安全', val: `${d.reports_in_round || 0} / ${d.blocks_in_round || 0}`, sub: `今屆檢舉 ${d.reports_in_round || 0} 宗 · 封鎖 ${d.blocks_in_round || 0} 宗` }
+          ];
+          metricsCards.innerHTML = cards.map(c => `<div class="kpi-card ${c.highlight ? 'highlight' : ''}">
+            <div class="kpi-label">${c.label}</div>
+            <div class="kpi-value">${c.val}</div>
+            <div class="kpi-sub">${c.sub}</div>
+          </div>`).join('');
+          metricsDetail.innerHTML = `<div>📌 指標定義：</div>
+            <div>• 活躍：${esc((d.definitions && d.definitions.active) || '')}（開始時間：${esc(fmtDT(d.active_since))}）</div>
+            <div>• 互選率：${esc((d.definitions && d.definitions.mutual_rate) || '')}（分子：已開盒且有至少 1 個互選；分母：已開盒用戶）</div>
+            <div>• 回覆率：${esc((d.definitions && d.definitions.reply_rate) || '')}（分子：48 小時內有回覆嘅對話；分母：今屆開始嘅對話）</div>
+            <div>• 新登記＝今屆招募開始後新登記嘅真實用戶；已入池＝今屆有 opt-in；全部唔計測試／QA 帳號；人少時百分比會波動，請同時睇分子分母。</div>`;
+        } catch (err) {
+          metricsMsg.textContent = '❌ ' + (err.message || '載入失敗');
+          metricsCards.innerHTML = ''; metricsDetail.innerHTML = '';
+        } finally { metricsLoadBtn.disabled = false; }
+      }
+      metricsLoadBtn.addEventListener('click', () => loadMetrics());
+
+      async function loadLetter(code) {
+        const passcode = code || sessionStorage.getItem(STORAGE_KEY);
+        if (!passcode) return;
+        try {
+          const d = await callRpc('admin_get_host_letter', { p_passcode: passcode, p_round_key: null });
+          letterAuthor.value = d.author_label || '';
+          letterBody.value = d.body || '';
+          letterMsg.textContent = d.updated_at ? `目前暖信更新時間：${fmtDT(d.updated_at)}` : '目前未設定暖信（前台唔會顯示）。';
+        } catch (err) { letterMsg.textContent = '⚠️ 未能載入暖信：' + (err.message || ''); }
+      }
+      async function saveLetter(body, author) {
+        const passcode = sessionStorage.getItem(STORAGE_KEY);
+        if (!passcode) { letterMsg.textContent = '請先登入後台。'; return; }
+        letterMsg.textContent = '儲存中…';
+        try {
+          const d = await callRpc('admin_set_host_letter', { p_passcode: passcode, p_round_key: null, p_author_label: author || null, p_body: body || '' });
+          if (d && d.cleared) { letterMsg.textContent = '✅ 已清走暖信（前台唔會顯示）。'; letterBody.value = ''; }
+          else letterMsg.textContent = `✅ 已儲存暖信（${fmtDT(d && d.updated_at)}），前台盲盒頁頂即時生效。`;
+        } catch (err) {
+          letterMsg.textContent = '❌ ' + (err.message === 'letter_too_long' ? '暖信太長（最多 2000 字）' : (err.message || '儲存失敗'));
+        }
+      }
+      letterForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        await saveLetter(letterBody.value.trim(), letterAuthor.value.trim());
+      });
+      document.getElementById('letterClearBtn').addEventListener('click', async () => {
+        if (!confirm('確定清走主持人暖信？前台盲盒頁頂會即刻唔再顯示。')) return;
+        await saveLetter('', '');
       });
 
       // Auto-login if passcode is still in current browser session

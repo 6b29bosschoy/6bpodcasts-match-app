@@ -546,7 +546,7 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </div>
 
-<script src="config.js?v=v2-p195"></script>
+<script src="config.js?v=v2-p197"></script>
 <script>
 'use strict';
 /* =========================================================
@@ -648,6 +648,7 @@ const state = {
   fly: null,              // 飛紙仔 state（get_fly_state）
   flyPartners: new Set(), // 飛過紙仔嘅對象 profile_id（只作標示，唔會自動開放帳戶）
   hideName: true,         // 人格卡預設隱藏化名版本（老闆 2026-12-25 決定）
+  hostLetter: null,       // B3 主持人暖信
   publicPreview: false,   // 「其他人睇到嘅我」預覽
   draftRestored: false,
   draftNeedPin: false,
@@ -698,7 +699,7 @@ function bonusClaimClosed() {
   // 招募／截止登記前一定可以領；之後（開盒後）領到開盒當日 23:59:59 HKT
   return now >= bonusDeadlineTs() && now >= Date.parse(r.signup_closes_at);
 }
-const APP_VER = 'v2-p195';
+const APP_VER = 'v2-p197';
 function serverNow() { return Date.now() + state.clockOffset; }
 
 function computePhase() {
@@ -933,6 +934,8 @@ async function tryRestore() {
     if (prof && prof.profile_id) {
       state.profile = prof;
       await reloadCenter(false);
+      await autoOpenDailyMatch();
+      renderAll();
       return;
     }
   } catch (e) {
@@ -1055,14 +1058,14 @@ function poolStatsHtml() {
     </div>`;
   }
   return `<div class="card mt12 pool-card">
-    <div class="row-between"><h3 class="section-title" style="margin:0;white-space:nowrap;flex:none;">📊 今屆已入池</h3><span class="muted" style="font-size:11px;">真數字・唔計測試／QA</span></div>
+    <div class="row-between"><h3 class="section-title" style="margin:0;white-space:nowrap;flex:none;">📊 累積池（歷屆參加過）</h3><span class="muted" style="font-size:11px;">真數字・唔計測試／QA</span></div>
     <div class="stat-strip">
-      <div class="stat-box total"><div class="n">${total.toLocaleString()}</div><div class="l">已入池（今屆）</div></div>
-      <div class="stat-box male"><div class="n">${male.toLocaleString()}</div><div class="l">男仔（今屆）</div></div>
-      <div class="stat-box female"><div class="n">${female.toLocaleString()}</div><div class="l">女仔（今屆）</div></div>
+      <div class="stat-box total"><div class="n">${total.toLocaleString()}</div><div class="l">累積池總人數</div></div>
+      <div class="stat-box male"><div class="n">${male.toLocaleString()}</div><div class="l">男仔（累計）</div></div>
+      <div class="stat-box female"><div class="n">${female.toLocaleString()}</div><div class="l">女仔（累計）</div></div>
     </div>
-    <p class="female-line">👩 今屆已有 <strong>${female.toLocaleString()}</strong> 位女仔入池</p>
-    <p class="calc-note">計法：<strong>今屆</strong>親身入池嘅真實用戶（唔計測試帳號同 QA 副本、無加底數）· 今日新增 <strong>${Number(p.today_new) || 0}</strong> 人（男 +${Number(p.today_male) || 0} · 女 +${Number(p.today_female) || 0}）· 最後更新 ${esc(p.as_of ? fmtHMTs(p.as_of) : '—')}（香港時間）。<strong>歷屆累計登記</strong>睇「實時數字（歷屆累計）」卡。</p>
+    <p class="female-line">👩 累積池已有 <strong>${female.toLocaleString()}</strong> 位女仔參加過</p>
+    <p class="calc-note">計法：<strong>累積池</strong>＝歷屆已登記嘅真實用戶（唔計測試帳號同 QA 副本、無加底數）；今日新登記 <strong>${Number(p.today_new) || 0}</strong> 人（男 +${Number(p.today_male) || 0} · 女 +${Number(p.today_female) || 0}）· 最後更新 ${esc(p.as_of ? fmtHMTs(p.as_of) : '—')}（香港時間）。累積數唔會當作今屆／今日新登記。</p>
   </div>`;
 }
 function teaserHtml() {
@@ -1123,11 +1126,11 @@ function preheatHtml() {
   const bonus = !!p.bonus;
   const totalDays = Number(p.total_days) || 0;
   const streakLine = bonus
-    ? '✅ 已連續拆 3 日：除夕盲盒 +1 格已解鎖（已自動計入加碼名額）'
-    : `🔥 連續拆預熱盒 3 日 → 除夕 +1 格（已連續 ${streak} 日${Number(p.days_to_bonus) > 0 ? `，仲差 ${Number(p.days_to_bonus)} 日` : ''}）`;
+    ? `✅ 已累計拆滿 3 日：除夕盲盒 +1 格已解鎖（已自動計入加碼名額；已拆 ${totalDays} 日）`
+    : `🌱 累計拆預熱盒 3 日 → 除夕 +1 格（已拆 ${totalDays} 日${Number(p.days_to_bonus) > 0 ? `，仲差 ${Number(p.days_to_bonus)} 日` : ''}；斷一日唔懲罰、唔清零）`;
   let body;
   if (!p.opened) {
-    body = `<p class="section-sub preheat-sub">登入即拆，每日 1 個：只會俾你睇到 <b>合拍度</b>、<b>對方性格類型</b> 同 <b>佢答每日紙仔題嘅匿名答案</b>。<br>唔會顯示化名、年齡、地區；拆完可以<b>傳匿名紙仔同佢傾偈</b>（未開盒前唔可以互選）。每日開過嘅對象唔會再重複。</p>
+    body = `<p class="section-sub preheat-sub">登入即拆，每日 1 個：只會俾你睇到 <b>合拍度</b>、<b>對方性格類型</b> 同 <b>佢答每日紙仔題嘅匿名答案</b>。<br>唔會顯示化名、年齡、地區；拆完可以<b>傳匿名紙仔同佢傾偈</b>（未開盒前唔可以互選）。每日開過嘅對象唔會再重複；每日上限 1 個。</p>
       <button type="button" class="btn-primary ph-btn" data-act="preheat-open">🎁 拆開今日預熱盲盒</button>
       <p class="hint">${totalDays > 0 ? `你今屆已拆咗 ${totalDays} 個預熱盒。` : '每日返嚟拆 1 個，吊住個癮等除夕晚上 8 點開真盲盒。'}</p>`;
   } else {
@@ -1151,7 +1154,7 @@ function preheatHtml() {
       ${r.profile_id ? `<div class="mini-actions" style="margin-top:10px;"><button type="button" class="mini-action gold" data-act="note" data-id="${esc(r.profile_id)}">💌 傳紙仔／同佢傾偈</button></div>
       <p class="hint">每日配對可以匿名對話：未收到對方回覆前可主動傳 3 句；對方回覆後就可以一直傾（每對象最多 30 句、每日 100 句；每句最多 1000 字、可分段）。每日開過嘅對象唔會再重複；雙方確認開放帳戶前會自動攔截 IG／電話／連結。</p>` : ''}
       <p class="hint">化名、年齡、地區唔顯示（只有匿名代號）；未開盒前唔可以互選，但可以傳匿名紙仔傾偈。${afterReveal ? `🎆 真盲盒已開！每日返嚟仲可以抽多 1 個預熱盒（直到 ${esc(closeLabel())} 互選截止）。` : `${esc(revealLabel())} 全場同時開真盲盒，開盒後先見真章 🎆`}</p>
-      <p class="hint" style="color:var(--gold);font-weight:700;">🕛 聽日（香港時間 00:00）可以再拆 1 個預熱盒（新對象，唔會重複）。</p>`;
+      <p class="hint" style="color:var(--gold);font-weight:700;">🕛 聽日（香港時間 00:00）可以再拆 1 個每日配對（新對象，唔會重複）。</p>`;
   }
   return `<div class="card mt12 preheat-card">
     <div class="row-between"><h3 class="section-title" style="margin:0;">🎁 每日配對盲盒</h3><span class="pill-soft">第 ${seq} 日 · 每日 1 個</span></div>
@@ -1176,15 +1179,7 @@ async function openPreheat() {
     else toast('暫時未能拆盒，請稍後再試。');
   } finally { state.busy = false; }
 }
-function prelaunchHtml() {
-  if (state.phase !== 'upcoming' || !state.round) return '';
-  const s = state.stats, h = state.highlights;
-  return `<div class="card mt12 prelaunch-card">
-    <span class="pill-gold">🎆 除夕版預告</span>
-    <h3 class="section-title" style="margin-top:8px;">${esc(fmtMDHM(state.round.starts_at))} 招募開始 · ${esc(fmtMDHM(state.round.reveals_at))} 開盒</h3>
-    <p class="section-sub">歷屆真成績：<strong>${s ? Number(s.total).toLocaleString() : '—'}</strong> 人登記 · <strong>${h ? Number(h.mutual_pairs) : '—'}</strong> 對成功互選（真數字，無加底數）。<br>填過唔使再填 —— 舊人用 PIN 登入，一㩒入局；${esc(fmtMDHM(state.round.starts_at))} 招募一開即刻入池。</p>
-  </div>`;
-}
+function prelaunchHtml() { return ''; }
 function successCardHtml() {
   if (!state.justJoined || !state.center || !state.center.opted_in) return '';
   const pr = state.profile || {};
@@ -1195,11 +1190,11 @@ function successCardHtml() {
   return `<div class="card mt12 success-card" id="success-card">
     <div class="success-head">✅ 已成功入池！你嘅盲盒已準備好</div>
     <div class="success-grid">
-      <div><span class="muted small">${isCopyPool ? '🎭 QA 副本池（唔計真數字）' : '今屆已入池（真數字）'}</span><strong>${(Number(pool.total) || 0).toLocaleString()} 人</strong><span class="muted small">男 ${Number(pool.male) || 0} · 女 ${Number(pool.female) || 0}${state.stats ? ` ・ 歷屆累計 ${Number(state.stats.total) || 0} 人` : ''}</span></div>
+      <div><span class="muted small">${isCopyPool ? '🎭 QA 副本池（唔計真數字）' : '累積池（歷屆真數字）'}</span><strong>${(Number(pool.total) || 0).toLocaleString()} 人</strong><span class="muted small">男 ${Number(pool.male) || 0} · 女 ${Number(pool.female) || 0}${state.stats ? ` ・ 今日新登記 ${Number(state.stats.today_new) || 0} 人` : ''}</span></div>
       <div><span class="muted small">你嘅性格卡</span><strong>${esc(personaTag(pr.personality_self) || '未設定')}</strong><span class="muted small">${esc(pr.nickname || '')}</span></div>
     </div>
     <p class="success-cd" style="margin:10px 0 0;font-size:13px;font-weight:800;color:var(--gold);"><span id="sc-cd">⏳ 距離開盒（${esc(fmtMDHM(state.round.reveals_at))}）仲有 ${esc(countdownText(state.round.reveals_at))}</span></p>
-    <p class="muted small" style="margin:2px 0 0;">截止登記：${esc(fmtMDHM(state.round.signup_closes_at))} · 開盒：${esc(fmtMDHM(state.round.reveals_at))}（香港時間）</p>
+    <p class="muted small" style="margin:2px 0 0;">開盒：${esc(fmtMDHM(state.round.reveals_at))}（香港時間）· 每日登入配對 1 位</p>
     <button type="button" class="btn-primary" data-act="instant-box" style="margin-top:10px;">${open ? '🎁 即時盲盒已拆開' : '🎁 拆開你嘅即時盲盒（唔使等開盒日）'}</button>
     ${open ? `<div class="instant-card"><div class="ic-emoji">${card.emoji}</div><div class="ic-title">${esc(card.title)}</div><div class="ic-text">${esc(card.text)}</div></div>` : ''}
     <div class="mini-actions">
@@ -1304,8 +1299,17 @@ async function qaFlyPair() {
     else toast('配對失敗：' + m);
   }
 }
+async function autoOpenDailyMatch() {
+  try {
+    if (!state.profile || !state.center || !state.center.opted_in || state.center.paused) return;
+    if (!state.preheat || !state.preheat.active || state.preheat.opened) return;
+    await rpc('open_preheat_box', rkArg());
+    await loadExtras();
+  } catch (e) { /* 冇合適候選時保持未拆狀態 */ }
+}
 async function loadExtras() {
   try { state.pool = await rpcAnon('get_round_pool_stats', QA ? { p_round_key: QA.roundKey } : {}); } catch (e) {}
+  try { state.hostLetter = await rpcAnon('get_host_letter', QA ? { p_round_key: QA.roundKey } : {}); } catch (e) { state.hostLetter = null; }
   if (!state.profile) { state.daily = null; state.preheat = null; state.teaser = null; state.notifyPrefs = null; state.fly = null; state.flyPartners = new Set(); return; }
   try { state.notifyPrefs = await rpc('get_round_notify_prefs', rkArg()); } catch (e) { state.notifyPrefs = null; }
   // 每日紙仔題：任何登入用戶都可以答（唔使入局）
@@ -1422,12 +1426,11 @@ async function retryLoad() {
 
 function phaseMeta() {
   const r = state.round;
-  const p = state.phase;
-  if (p === 'upcoming') return { label: '距離招募開始', note: `${fmtMDHM(r.starts_at)} 開始招募，到時記得返嚟`, target: r.starts_at };
-  if (p === 'recruiting') return { label: '距離截止登記', note: `${fmtMDHM(r.signup_closes_at)} 截止登記（香港時間）`, target: r.signup_closes_at };
-  if (p === 'locked') return { label: '距離開盒', note: `已截止登記 · ${fmtMDHM(r.reveals_at)} 開盒`, target: r.reveals_at };
-  if (p === 'revealed') return { label: '🎉 已開盒 · 距離截止互選', note: `${fmtMDHM(r.mutual_closes_at)} 截止互選`, target: r.mutual_closes_at };
-  return { label: '今屆已結束', note: '多謝參與，下一屆再見', target: null };
+  const now = serverNow();
+  if (r && now < Date.parse(r.reveals_at)) {
+    return { label: '🎆 距離除夕開盒（12/31 20:00）', note: '每日登入可配對 1 位（每日上限 1 個）・12/31 20:00 全場同時開盒', target: r.reveals_at };
+  }
+  return { label: '🎉 已開盒', note: '每日仍然可以登入配對 1 位；有新活動會再公佈', target: null };
 }
 function countdownText(target) {
   if (!target) return '—';
@@ -1500,31 +1503,27 @@ function heroHtml() {
   const pm = phaseMeta();
   const p = state.pool;
   const isCopy = !!(p && (p.round_key === 'qa_full' || p.is_qa_copy));
-  // 三個數分開：累積池（歷屆真數字 stats）／今屆已入池（真數字 round pool）／QA 副本（唔計真數字）
   const realPool = (p && r && !QA && !isCopy && p.round_key === r.round_key) ? p : null;
   const poolN = realPool ? Number(realPool.total) || 0 : 0;
   const poolF = realPool ? Number(realPool.female) || 0 : 0;
   const cumF = state.stats ? Number(state.stats.female) || 0 : 0;
+  const todayNew = state.stats ? Number(state.stats.today_new) || 0 : 0;
   let femHtml = '';
   if (QA) {
     femHtml = isCopy && p
       ? `<div class="hero-female">👩 累積池已有 <strong>${cumF.toLocaleString()}</strong> 位女仔參加過（真數字）・🧪 QA 副本 ${Number(p.total) || 0} 人（唔計真數字）</div>`
       : `<div class="hero-female">👩 累積池已有 <strong>${cumF.toLocaleString()}</strong> 位女仔參加過（真數字）・🧪 QA 模擬（唔計真數字）</div>`;
-  } else if (state.phase === 'upcoming') {
-    femHtml = `<div class="hero-female">👩 累積池已有 <strong>${cumF.toLocaleString()}</strong> 位女仔參加過・${esc(fmtMDHM(r.starts_at))} 開始招募</div>`;
-  } else if (poolN > 0) {
-    femHtml = `<div class="hero-female">👩 累積池已有 <strong>${cumF.toLocaleString()}</strong> 位女仔參加過・今屆已入池 <strong>${poolN.toLocaleString()}</strong> 人${poolF > 0 ? `（女仔 ${poolF.toLocaleString()}）` : ''}</div>`;
   } else {
-    femHtml = `<div class="hero-female">👩 累積池已有 <strong>${cumF.toLocaleString()}</strong> 位女仔參加過・今屆招募中</div>`;
+    femHtml = `<div class="hero-female">👩 累積池已有 <strong>${cumF.toLocaleString()}</strong> 位女仔參加過（歷屆累計）・今日新登記 <strong>${todayNew.toLocaleString()}</strong> 人</div>`;
   }
   return `<section class="hero">
     ${coverHtml()}
-    <div class="hero-k">🎆 路邊配對 · 除夕跨年限定</div>
+    <div class="hero-k">🎆 路邊配對 · 恆常開放</div>
     <h1 class="hero-title">2026 除夕戀愛盲盒</h1>
-    <div class="hero-sub">${esc(revealLabel())} 全場同時開盒 · 跨年 2027</div>
+    <div class="hero-sub">🎁 每日登入配對 1 位（每日上限 1 個）・🎆 12/31 20:00 全場同時開盒（基礎 3 個＋加碼）</div>
     <div class="hero-age">🔞 18+ 限定 · 只限年滿 18 歲人士參加</div>
     ${femHtml}
-    <p class="hero-safe">🛡️ 互選＋雙方各自確認先交換 IG／Threads・冇人可以主動 DM 你</p>
+    <p class="hero-safe">🙋‍♀️ 女仔優先・🛡️ 互選＋雙方確認先交換 IG／Threads・🚫 冇人可以直接 DM 你</p>
     <div class="countdown-box">
       <span class="cd-label">${esc(pm.label)}</span>
       <span class="cd-time" id="cd-time">${esc(countdownText(pm.target))}</span>
@@ -1533,7 +1532,27 @@ function heroHtml() {
   </section>`;
 }
 
+
+function hostLetterHtml() {
+  const h = state.hostLetter;
+  if (!h || !h.active || !String(h.body || '').trim()) return '';
+  const body = esc(h.body).replace(/\r?\n/g, '<br>');
+  return `<div class="card mt12 host-letter" style="border-color:rgba(255,212,90,.35);background:linear-gradient(180deg,rgba(255,212,90,.10),rgba(255,212,90,.02));">
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+      <span class="pill-gold">💌 路邊主持暖信</span>
+      <span class="muted" style="font-size:11.5px;">${esc(h.author_label || '路邊團隊')}${h.updated_at ? ' · ' + esc(fmtMDHM(h.updated_at)) : ''}</span>
+    </div>
+    <div style="margin-top:10px;line-height:1.85;font-size:14px;">${body}</div>
+  </div>`;
+}
+
 function timelineHtml() {
+  if (!QA) {
+    return `<div class="card mt12"><h3 class="section-title">🗓️ 玩法時間（香港時間）</h3><ul style="margin:8px 0 0;padding-left:20px;line-height:1.9;">
+      <li><strong>每日：</strong>登入配對 1 位（每日上限 1 個；斷一日唔懲罰、唔清零）</li>
+      <li><strong>12/31 20:00：</strong>除夕全場同時開盒（基礎 3 個＋加碼）</li>
+    </ul></div>`;
+  }
   const r = state.round;
   const now = serverNow();
   const items = [
@@ -1549,7 +1568,7 @@ function timelineHtml() {
     const cls = closed ? 'done' : (i < active ? 'done' : i === active ? 'now' : '');
     return `<li class="tl-item ${cls}"><span class="tl-dot"></span><span class="tl-name">${esc(it.name)}</span><span class="tl-time">${esc(it.time)}</span></li>`;
   }).join('');
-  return `<div class="card mt12"><h3 class="section-title">${QA ? '🧪 時間軸（<span class="mini-tag" style="background:rgba(56,189,248,.18);color:#bae6fd;border:1px solid rgba(56,189,248,.45);">模擬</span> QA 模擬日期・非正式活動日期）' : '🗓️ 時間軸（香港時間）'}</h3><ul class="timeline">${html}</ul></div>`;
+  return `<div class="card mt12"><h3 class="section-title">🧪 時間軸（<span class="mini-tag" style="background:rgba(56,189,248,.18);color:#bae6fd;border:1px solid rgba(56,189,248,.45);">模擬</span> QA 模擬日期・非正式活動日期）</h3><ul class="timeline">${html}</ul></div>`;
 }
 
 function statsHtml() {
@@ -1575,28 +1594,75 @@ function statsHtml() {
 }
 
 function trustHtml() {
-  return `<div class="trust-grid" aria-label="安全保證">
-      <span class="trust-chip">🙈 唔使真名同相</span>
-      <span class="trust-chip">💛 互選先交換 IG</span>
-      <span class="trust-chip">🛡️ 隨時封鎖檢舉</span>
-      <span class="trust-chip">⏸ 隨時暫停刪除</span>
+  return `<div class="card mt12 trust-card" aria-label="女仔優先安全承諾">
+    <div class="trust-grid">
+      <span class="trust-chip">🙋‍♀️ 女仔優先</span>
+      <span class="trust-chip">🙈 唔使露面・唔使真名同相</span>
+      <span class="trust-chip">🚫 冇人可以直接 DM 你</span>
+      <span class="trust-chip">💛 互選＋雙方各自確認先交換 IG／Threads</span>
+      <span class="trust-chip">⏸ 隨時暫停／刪除</span>
+      <span class="trust-chip">🚩 封鎖／檢舉即時雙向隱藏</span>
     </div>
-    <p class="trust-how">🎁 <strong>玩法一句：</strong>填資料入池 → 每日拆預熱盒／答紙仔題／飛紙仔 → ${esc(revealLabel())} 全場同時開盒 → 互相「想認識」→ 匿名對話 → <strong>雙方各自確認開放帳戶</strong>先交換 IG／Threads。</p>
-    <p class="trust-dm">🔒 冇人可以主動 DM 你：開盒前冇人見到你嘅帳號；就算互選成功，都要你同對方都確認開放先會交換。</p>`;
+    <p class="trust-how">🎁 <strong>玩法一句：</strong>填資料入池 → 每日拆預熱盒／答紙仔題／飛紙仔（唔玩都得）→ ${esc(revealLabel())} 全場同時開盒 → 互相「想認識」→ 匿名對話 → <strong>雙方各自確認開放帳戶</strong>先交換 IG／Threads。</p>
+    <p class="trust-dm">🔒 <strong>女仔安心承諾：</strong>開盒前冇人見到你嘅帳號；未互選前只有匿名紙仔（系統自動攔截 IG／電話／連結），對方永遠見唔到你嘅 IG／WhatsApp；就算互選成功，都要你同對方都確認開放先會交換。我哋係慢節奏、有溫度嘅配對平台，唔係速食交友 app。</p>
+    <button type="button" class="btn-ghost" data-act="open-safety" style="margin-top:10px;">🛡️ 安全中心：見面安全貼士・檢舉處理說明</button>
+  </div>`;
+}
+
+function safetyHtml() {
+  return `<div class="safety-center">
+    <div class="card" style="margin:0 0 10px;">
+      <h3 class="section-title">🙋‍♀️ 女仔安心使用貼士</h3>
+      <ul style="margin:8px 0 0;padding-left:20px;line-height:1.8;">
+        <li>開盒前冇人見到你嘅 IG／Threads 帳號或聯絡方法；未互選前只有匿名紙仔，系統會自動攔截電話、IG handle、WhatsApp／Telegram／微信同連結。</li>
+        <li>互選成功後，都要<strong>你同對方各自確認「開放我嘅帳戶」</strong>先會交換帳號；你隨時可以取消確認。</li>
+        <li>未見面前，唔好提供身份證、住址、銀行資料、相片或任何密碼。</li>
+        <li>如果對方講嘢令你不安：可以即時<strong>封鎖</strong>或<strong>檢舉</strong>，唔使解釋，對方唔會知係你檢舉。</li>
+      </ul>
+    </div>
+    <div class="card" style="margin:0 0 10px;">
+      <h3 class="section-title">🤝 首次見面安全貼士</h3>
+      <ul style="margin:8px 0 0;padding-left:20px;line-height:1.8;">
+        <li><strong>揀公眾地方</strong>：商場、Café、餐廳等，人多有職員嘅地方；第一次唔好去對方屋企、酒店或偏僻地方。</li>
+        <li><strong>話俾親友知</strong>：同邊個、去邊度、幾點返；可以同朋友 Share 位置。</li>
+        <li><strong>自己安排交通</strong>：自己嚟、自己走，唔好上對方車或飲醉。</li>
+        <li><strong>財物自己保管</strong>：飲品離開過視線就唔好飲；貴重物品跟身。</li>
+        <li>覺得唔對路可以隨時離開，唔需要顧面子。</li>
+      </ul>
+    </div>
+    <div class="card" style="margin:0 0 10px;">
+      <h3 class="section-title">💸 唔好俾錢！</h3>
+      <ul style="margin:8px 0 0;padding-left:20px;line-height:1.8;">
+        <li>路邊配對<strong>完全免費</strong>。任何人都唔應該以任何理由叫你轉帳、買禮物卡、投資、幫手還債、俾「見面費」或「保證金」。</li>
+        <li>對方話「急用錢」「投資內幕」「幫我收包裹」＝高危騙案，立即停止對話並檢舉。</li>
+        <li>唔好借出銀行戶口、提款卡、身份證或任何驗證碼。</li>
+      </ul>
+    </div>
+    <div class="card" style="margin:0;">
+      <h3 class="section-title">🚩 封鎖／檢舉點處理？</h3>
+      <ul style="margin:8px 0 0;padding-left:20px;line-height:1.8;">
+        <li><strong>封鎖</strong>：即時生效、雙向隱藏，雙方唔會再見到對方嘅配對卡、對話同飛紙仔；相關配對／想認識會即時失效。</li>
+        <li><strong>檢舉</strong>：系統會即時封鎖對方並記錄你揀嘅原因同補充資料，交路邊團隊<strong>人手審核</strong>；團隊目標 24–48 小時內處理，會按情況隱藏帳號或進一步限制。</li>
+        <li>對方<strong>唔會知</strong>係你檢舉；我哋亦唔會向你嘅對象披露檢舉人身份。</li>
+        <li>如果涉及即時危險、威脅或騙案，請<strong>立即報警 999</strong>，並保留對話截圖。</li>
+        <li>覺得情緒受困擾，可以搵信任嘅朋友／家人或專業支援；路邊配對係配對平台，唔係輔導或緊急支援服務。</li>
+      </ul>
+    </div>
+  </div>`;
 }
 
 function howToHtml() {
   return `<details class="howto card mt12">
     <summary style="padding:2px 0;">🎁 盲盒點玩？</summary>
     <ul>
-      <li><strong>每日配對盲盒（預熱盲盒）</strong>：每日登入可抽 1 個（招募期至互選截止），顯示<strong>合拍度</strong>、<strong>對方性格類型</strong>、<strong>佢當日紙仔題匿名答案</strong>同匿名代號；唔顯示化名／年齡／地區。<strong>拆完可以即刻傳匿名紙仔同佢傾偈</strong>（每日開過嘅對象唔會再重複；未開盒前唔可以互選）。<strong>連續拆 3 日 → 除夕 +1 格</strong>；開盒後每日仍可繼續抽 1 個。</li>
+      <li><strong>每日配對盲盒（預熱盲盒）</strong>：<strong>登記／入池即刻配對 1 位</strong>；之後每日登入可配對 1 位（<strong>每日上限 1 個</strong>，唔可以刷；<strong>斷一日唔懲罰、唔清零</strong>）。顯示<strong>合拍度</strong>、<strong>對方性格類型</strong>、<strong>佢當日紙仔題匿名答案</strong>同匿名代號；唔顯示化名／年齡／地區。<strong>拆完可以即刻傳匿名紙仔同佢傾偈</strong>（每日開過嘅對象唔會再重複；未開盒前唔可以互選）。<strong>累計拆滿 3 日 → 除夕 +1 格</strong>；開盒後每日仍可繼續配對 1 位。</li>
       <li><strong>基礎 3 個盲盒</strong>：${esc(revealLabel())} <strong>全場同時開盒</strong>，最多同時睇 3 位合拍對象。</li>
-      <li><strong>加碼</strong>：BONUS +1 格；邀請加碼 +2 格；連續參加 +1 格；連續拆預熱盒 3 日 +1 格（全部自動計入，上限 8 格；節日加碼另計）。<strong>BONUS／邀請加碼可領到開盒當日 ${esc(bonusDeadlineLabel())}（香港時間）</strong>，開盒後至當晚 23:59 仍可領，之後截止。</li>
+      <li><strong>加碼</strong>：BONUS +1 格；邀請加碼 +2 格；連續參加 +1 格；累計拆每日配對 3 日 +1 格（全部自動計入，上限 8 格；節日加碼另計）。<strong>BONUS／邀請加碼可領到開盒當日 ${esc(bonusDeadlineLabel())}（香港時間）</strong>，開盒後至當晚 23:59 仍可領，之後截止。</li>
       <li><strong>每日 3 件事（約 5 分鐘）</strong>：拆預熱盒、答每日紙仔題、飛紙仔。唔玩都唔影響配對。</li>
       <li><strong>核心流程</strong>：配對 → 雙方都撳「想認識」→ 匿名對話 → <strong>雙方各自確認「開放我嘅帳戶」</strong>→ 先交換 IG／Threads。任何一方唔確認，帳戶永遠唔會公開。<strong>活動結束後：已互選用戶仍可繼續匿名對話（冇句數上限）同確認開放帳戶</strong>；未互選就只可以睇返對話。</li>
-      <li><strong>私隱</strong>：開盒前雙方都唔會見到對方身份；對象只會睇到化名、性別、年齡層、地區、性格同興趣。冇人可以主動 DM 你。</li>
-      <li><strong>互動</strong>：可以傳匿名紙仔（未互選：未收到對方回覆前可主動傳 <strong>3 句</strong>；回覆後可一直傾，每對象 <strong>30 句</strong>、每日 <strong>100 句</strong>；互選後自由對話 300／300；每句最多 1000 字、可分段）、<strong>飛紙仔</strong>（每日 1 張隨機匿名，由招募開始一直營運到 <strong>2027/3/30</strong>；每人最多 6 張、來回最多 12 句；互有回覆後可撳「想認識」，雙方都想認識可確認開放帳戶成為朋友）、略過（15 秒內可撤銷）、封鎖或檢舉（對方唔會知係你檢舉）。</li>
-      <li><strong>舊人</strong>：上一屆已登記嘅朋友，用 PIN 登入後一㩒入局，唔使再填表。</li>
+      <li><strong>私隱</strong>：開盒前雙方都唔會見到對方身份；對象只會睇到化名、性別、年齡層、地區、性格同興趣。冇人可以未經互選直接攞到你嘅 IG／Threads 或主動 DM 你；未互選前只有匿名紙仔（會自動攔截聯絡資料）。</li>
+      <li><strong>互動</strong>：可以傳匿名紙仔（未互選：未收到對方回覆前可主動傳 <strong>3 句</strong>；回覆後可一直傾，每對象 <strong>30 句</strong>、每日 <strong>100 句</strong>；互選後自由對話 300／300；每句最多 1000 字、可分段）、<strong>飛紙仔</strong>（每日 1 張隨機匿名，恆常營運到 <strong>2027/3/30</strong>；每人最多 6 張、來回最多 12 句；互有回覆後可撳「想認識」，雙方都想認識可確認開放帳戶成為朋友）、略過（15 秒內可撤銷）、封鎖或檢舉（對方唔會知係你檢舉）。</li>
+      <li><strong>舊人</strong>：上一屆已登記嘅朋友，PIN 登入即<strong>自動參加今屆</strong>（沿用上次設定），唔使再填表；想改今屆想搵嘅條件，去「我的」→「✏️ 擇偶條件有變？修改設定」。</li>
     </ul>
   </details>`;
 }
@@ -1606,36 +1672,26 @@ function privacyHtml() {
     <summary>🔒 私隱說明（收集咩・分享範圍・保存期限・刪除方法）</summary>
     <p><strong>收集咩：</strong>IG／Threads 帳號、經加密雜湊嘅 4 位密碼（絕不明文儲存）、化名、性別、年齡層、身高（選填）、地區、食煙／飲酒習慣、交友目的、性格、理想對象年齡／身高、興趣。如你自願提供：WhatsApp／Email（開盒通知）、線下活動聯絡電話、行銷聯絡同意、合作夥伴分享同意。</p>
     <p><strong>用嚟做咩：</strong>計算同顯示合拍對象、支援跨裝置用 PIN 登入睇返配對。只有你另外勾咗自願同意，先用嚟通知你線下活動／節目資訊，或分享俾線下活動合作夥伴聯絡你。自願項同參加配對完全解綁，唔勾唔影響入池。</p>
-    <p><strong>分享範圍：</strong>配對對象只會睇到你嘅化名、性別、年齡層、地區、性格同興趣；IG／Threads 帳號要<strong>雙方互選，並各自確認「開放我嘅帳戶」之後</strong>先會交換，任何一方唔確認，帳戶永遠唔會公開。一方取消確認後，對方畫面會即時隱藏你嘅帳號，匿名對話亦會重新攔截聯絡資料；<strong>但對方已經看過或截圖嘅資料無法收回</strong>。雙方確認開放帳戶之前，匿名對話同飛紙仔會<strong>自動攔截 IG handle、電話（包括中文數字寫法）、WhatsApp／Telegram／微信同連結</strong>，收件預覽亦唔會顯示原文。身高、食煙／飲酒習慣只用作計算合拍度，唔會向對象顯示。路邊團隊會睇到報名資料作配對同活動安排。未經你同意，我哋唔會將資料賣俾第三方。</p>
-    <p><strong>保存期限：</strong>資料會保存至你要求刪除為止，或最遲 2027 年 3 月 31 日；之後會刪除或只保留無法識別個人嘅統計數字。路邊配對係累積池，會跨屆使用；系統會自動排除你過往屆別見過嘅對象。</p>
+    <p><strong>分享範圍：</strong>配對對象只會睇到你嘅化名、性別、年齡層、地區、性格同興趣；IG／Threads 帳號要<strong>雙方互選，並各自確認「開放我嘅帳戶」之後</strong>先會交換，任何一方唔確認，帳戶永遠唔會公開。一方取消確認後，對方畫面會即時隱藏你嘅帳號，匿名對話亦會重新攔截聯絡資料；<strong>但對方已經看過或截圖嘅資料無法收回</strong>。雙方確認開放帳戶之前，匿名對話同飛紙仔會<strong>自動攔截 IG handle、電話（包括中文數字寫法）、WhatsApp／Telegram／微信同連結</strong>，收件預覽亦唔會顯示原文。身高、食煙／飲酒習慣只用作計算合拍度，唔會向對象顯示。路邊團隊會睇到報名資料作配對同活動安排。授權管理員可為客服、安全審查及活動營運查閱會員帳號、聯絡資料、配對同對話紀錄；資料只限授權人員存取，未經你同意，我哋唔會將資料賣俾第三方。</p>
+    <p><strong>保存期限：</strong>資料會保存至你要求刪除為止，或最遲 2027 年 3 月 31 日；之後會刪除或只保留無法識別個人嘅統計數字。路邊配對係累積池，會跨屆使用；系統會按累積池規則保護你（成功互選或封鎖／檢舉會永久排除；其他舊對象會冷卻或唔優先）。</p>
     <p><strong>點退出／刪除：</strong>任何時候可以喺「我的」撳「退出並刪除我嘅資料」即時刪除，或「暫停配對」。亦可 IG／Threads 私訊 @6bpodcasts，或電郵 hello@6bpodcasts.com 要求刪除、查詢或取消行銷同意。</p>
   </details>`;
 }
 
 function signupOpen() {
-  // 只限招募期：截止登記／已開盒／已結束一律鎖定（唔會俾人填完先話截止）
-  return state.phase === 'recruiting';
+  // 恆常開放：只要屆別存在就可以隨時登記／入局（唔再分招募期）
+  return !!(state.round && state.round.round_key && state.phase !== 'none');
 }
 function signupCtaLabel() {
-  const p = state.phase;
-  if (signupOpen()) return '💛 免費參加（約 2–3 分鐘）';
-  if (p === 'upcoming' && state.round) return `${fmtMDHM(state.round.starts_at)} 開始招募`;
-  return '今屆新登記已截止';
+  return '💛 免費參加（約 2–3 分鐘）';
 }
-function signupCtaDisabled() { return signupOpen() ? '' : 'disabled'; }
+function signupCtaDisabled() { return ''; }
 
 function visitorCtaHtml() {
-  const open = signupOpen();
-  const p = state.phase;
-  const note = open
-    ? '免費參加 · 3 步完成（約 2–3 分鐘）· 🔞 18+ 限定 · 🙈 唔使真名同相 · 互選先交換 IG／Threads'
-    : p === 'upcoming'
-      ? `招募未開始 · ${fmtMDHM(state.round.starts_at)} 開放登記`
-      : `已於 ${fmtMDHM(state.round.signup_closes_at)} 截止登記 · 已登記嘅朋友可以 PIN 登入`;
   return `<div class="card mt12">
-    <button type="button" class="btn-primary" data-act="open-signup" ${open ? '' : 'disabled'}>${esc(signupCtaLabel())}</button>
+    <button type="button" class="btn-primary" data-act="open-signup">${esc(signupCtaLabel())}</button>
     <button type="button" class="btn-ghost" data-act="open-login" style="margin-top:9px;">已登記？用 IG／Threads 名＋4 位 PIN 登入</button>
-    <p class="fine">${esc(note)}</p>
+    <p class="fine">免費參加 · 3 步完成（約 2–3 分鐘）· 🔞 18+ 限定 · 🙈 唔使真名同相 · 登記即刻配對 1 位</p>
   </div>`;
 }
 
@@ -1648,7 +1704,7 @@ function qaBannerHtml() {
   const snapAt = state.pool && state.pool.snapshot_at ? fmtHKTFull(state.pool.snapshot_at) : '—';
   const st = state.stats || {};
   const dis = state.qaBusy ? ' disabled' : '';
-  return `<div class="qa-banner ${state.qaBusy ? 'qa-busy' : ''}">🧪 QA SANDBOX・已同步 · 版本 <strong>${esc(APP_VER)}</strong> · 目前模擬：<strong>${esc(phaseLabel)}</strong> · 模擬時間：<strong>${esc(fmtHKTFull(serverNow()))}</strong>${state.qaBusy ? '<br>⏳ 切換模擬時間中，載入緊最新狀態…' : ''}<br><span style="font-weight:600;opacity:.85;">（以上係 QA 模擬日期，唔係正式活動日期；正式：12/26 00:00 招募 → 12/30 23:59 截止 → 12/31 20:00 開盒 → 1/3 23:59 截止互選）</span>
+  return `<div class="qa-banner ${state.qaBusy ? 'qa-busy' : ''}">🧪 QA SANDBOX・已同步 · 版本 <strong>${esc(APP_VER)}</strong> · 目前模擬：<strong>${esc(phaseLabel)}</strong> · 模擬時間：<strong>${esc(fmtHKTFull(serverNow()))}</strong>${state.qaBusy ? '<br>⏳ 切換模擬時間中，載入緊最新狀態…' : ''}<br><span style="font-weight:600;opacity:.85;">（以上係 QA 模擬日期，唔係正式活動日期；正式：平台恆常開放、每日登入配對 1 位（每日上限 1 個）→ 12/31 20:00 全場同時開盒）</span>
     <br>⚠️ 模擬時間全體 QA 共用：切換會影響其他測試員；登記／登入／登出唔會重設模擬時間。
     ${here === 'full' ? `<br>🎭 <strong>真實數據副本</strong>：主池現時真實 ${st.total ? `${Number(st.total)} 位（男 ${Number(st.male)}／女 ${Number(st.female)}）` : '—'} → 副本 ${state.pool && state.pool.total != null ? state.pool.total + ' 位' : '—'}（複製時間 ${esc(snapAt)}；唔計真數字）。副本保留配對資料，冇 IG handle／PIN／WhatsApp／Email，唔可以登入。` : ''}
     <div class="qa-links">
@@ -1699,12 +1755,12 @@ function bonusHtml(center) {
   const closed = bonusClaimClosed();
   return `<div class="card mt12">
     <h3 class="section-title">🎁 加碼盲盒名額（已解鎖 ${Number(center.max_slots) || 3} 格・最多 8 格）</h3>
-    <p class="hint">舊人（上屆有開盒）連續參加自動 +1 格；再＋連續拆預熱盒 3 日 +1 格，合共最多 8 格。</p>
+    <p class="hint">舊人（上屆有開盒）自動入池 +1 格；再＋<strong>累計</strong>拆每日配對 3 日 +1 格（斷一日唔懲罰、唔清零），合共最多 8 格。</p>
     <p class="hint">⏰ BONUS／邀請加碼領取期限：${esc(bonusDeadlineLabel())}（香港時間）；開盒後至當晚 23:59 仍可領取，之後截止。</p>
     ${center.streak_bonus ? `<div class="bonus-row"><div class="info">🔥 連續參加 +1 格<small>你上屆有開盒 → 今屆自動 +1 格（已計入上面最多 ${Number(center.max_slots) || 3} 格）</small></div><span class="bonus-done">已自動 ✓</span></div>` : ''}
     ${center.preheat_bonus
-      ? `<div class="bonus-row"><div class="info">🎁 連續拆預熱盒 3 日 +1 格<small>已自動計入上面最多 ${Number(center.max_slots) || 3} 格</small></div><span class="bonus-done">已自動 ✓</span></div>`
-      : `<div class="bonus-row"><div class="info">🎁 連續拆預熱盒 3 日 +1 格<small>已拆 ${Number(center.preheat_days) || 0} 日・去盲盒頁每日拆 1 個預熱盒（連續 3 日即得）</small></div><span class="bonus-done" style="color:var(--muted);">未達成</span></div>`}
+      ? `<div class="bonus-row"><div class="info">🎁 累計拆每日配對 3 日 +1 格<small>已自動計入上面最多 ${Number(center.max_slots) || 3} 格</small></div><span class="bonus-done">已自動 ✓</span></div>`
+      : `<div class="bonus-row"><div class="info">🎁 連續拆預熱盒 3 日 +1 格<small>已拆 ${Number(center.preheat_days) || 0} 日・每日登入配對 1 位（累計 3 日即得，唔清零）</small></div><span class="bonus-done" style="color:var(--muted);">未達成</span></div>`}
     ${Number(center.holiday_bonus_slots) > 0 ? `<div class="bonus-row"><div class="info">🎉 節日加碼 +${Number(center.holiday_bonus_slots)} 格<small>今屆限定，已自動計入</small></div><span class="bonus-done">已自動 ✓</span></div>` : ''}
     <div class="bonus-row">
       <div class="info">BONUS 額外名額 +1 格<small>每人限領一次，跨裝置保留</small></div>
@@ -1890,10 +1946,17 @@ function blindboxBodyHtml() {
   </div>`;
   if (boxRows.length) {
     html += boxRows.map(candidateCardHtml).join('');
+    if (c.queue_waiting) {
+      html += `<div class="card mt12"><p class="section-sub" style="margin:0;">⏳ <strong>男仔排隊中：</strong>為咗女仔有更好體驗，每位女仔每日最多只會被派入 ${Number(c.daily_female_exposure_cap) || 2} 個男仔盒；你仲有盒排緊隊，系統會按活躍同登記時間優先派，聽日再返嚟睇。</p></div>`;
+    }
   } else if (pendingCount) {
     html += '';
   } else if (!c.paused && !c.hidden) {
-    html += `<div class="card mt12 empty-state"><div class="big">🐸</div><div class="t">暫時未有合適人選</div><div class="s">有新朋友入池你就可以再返嚟睇。</div></div>`;
+    if (c.queue_waiting) {
+      html += `<div class="card mt12 empty-state queue-card"><div class="big">⏳</div><div class="t">男仔排隊中・等派盒</div><div class="s">為咗女仔有更好體驗，每位女仔每日最多只會被派入 ${Number(c.daily_female_exposure_cap) || 2} 個男仔盒。今日女仔名額已滿，你已經喺隊列中；系統會按活躍同登記時間優先派，聽日再返嚟睇下。</div></div>`;
+    } else {
+      html += `<div class="card mt12 empty-state"><div class="big">🐸</div><div class="t">暫時未有合適人選</div><div class="s">有新朋友入池你就可以再返嚟睇。</div></div>`;
+    }
   }
   if (mutualWait.length) {
     html += `<h3 class="section-title" style="margin:18px 2px 0;">💛 互選成功・等雙方確認開放帳戶（${mutualWait.length} 位）</h3>
@@ -1926,13 +1989,15 @@ function renderBlindbox() {
   }
   let html = qaBannerHtml();
   const pre = state.phase === 'upcoming' ? prelaunchHtml() : '';
+  const letter = hostLetterHtml();
   if (!state.profile) {
-    // 訪客首屏：安全帶（四格）＋玩法一句，緊接 CTA（唔使捲都見到）；時間軸 + 真數字放後面
-    html += heroHtml() + pre + trustHtml() + visitorCtaHtml() + statsHtml() + timelineHtml() + howToHtml();
+    // 訪客首屏：暖信 → 女仔角度安全承諾 → CTA（唔使捲都見到）；時間軸 + 真數字放後面
+    html += heroHtml() + pre + letter + trustHtml() + visitorCtaHtml() + statsHtml() + timelineHtml() + howToHtml();
   } else {
-    html += heroHtml() + pre + timelineHtml() + statsHtml() + trustHtml() + blindboxBodyHtml();
+    html += heroHtml() + pre + letter + trustHtml() + timelineHtml() + statsHtml() + blindboxBodyHtml();
   }
   html += privacyHtml();
+  html += `<p id="app-version" style="text-align:center;font-size:11px;color:var(--muted);margin:14px 0 4px;">路邊配對 · 版本 ${esc(APP_VER)}</p>`;
   el.innerHTML = html;
 }
 
@@ -2221,13 +2286,12 @@ function renderProfile() {
 
     <div class="card mt12">
       <h3 class="section-title">🎆 我嘅除夕跨年人格卡</h3>
-      <p class="section-sub">4:5 午夜藍紫 × 香檳金跨年卡，附專屬 QR Code。下面就係分享前預覽；Share 去 IG Story / Threads 引朋友一齊拆盒。</p>
-      <div class="canvas-wrap" aria-label="人格卡分享前預覽"><canvas id="share-canvas" width="1080" height="1350"></canvas></div>
-      <p class="hint" style="color:#fca5a5;font-weight:700;">⚠️ 分享前請留意：人格卡預設係「隱藏化名版本」（唔會顯示化名、年齡、地區）；只有你主動閂咗「隱藏化名」先會公開化名。卡上有 QR Code（連去 match.6bpodcasts.com 網站）。</p>
+      <p class="section-sub">4:5 午夜藍紫 × 香檳金跨年卡，附專屬 QR Code。下面就係分享前預覽；分享去 IG Story / Threads，<strong>邀請朋友一齊玩</strong>。</p>
+      <div class="canvas-wrap" aria-label="人格卡分享前預覽"><img id="share-card-img" alt="路邊配對 2026 除夕戀愛人格卡" style="display:block;width:100%;height:auto;" src="assets/share/flexible.jpg"></div>
+      <p class="hint">✨ 5 款人格卡（按你嘅性格自動配對）；卡面唔會顯示你嘅化名、年齡或地區，附 QR Code 連去 match.6bpodcasts.com。</p>
       <div class="mini-actions">
         <button type="button" class="mini-action gold" data-act="share-card">📤 一鍵分享人格卡</button>
         <button type="button" class="mini-action gold" data-act="download-card">⬇️ 下載人格卡</button>
-        <button type="button" class="mini-action hide-name-btn ${state.hideName ? 'on' : ''}" data-act="toggle-hide-name">${state.hideName ? '🙈 隱藏化名版本：已開' : '🙈 隱藏化名版本（預設開）'}</button>
         <button type="button" class="mini-action" data-act="copy-post">📋 複製 Threads 文案</button>
         <a class="mini-action" id="share-threads" href="#" target="_blank" rel="noopener noreferrer">邀請朋友一齊玩 ↗</a>
       </div>
@@ -2321,7 +2385,7 @@ function shareDraftText() {
   const first = persona ? `我係${persona}型 🎆` : '我係路邊配對嘅除夕盲盒玩家 🥂';
   const url = new URL(SITE);
   url.searchParams.set('utm_source', 'threads_share');
-  return `${first}\n2026 除夕戀愛盲盒，${revealLabel()} 全場同時開盒，跨年 2027！\n唔使公開相 · 雙方互選先交換 IG / Threads\n👉 ${url.href}\n\n#路邊配對 #除夕盲盒 #路邊Podcasts`;
+  return `邀請朋友一齊玩 🎆 ${first}\n2026 除夕戀愛盲盒，${revealLabel()} 全場同時開盒，跨年 2027！\n唔使公開相 · 雙方互選先交換 IG / Threads\n👉 ${url.href}\n\n#路邊配對 #除夕盲盒 #路邊Podcasts`;
 }
 function prepareShareLink() {
   const a = $('share-threads');
@@ -2330,115 +2394,17 @@ function prepareShareLink() {
   u.searchParams.set('text', shareDraftText());
   a.href = u.href;
 }
-function renderShareCard() {
-  const canvas = $('share-canvas');
-  if (!canvas) return;
-  const ctx = canvas.getContext('2d');
-  const W = canvas.width, H = canvas.height;
-  const pr = state.profile || {};
-  ctx.clearRect(0, 0, W, H);
-
-  // 午夜藍紫漸層
-  const bg = ctx.createLinearGradient(0, 0, 0, H);
-  bg.addColorStop(0, '#171b3f');
-  bg.addColorStop(0.55, '#0a0c1e');
-  bg.addColorStop(1, '#1d1638');
-  ctx.fillStyle = bg;
-  ctx.fillRect(0, 0, W, H);
-
-  // 煙花
-  drawFirework(ctx, 870, 250, 170, 'rgba(255,212,90,0.9)', 18);
-  drawFirework(ctx, 170, 420, 130, 'rgba(167,139,250,0.9)', 16);
-  drawFirework(ctx, 250, 1010, 140, 'rgba(56,189,248,0.75)', 14);
-  drawFirework(ctx, 900, 1160, 110, 'rgba(255,212,90,0.75)', 12);
-
-  // 邊框
-  ctx.strokeStyle = 'rgba(255,212,90,0.5)';
-  ctx.lineWidth = 3;
-  drawRoundRect(ctx, 40, 40, W - 80, H - 80, 36);
-  ctx.stroke();
-
-  ctx.textAlign = 'center';
-  ctx.fillStyle = 'rgba(255,212,90,0.95)';
-  ctx.font = '800 34px "Noto Sans TC", "PingFang HK", sans-serif';
-  ctx.fillText('路邊配對 · 6B Podcasts 出品', W / 2, 140);
-
-  ctx.fillStyle = '#ffffff';
-  ctx.font = '900 82px "Noto Sans TC", "PingFang HK", sans-serif';
-  ctx.fillText('2026 除夕盲盒', W / 2, 270);
-
-  ctx.fillStyle = '#ffd45a';
-  ctx.font = '900 108px "Noto Sans TC", "PingFang HK", sans-serif';
-  ctx.fillText('跨年 2027', W / 2, 400);
-
-  // 人格
-  const persona = personaLabel(pr.personality_self);
-  if (persona) {
-    ctx.fillStyle = 'rgba(167,139,250,0.22)';
-    drawRoundRect(ctx, W / 2 - 260, 470, 520, 96, 48);
-    ctx.fill();
-    ctx.fillStyle = '#c4b5fd';
-    ctx.font = '900 54px "Noto Sans TC", "PingFang HK", sans-serif';
-    ctx.fillText(`${PERSONALITIES[pr.personality_self].emoji} ${persona}型`, W / 2, 537);
-    ctx.fillStyle = 'rgba(248,250,252,0.85)';
-    ctx.font = '500 32px "Noto Sans TC", "PingFang HK", sans-serif';
-    ctx.fillText(SHARE_QUOTES[pr.personality_self] || '', W / 2, 630);
-  }
-
-  // 名 + meta（隱藏化名版本：唔畫化名／年齡／地區，只留性格同興趣）
-  const hideName = !!state.hideName;
-  ctx.fillStyle = '#ffffff';
-  // 化名最多 20 字：自動縮細字體，真係太長先加「…」，唔會硬切
-  let cardName = hideName ? '神秘除夕玩家' : (pr.nickname || '你嘅化名');
-  const maxNameW = W - 150;
-  let nameFs = 72;
-  ctx.font = `900 ${nameFs}px "Noto Sans TC", "PingFang HK", sans-serif`;
-  while (nameFs > 38 && ctx.measureText(cardName).width > maxNameW) {
-    nameFs -= 4;
-    ctx.font = `900 ${nameFs}px "Noto Sans TC", "PingFang HK", sans-serif`;
-  }
-  if (ctx.measureText(cardName).width > maxNameW) {
-    while (cardName.length > 1 && ctx.measureText(cardName + '…').width > maxNameW) cardName = cardName.slice(0, -1);
-    cardName = cardName.replace(/[\uD800-\uDBFF]$/, '') + '…';
-  }
-  ctx.fillText(cardName, W / 2, 810);
-  if (!hideName) {
-    const meta = [pr.gender, pr.age_band ? `${pr.age_band} 歲` : '', pr.district || ''].filter(Boolean).join(' · ');
-    ctx.fillStyle = 'rgba(183,194,220,0.95)';
-    ctx.font = '500 40px "Noto Sans TC", "PingFang HK", sans-serif';
-    ctx.fillText(meta, W / 2, 875);
-  } else {
-    ctx.fillStyle = 'rgba(183,194,220,0.95)';
-    ctx.font = '500 36px "Noto Sans TC", "PingFang HK", sans-serif';
-    ctx.fillText('化名、年齡、地區已隱藏', W / 2, 875);
-  }
-  const its = Array.isArray(pr.interests) ? pr.interests.slice(0, 3).map(interestLabel).join(' · ') : '';
-  if (its) { ctx.fillStyle = 'rgba(255,212,90,0.9)'; ctx.font = '700 34px "Noto Sans TC", "PingFang HK", sans-serif'; ctx.fillText(its, W / 2, 935); }
-
-  // 底部
-  ctx.fillStyle = '#ffd45a';
-  ctx.font = '900 40px "Noto Sans TC", "PingFang HK", sans-serif';
-  ctx.fillText(`${revealLabel()} 開盒`, W / 2, 1160);
-  ctx.fillStyle = 'rgba(248,250,252,0.85)';
-  ctx.font = '500 32px "Noto Sans TC", "PingFang HK", sans-serif';
-  ctx.fillText('match.6bpodcasts.com', W / 2, 1215);
-
-  // QR（指向正式站）
-  const qrSize = 168, qrX = W - qrSize - 70, qrY = H - qrSize - 80;
-  ctx.fillStyle = '#ffffff';
-  drawRoundRect(ctx, qrX - 12, qrY - 12, qrSize + 24, qrSize + 24, 16);
-  ctx.fill();
-  const qr = new Image();
-  qr.crossOrigin = 'anonymous';
-  qr.onload = () => ctx.drawImage(qr, qrX, qrY, qrSize, qrSize);
-  qr.onerror = () => { ctx.fillStyle = '#111'; ctx.font = '700 24px sans-serif'; ctx.fillText('match.6bpodcasts.com', qrX + 4, qrY + 90); };
-  qr.src = 'https://api.qrserver.com/v1/create-qr-code/?size=200x200&margin=2&data=' + encodeURIComponent(SITE + '?utm_source=persona_card');
+function shareCardPersona(pr) {
+  const k = pr && pr.personality_self;
+  return ['energetic', 'slow_warm', 'flexible', 'independent', 'clingy'].includes(k) ? k : 'flexible';
 }
-
-/* =========================================================
-   Signup（3 步分組：我係邊個 / 想識邊種人 / 性格興趣＋同意）
-   ========================================================= */
-const SIGNUP_DRAFT_KEY = 'rd-match-signup-draft';
+function renderShareCard() {
+  const img = $('share-card-img');
+  if (!img) return;
+  const key = shareCardPersona(state.profile || {});
+  img.src = `assets/share/${key}.jpg`;
+  img.alt = `路邊配對 2026 除夕戀愛人格卡（${key}）`;
+}
 function newDraft() {
   return { nick: '', handle: '', platform: 'threads', gender: '', age: '', selfHeight: '', district: '', pin: '', pin2: '',
     datingGoal: '', prefAge: '', prefHeight: '', smoking: '', drinking: '',
@@ -2475,7 +2441,7 @@ function readSignupDraft() {
 }
 function clearSignupDraft() { try { localStorage.removeItem(SIGNUP_DRAFT_KEY); } catch (e) {} }
 function openSignup() {
-  if (!signupOpen()) { toast(state.phase === 'upcoming' && state.round ? `招募期仲未開始，${fmtMDHM(state.round.starts_at)} 開始。` : '今屆新登記已截止。'); return; }
+  if (!state.round || state.phase === 'none') { toast('平台載入中，請稍後再試。'); return; }
   // 同一個 session 內關閉再開：用記憶體草稿（PIN 唔保留，要重新輸入）；頁面 reload 後用 localStorage 草稿（同樣冇 PIN）
   const mem = (state.draft && hasDraftContent(state.draft))
     ? { draft: state.draft, step: state.suStep, extra: state.suExtra || newSuExtra(), needPin: !state.draft.pin }
@@ -2747,6 +2713,8 @@ async function submitSignup() {
     try { await rpc('join_active_round', { p_whatsapp: d.whatsapp || null, p_email: d.email || null, ...rkArg() }); } catch (e) { /* 已登記；入局提示會喺首頁顯示 */ }
     state.profile = await rpc('get_my_round_profile');
     await reloadCenter(false);
+    await autoOpenDailyMatch();
+    await loadExtras();
     state.justJoined = true;
     state.instantRevealed = false;
     state.draft = null;
@@ -2781,9 +2749,7 @@ function openLogin() {
     <p class="error" id="lg-error" role="alert" hidden></p>
     <button type="button" class="btn-primary" id="lg-submit" style="margin-top:6px;">登入睇返配對</button>
     <p class="hint">🔑 忘記 PIN？可以 IG／Threads 私訊 @6bpodcasts，或電郵 hello@6bpodcasts.com 聯絡我哋重設。基於私隱，登入錯誤唔會講明係帳號定 PIN 錯。</p>
-    ${signupOpen()
-      ? `<p class="hint">仲未登記？<button type="button" class="link-btn" data-act="open-signup" style="color:var(--gold);text-decoration:underline;padding:0;">去免費參加 →</button></p>`
-      : `<p class="hint">今屆新登記已截止${state.round ? `（${esc(fmtMDHM(state.round.signup_closes_at))}）` : ''}。</p>`}`);
+    <p class="hint">仲未登記？<button type="button" class="link-btn" data-act="open-signup" style="color:var(--gold);text-decoration:underline;padding:0;">去免費參加 →</button></p>`);
   const pin = $('lg-pin'); if (pin) pin.addEventListener('input', () => { pin.value = pin.value.replace(/\D/g, '').slice(0, 4); });
   const submit = $('lg-submit');
   if (submit) submit.addEventListener('click', submitLogin);
@@ -2810,6 +2776,7 @@ async function submitLogin() {
     state.justJoined = false; state.instantRevealed = false;
     state.fly = null; state.flyPartners = new Set();
     await reloadCenter(false);
+    await autoOpenDailyMatch();
     closeSheet();
     switchTab('blindbox');
     renderAll();
@@ -2872,10 +2839,12 @@ async function doJoinRound() {
     state.justJoined = true;
     state.instantRevealed = false;
     renderAll();
-    toast(state.phase === 'upcoming' ? `✅ 已預先確認！${fmtMDHM(state.round.starts_at)} 招募一開始會自動入池。` : `🎆 已一㩒入局！等 ${revealLabel()} 全場同時開盒。`);
+    await autoOpenDailyMatch();
+    renderAll();
+    toast('🎆 已入局！今日每日配對已幫你配對 1 位 🎁');
   } catch (e) {
     const m = e.message || '';
-    if (m.includes('registration_closed')) toast('今屆登記已截止。');
+    if (m.includes('registration_closed')) toast('暫時未能入場，請稍後再試。');
     else if (m.includes('invalid_email')) toast('Email 格式唔啱，請檢查。');
     else if (m.includes('invalid_whatsapp')) toast('請輸入有效 WhatsApp 號碼（8 位以上）。');
     else toast('暫時未能入局，請稍後再試。');
@@ -3398,26 +3367,33 @@ async function copySharePost() {
   if (st) st.textContent = ok ? '已複製，可以貼到 Threads。' : '未能自動複製，請長按手動複製。';
   if (ok) track('share_click', { channel: 'copy' });
 }
-function downloadCard() {
-  const canvas = $('share-canvas');
-  if (!canvas) return;
+function shareCardFileName() {
+  const key = shareCardPersona(state.profile || {});
+  const labels = { energetic: '氣氛擔當型', slow_warm: '慢熱真心型', flexible: '隨和百搭型', independent: '獨立自主型', clingy: '戀愛腦型' };
+  return `路邊配對-2026除夕-${labels[key] || '人格卡'}.jpg`;
+}
+function shareCardUrl() {
+  const key = shareCardPersona(state.profile || {});
+  return new URL(`assets/share/${key}.jpg`, location.href).href;
+}
+async function downloadCard() {
   try {
     const a = document.createElement('a');
-    a.download = state.hideName ? '路邊配對-2026除夕戀愛盲盒-人格卡-隱藏化名.png' : '路邊配對-2026除夕戀愛盲盒-人格卡.png';
-    a.href = canvas.toDataURL('image/png');
-    a.click();
+    a.download = shareCardFileName();
+    a.href = shareCardUrl();
+    a.rel = 'noopener';
+    document.body.appendChild(a); a.click(); a.remove();
     track('persona_card_download');
     toast('人格卡已下載！');
   } catch { toast('未能下載，請長按圖片儲存。'); }
 }
 async function sharePersonaCard() {
-  const canvas = $('share-canvas');
-  if (!canvas) return;
-  const fname = state.hideName ? '路邊配對-2026除夕戀愛盲盒-人格卡-隱藏化名.png' : '路邊配對-2026除夕戀愛盲盒-人格卡.png';
+  const fname = shareCardFileName();
   try {
-    const blob = await new Promise(res => { try { canvas.toBlob(res, 'image/png'); } catch { res(null); } });
+    const res = await fetch(shareCardUrl());
+    const blob = await res.blob();
     if (blob && navigator.canShare && typeof File === 'function') {
-      const file = new File([blob], fname, { type: 'image/png' });
+      const file = new File([blob], fname, { type: blob.type || 'image/jpeg' });
       if (navigator.canShare({ files: [file] })) {
         await navigator.share({ files: [file], title: '路邊配對 · 2026 除夕戀愛盲盒', text: shareDraftText() });
         track('persona_card_share', { method: 'web_share' });
@@ -3426,11 +3402,11 @@ async function sharePersonaCard() {
       }
     }
   } catch (e) {
-    if (e && e.name === 'AbortError') return; // 用家自己取消分享
+    if (e && e.name === 'AbortError') return;
   }
-  downloadCard();
+  await downloadCard();
   await copySharePost();
-  toast('已下載人格卡（預設隱藏化名版）＋複製文案，可以貼去 IG Story／Threads。');
+  toast('已下載人格卡＋複製文案，可以貼去 IG Story／Threads。');
 }
 
 /* =========================================================
@@ -3475,6 +3451,7 @@ document.addEventListener('click', async e => {
   if (act === 'fly-open-account') { await doFlyOpen(btn.dataset.thread, true); return; }
   if (act === 'fly-close-account') { await doFlyOpen(btn.dataset.thread, false); return; }
   if (act === 'report-invalid-handle') { openReport(id, true); return; }
+  if (act === 'open-safety') { openSheet('🛡️ 安全中心', safetyHtml()); return; }
   if (act === 'toggle-hide-name') { state.hideName = !state.hideName; renderProfile(); return; }
   if (act === 'toggle-public-preview') { state.publicPreview = !state.publicPreview; renderProfile(); return; }
   if (act === 'save-notify') { await saveNotify(true); return; }
