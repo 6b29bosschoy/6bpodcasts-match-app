@@ -546,7 +546,7 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </div>
 
-<script src="config.js?v=v2-p188"></script>
+<script src="config.js?v=v2-p189"></script>
 <script>
 'use strict';
 /* =========================================================
@@ -690,7 +690,7 @@ function bonusDeadlineLabel() {
   const p = hkParts(r.reveals_at);
   return `${Number(p.month)}/${Number(p.day)} 23:59`;
 }
-const APP_VER = 'v2-p188';
+const APP_VER = 'v2-p189';
 function serverNow() { return Date.now() + state.clockOffset; }
 
 function computePhase() {
@@ -1191,7 +1191,7 @@ function successCardHtml() {
     <button type="button" class="btn-primary" data-act="instant-box" style="margin-top:10px;">${open ? '🎁 即時盲盒已拆開' : '🎁 拆開你嘅即時盲盒（唔使等開盒日）'}</button>
     ${open ? `<div class="instant-card"><div class="ic-emoji">${card.emoji}</div><div class="ic-title">${esc(card.title)}</div><div class="ic-text">${esc(card.text)}</div></div>` : ''}
     <div class="mini-actions">
-      <button type="button" class="mini-action" data-act="open-notify">🔔 設定開盒提醒（選填・自動發送暫未接通）</button>
+      <button type="button" class="mini-action" data-act="open-notify">📇 留低 WhatsApp／Email（選填・人手跟進）</button>
     </div>
     <div class="tail-links">
       <button type="button" class="tail-link" data-act="go-fly">✈️ 飛紙仔</button>
@@ -1327,21 +1327,25 @@ async function answerDaily(choice) {
 }
 function notifyCardHtml() {
   const np = state.notifyPrefs || {};
+  const pr = state.profile || {};
   return `<div class="card mt12">
-    <h3 class="section-title">🔔 開盒提醒（自願）</h3>
-    <p class="section-sub" style="color:#fde68a;font-weight:700;">⚠️ 自動發送暫時未接通：WhatsApp／Email／PWA 推播而家只會記錄你嘅偏好，未保證一定收到通知。最可靠嘅提醒係撳下面「📅 加入行事曆」（.ics／Google 行事曆）。</p>
+    <h3 class="section-title">📇 聯絡資料同開盒提醒（自願）</h3>
+    <p class="section-sub">留低 WhatsApp／Email：路邊團隊會<strong>人手跟進</strong>開盒／活動通知，亦方便日後聯絡（自動發送暫時未接通，唔保證即時收到）。最可靠嘅開盒提醒係撳下面「📅 加入行事曆」。</p>
     <div class="mini-actions" style="margin-top:8px;">
       <button type="button" class="mini-action gold" data-act="add-calendar">📅 加入行事曆（最可靠）</button>
     </div>
-    <p class="section-sub" style="margin-top:10px;">如果仍想先記錄偏好（第日接通後可通知；只會喺開盒前 24 小時、開盒前 1 小時、開盒一刻、有人互選成功先通知，文案低調）：</p>
+    <input class="text-input" id="np-wa-input" type="tel" inputmode="tel" autocomplete="off" placeholder="💬 WhatsApp 號碼（例如 9123 4567）" value="${esc(pr.notify_whatsapp || np.notify_whatsapp || '')}" style="margin-top:10px;">
+    <input class="text-input" id="np-em-input" type="email" inputmode="email" autocomplete="off" placeholder="📧 Email（例如 you@gmail.com）" value="${esc(pr.notify_email || np.notify_email || '')}" style="margin-top:8px;">
+    <p class="section-sub" style="margin-top:10px;">可選：開盒提醒偏好（只會喺開盒前 24 小時、1 小時、開盒一刻、互選成功先通知；自動發送未接通，只記錄偏好）：</p>
     <label class="check"><input type="checkbox" id="np-push" ${np.push ? 'checked' : ''}><span>📱 PWA 推播（只記錄偏好・未接通）</span></label>
-    <label class="check"><input type="checkbox" id="np-wa" ${np.whatsapp ? 'checked' : ''}><span>💬 WhatsApp（只記錄偏好・未接通）</span></label>
-    <label class="check"><input type="checkbox" id="np-em" ${np.email ? 'checked' : ''}><span>📧 Email（只記錄偏好・未接通）</span></label>
-    <input class="text-input" id="np-wa-input" type="tel" inputmode="tel" autocomplete="off" placeholder="WhatsApp 號碼（例如 9123 4567）" value="${esc(np.notify_whatsapp || '')}" style="margin-top:6px;">
-    <input class="text-input" id="np-em-input" type="email" inputmode="email" autocomplete="off" placeholder="Email（例如 you@gmail.com）" value="${esc(np.notify_email || '')}" style="margin-top:6px;">
+    <label class="check"><input type="checkbox" id="np-wa" ${np.whatsapp ? 'checked' : ''}><span>💬 WhatsApp（用上面號碼）</span></label>
+    <label class="check"><input type="checkbox" id="np-em" ${np.email ? 'checked' : ''}><span>📧 Email（用上面電郵）</span></label>
+    <p class="section-sub" style="margin-top:10px;"><strong>推廣同意（自願・可隨時取消）：</strong>以下兩項同參加配對完全解綁，唔勾唔影響任何功能；我會跟足你勾選嘅範圍使用聯絡資料（香港私隱條例）。</p>
+    <label class="check"><input type="checkbox" id="np-mkt" ${pr.marketing_consent ? 'checked' : ''}><span>📣 我想收路邊電台線下活動、配對場同節目資訊（行銷推廣）</span></label>
+    <label class="check"><input type="checkbox" id="np-ptn" ${pr.partner_share_consent ? 'checked' : ''}><span>🤝 同意路邊將我嘅 IG／Threads 同聯絡方式分享俾線下活動合作夥伴</span></label>
     <div class="mini-actions">
-      <button type="button" class="mini-action gold" data-act="save-notify">儲存提醒偏好</button>
-      <button type="button" class="mini-action" data-act="cancel-notify">取消所有提醒</button>
+      <button type="button" class="mini-action gold" data-act="save-notify">儲存聯絡資料／偏好</button>
+      <button type="button" class="mini-action" data-act="cancel-notify">取消所有開盒提醒</button>
     </div>
   </div>`;
 }
@@ -1359,18 +1363,19 @@ async function saveNotify(on) {
     const wa = !!$('np-wa')?.checked, em = !!$('np-em')?.checked, push = !!$('np-push')?.checked;
     const waVal = ($('np-wa-input')?.value || '').trim();
     const emVal = ($('np-em-input')?.value || '').trim();
-    if (wa && waVal.replace(/\D/g, '').length < 8) { toast('請填有效 WhatsApp 號碼（8 位數以上）。'); return; }
-    if (em && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(emVal)) { toast('Email 格式唔啱（例如 you@gmail.com）。'); return; }
-    if (waVal || emVal) {
-      // 獨立 RPC：唔受「截止登記」限制，開盒日都可以補／改 WhatsApp／Email 提醒
-      try {
-        await rpc('save_notify_contacts', { p_whatsapp: waVal || null, p_email: emVal || null });
-      } catch (e) {
-        const m = e.message || '';
-        if (m.includes('invalid_whatsapp')) { toast('WhatsApp 號碼格式唔啱（要 8 位數以上，例如 9123 4567）。'); return; }
-        if (m.includes('invalid_email')) { toast('Email 格式唔啱（例如 you@gmail.com）。'); return; }
-        // 其他錯誤照繼續（save_round_notify_prefs 會再檢查 missing_whatsapp／missing_email）
-      }
+    const mkt = !!$('np-mkt')?.checked, ptn = !!$('np-ptn')?.checked;
+    if (waVal && waVal.replace(/\D/g, '').length < 8) { toast('WhatsApp 號碼格式唔啱（要 8 位數以上，例如 9123 4567）。'); return; }
+    if (emVal && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(emVal)) { toast('Email 格式唔啱（例如 you@gmail.com）。'); return; }
+    if (wa && !waVal) { toast('請先填 WhatsApp 號碼再勾選。'); return; }
+    if (em && !emVal) { toast('請先填 Email 再勾選。'); return; }
+    // 儲存／更新聯絡資料＋行銷／夥伴自願同意（可清空或取消）
+    try {
+      await rpc('save_contact_prefs', { p_whatsapp: waVal, p_email: emVal, p_marketing: mkt, p_partner: ptn });
+    } catch (e) {
+      const m = e.message || '';
+      if (m.includes('invalid_whatsapp')) { toast('WhatsApp 號碼格式唔啱（要 8 位數以上，例如 9123 4567）。'); return; }
+      if (m.includes('invalid_email')) { toast('Email 格式唔啱（例如 you@gmail.com）。'); return; }
+      throw e;
     }
     let pushOk = false;
     if (push && 'Notification' in window) {
@@ -1380,7 +1385,7 @@ async function saveNotify(on) {
     state.profile = await rpc('get_my_round_profile');
     state.notifyPrefs = await rpc('get_round_notify_prefs', rkArg());
     if (inSheet) { closeSheet(); renderAll(); } else renderProfile();
-    toast('✅ 已儲存提醒偏好（自動發送未接通；建議同時加入行事曆）' + (push && !pushOk ? '（瀏覽器未授權推播）' : ''));
+    toast('✅ 已儲存聯絡資料／偏好（自動發送未接通；建議同時加入行事曆）' + (push && !pushOk ? '（瀏覽器未授權推播）' : ''));
   } catch (e) {
     const m = e.message || '';
     if (m.includes('missing_whatsapp')) toast('請先填 WhatsApp 號碼再勾選。');
@@ -2340,7 +2345,7 @@ const SIGNUP_DRAFT_KEY = 'rd-match-signup-draft';
 function newDraft() {
   return { nick: '', handle: '', platform: 'threads', gender: '', age: '', selfHeight: '', district: '', pin: '', pin2: '',
     datingGoal: '', prefAge: '', prefHeight: '', smoking: '', drinking: '',
-    personalitySelf: '', personalityWant: [], interests: [] };
+    personalitySelf: '', personalityWant: [], interests: [], whatsapp: '', email: '' };
 }
 function newSuExtra() { return { ageOk: false, marketing: false, partner: false }; }
 function hasDraftContent(d) {
@@ -2458,6 +2463,12 @@ function renderSignupStep() {
           <button type="button" class="opt-btn ${d.platform === 'ig' ? 'on' : ''}" data-act="su-pick" data-group="platform" data-value="ig">📸 Instagram</button>
           <button type="button" class="opt-btn ${d.platform === 'both' ? 'on' : ''}" data-act="su-pick" data-group="platform" data-value="both">🔁 兩樣同一個名</button>
         </div></div>
+      <div class="field" id="f-contact">
+        <span class="field-label">聯絡資料（選填・自願）</span>
+        <input class="text-input" id="su-whatsapp" type="tel" inputmode="tel" autocomplete="off" placeholder="💬 WhatsApp（例如 9123 4567）" value="${esc(d.whatsapp || '')}" style="margin-bottom:8px;">
+        <input class="text-input" id="su-email" type="email" inputmode="email" autocomplete="off" placeholder="📧 Email（例如 you@gmail.com）" value="${esc(d.email || '')}">
+        <p class="hint">留低嘅 WhatsApp／Email 會由路邊團隊人手跟進（開盒提醒／活動通知）；自動發送暫時未接通。如你想收推廣資訊，請下面另勾「我想收路邊電台線下活動、配對場同節目資訊」。唔填完全唔影響參加配對。</p>
+      </div>
       <div class="card" id="f-consent" style="background:var(--surface2);padding:12px 14px;">
         <label class="check" style="padding-top:0;"><input type="checkbox" id="su-age" ${ex.ageOk ? 'checked' : ''}><span><strong>我夠 18 歲，同意路邊用我嘅資料幫我配對（必需）</strong>：對象只會睇到我嘅化名、性別、年齡層、地區、性格同興趣；IG／Threads 要雙方互選、並各自確認開放帳戶之後先會交換，任何一方唔確認，帳戶永遠唔會公開。</span></label>
         <label class="check"><input type="checkbox" id="su-marketing" ${ex.marketing ? 'checked' : ''}><span>（自願）我想收路邊電台線下活動、配對場同節目資訊。唔勾完全唔影響參加配對。</span></label>
@@ -2487,6 +2498,8 @@ function renderSignupStep() {
   const pin = $('su-pin'); if (pin) pin.addEventListener('input', () => { pin.value = pin.value.replace(/\D/g, '').slice(0, 4); state.draft.pin = pin.value; saveSignupDraft(); });
   const pin2 = $('su-pin2'); if (pin2) pin2.addEventListener('input', () => { pin2.value = pin2.value.replace(/\D/g, '').slice(0, 4); state.draft.pin2 = pin2.value; saveSignupDraft(); });
   const age = $('su-age'); if (age) age.addEventListener('change', () => { state.suExtra.ageOk = age.checked; saveSignupDraft(); });
+  const suWa = $('su-whatsapp'); if (suWa) suWa.addEventListener('input', () => { state.draft.whatsapp = suWa.value; saveSignupDraft(); });
+  const suEm = $('su-email'); if (suEm) suEm.addEventListener('input', () => { state.draft.email = suEm.value; saveSignupDraft(); });
   const mk = $('su-marketing'); if (mk) mk.addEventListener('change', () => { state.suExtra.marketing = mk.checked; saveSignupDraft(); });
   const pt = $('su-partner'); if (pt) pt.addEventListener('change', () => { state.suExtra.partner = pt.checked; saveSignupDraft(); });
   updateSuHandleUI();
@@ -2555,6 +2568,10 @@ function validateSuStep(step) {
   if (d.interests.length < 1) errs.push({ field: 'interests', msg: '請揀至少 1 個興趣。' });
   else if (d.interests.length > 4) errs.push({ field: 'interests', msg: '興趣最多揀 4 個。' });
   if (!$('su-age')?.checked) errs.push({ field: 'consent', msg: '請確認 18+ 及配對資料分享同意（必需）。' });
+  const waOpt = String(d.whatsapp || '').trim();
+  if (waOpt && waOpt.replace(/\D/g, '').length < 8) errs.push({ field: 'contact', msg: 'WhatsApp 號碼要 8 位數以上（例如 9123 4567），或者留空。' });
+  const emOpt = String(d.email || '').trim();
+  if (emOpt && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(emOpt)) errs.push({ field: 'contact', msg: 'Email 格式唔啱（例如 you@gmail.com），或者留空。' });
   return errs;
 }
 function mapSignupError(msg) {
@@ -2629,7 +2646,8 @@ async function submitSignup() {
       });
     }
     try { await rpc('set_handle_platform', { p_platform: d.platform || 'threads' }); } catch (e) {}
-    try { await rpc('join_active_round', { p_whatsapp: null, p_email: null, ...rkArg() }); } catch (e) { /* 已登記；入局提示會喺首頁顯示 */ }
+    try { await rpc('save_contact_prefs', { p_whatsapp: d.whatsapp || null, p_email: d.email || null }); } catch (e) {}
+    try { await rpc('join_active_round', { p_whatsapp: d.whatsapp || null, p_email: d.email || null, ...rkArg() }); } catch (e) { /* 已登記；入局提示會喺首頁顯示 */ }
     state.profile = await rpc('get_my_round_profile');
     await reloadCenter(false);
     state.justJoined = true;

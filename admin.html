@@ -510,7 +510,8 @@
       <div id="roundMsg" class="ok-msg"></div>
     </section>
     <section class="card">
-      <h3>同意名單匯出（只限已勾選行銷／夥伴分享同意）</h3>
+      <h3>聯絡資料／同意名單匯出</h3>
+      <p style="font-size:12px;color:var(--muted);">包括所有留過 WhatsApp／Email／活動聯絡，或已勾選行銷／夥伴分享同意嘅用戶。<strong>行銷推廣只可以向 marketing_consent = true 嘅人發送</strong>（其他聯絡資料只作開盒／活動人手跟進）。</p>
       <button id="consentLoadBtn" class="btn-coral" type="button">載入同意名單</button>
       <button id="consentCsvBtn" class="btn-coral" type="button" disabled>下載 CSV</button>
       <div id="consentMsg" class="ok-msg"></div>
@@ -1115,18 +1116,19 @@
         try {
           const rows = await callRpc('admin_get_consent_list', { p_passcode: code });
           consentRows = Array.isArray(rows) ? rows : [];
-          consentMsg.textContent = `共 ${consentRows.length} 位已提出自願同意（行銷或夥伴分享）`;
+          consentMsg.textContent = `共 ${consentRows.length} 位留過聯絡或已提出自願同意（WhatsApp／Email／活動留位／行銷／夥伴）`;
           consentCsvBtn.disabled = !consentRows.length;
+          const yn = v => v ? '✅' : '—';
           consentTable.innerHTML = consentRows.length
-            ? '<table style="width:100%;font-size:12px;border-collapse:collapse;"><thead><tr><th align="left">帳號</th><th align="left">化名</th><th align="left">聯絡</th><th align="left">行銷同意時間</th><th align="left">夥伴同意時間</th></tr></thead><tbody>'
-              + consentRows.map(r => `<tr><td>${esc(r.threads_handle)}</td><td>${esc(r.nickname)}</td><td>${esc(r.event_contact || '')}</td><td>${esc(r.marketing_consented_at || '')}</td><td>${esc(r.partner_consented_at || '')}</td></tr>`).join('')
+            ? '<table style="width:100%;font-size:12px;border-collapse:collapse;"><thead><tr><th align="left">帳號</th><th align="left">化名</th><th align="left">WhatsApp</th><th align="left">Email</th><th align="left">活動聯絡</th><th align="left">行銷同意</th><th align="left">夥伴同意</th><th align="left">2027 優先</th></tr></thead><tbody>'
+              + consentRows.map(r => `<tr><td>${esc(r.threads_handle)}</td><td>${esc(r.nickname)}</td><td>${esc(r.notify_whatsapp || '')}</td><td>${esc(r.notify_email || '')}</td><td>${esc(r.event_contact || '')}</td><td>${r.marketing_consent ? '✅ ' + esc(String(r.marketing_consented_at || '').slice(0, 10)) : '—'}</td><td>${r.partner_consent ? '✅ ' + esc(String(r.partner_consented_at || '').slice(0, 10)) : '—'}</td><td>${yn(r.offline_2027_priority)}</td></tr>`).join('')
               + '</tbody></table>'
             : '';
         } catch (err) { consentMsg.textContent = '❌ ' + err.message; consentCsvBtn.disabled = true; }
         finally { consentLoadBtn.disabled = false; }
       });
       consentCsvBtn.addEventListener('click', () => {
-        const header = ['threads_handle', 'nickname', 'event_contact', 'marketing_consented_at', 'partner_consented_at'];
+        const header = ['threads_handle', 'nickname', 'notify_whatsapp', 'notify_email', 'event_contact', 'marketing_consent', 'marketing_consented_at', 'partner_consent', 'partner_consented_at', 'offline_2027_priority', 'event_waitlist', 'created_at'];
         const csv = [header.join(',')].concat(consentRows.map(r => header.map(h => '"' + String(r[h] == null ? '' : r[h]).replace(/"/g, '""') + '"').join(','))).join('\n');
         const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' });
         const a = document.createElement('a');
