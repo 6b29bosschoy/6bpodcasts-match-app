@@ -9,7 +9,7 @@
 <meta name="description" content="路邊配對 2026 除夕戀愛盲盒：唔使公開相、雙方互選先交換 IG / Threads。12/31 晚上 8:00 開盒，跨年 2027。">
 <meta property="og:title" content="路邊配對 · 2026 除夕戀愛盲盒">
 <meta property="og:description" content="12/31 晚上 8:00 開盒 · 跨年 2027 · 唔使公開相 · 互選先交換 IG / Threads">
-<meta property="og:image" content="https://match.6bpodcasts.com/assets/logo.jpg">
+<meta property="og:image" content="https://match.6bpodcasts.com/assets/cover-og.jpg">
 <meta property="og:type" content="website">
 <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png">
@@ -205,7 +205,14 @@
   .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
   /* ---------- Home / hero ---------- */
-  .hero { text-align: center; padding: 18px 14px 16px; border-radius: 20px; background: linear-gradient(180deg, rgba(167,139,250,.16), rgba(255,212,90,.10)); border: 1px solid var(--line); }
+  .hero { text-align: center; padding: 18px 14px 16px; border-radius: 20px; background: linear-gradient(180deg, rgba(167,139,250,.16), rgba(255,212,90,.10)); border: 1px solid var(--line); overflow: hidden; }
+  .hero-cover-btn { display: block; width: calc(100% + 28px); margin: -18px -14px 14px; padding: 0; border: 0; background: #0b0e1e; cursor: pointer; position: relative; line-height: 0; overflow: hidden; -webkit-tap-highlight-color: transparent; }
+  .hero-cover-btn:focus-visible { outline: 2px solid var(--gold); outline-offset: -3px; }
+  .hero-cover-btn img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; transition: opacity .18s; }
+  .hero-cover-btn:active img { opacity: .86; }
+  .hero-cover-dots { position: absolute; left: 0; right: 0; bottom: 8px; display: flex; justify-content: center; gap: 6px; pointer-events: none; }
+  .hero-cover-dots i { width: 6px; height: 6px; border-radius: 50%; background: rgba(255,255,255,.45); box-shadow: 0 1px 4px rgba(0,0,0,.6); transition: background .18s, width .18s; }
+  .hero-cover-dots i.on { width: 18px; border-radius: 99px; background: var(--gold); }
   .hero-k { font-size: 12px; color: var(--gold); font-weight: 800; letter-spacing: .04em; }
   .hero-title { font-size: 24px; font-weight: 900; margin: 6px 0 2px; line-height: 1.25; }
   .hero-sub { font-size: 13px; color: var(--muted); }
@@ -504,7 +511,7 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </div>
 
-<script src="config.js?v=v2-p180"></script>
+<script src="config.js?v=v2-p181"></script>
 <script>
 'use strict';
 /* =========================================================
@@ -1211,10 +1218,48 @@ function countdownText(target) {
   return d > 0 ? `${d} 日 ${pad2(h)}:${pad2(m)}:${pad2(s)}` : `${pad2(h)}:${pad2(m)}:${pad2(s)}`;
 }
 
+/* ---------- 封面插畫（3 張，撳一下換下一張；同舊版平台一樣隨機起點 + 記住上次） ---------- */
+const COVERS = [
+  { src: 'assets/cover-1.webp', alt: '除夕夜茶餐廳：戴冷帽嘅青蛙同戴紅帽嘅青蛙女仔捧住熱飲對望' },
+  { src: 'assets/cover-2.webp', alt: '星光渡輪上：青蛙女仔笑住接住飛嚟嘅紙飛機' },
+  { src: 'assets/cover-3.webp', alt: '維港除夕鐘樓前：青蛙送禮物俾青蛙女仔，背景煙花同渡輪' },
+];
+let coverIdx = -1;
+function initCoverIdx() {
+  if (coverIdx >= 0) return;
+  let last = -1;
+  try { last = Number(sessionStorage.getItem('6b_last_cover')); } catch {}
+  coverIdx = Math.floor(Math.random() * COVERS.length);
+  if (coverIdx === last && COVERS.length > 1) coverIdx = (coverIdx + 1 + Math.floor(Math.random() * (COVERS.length - 1))) % COVERS.length;
+  if (!Number.isFinite(coverIdx) || coverIdx < 0) coverIdx = 0;
+  try { sessionStorage.setItem('6b_last_cover', String(coverIdx)); } catch {}
+}
+function coverHtml() {
+  initCoverIdx();
+  const c = COVERS[coverIdx];
+  const dots = COVERS.length > 1 ? `<span class="hero-cover-dots" aria-hidden="true">${COVERS.map((_, i) => `<i class="${i === coverIdx ? 'on' : ''}"></i>`).join('')}</span>` : '';
+  return `<button type="button" class="hero-cover-btn" data-act="cover-next" aria-label="封面插畫：${esc(c.alt)}（撳一下睇下一張）" title="撳一下睇下一張封面插畫">
+    <img id="hero-cover-img" src="${c.src}" alt="${esc(c.alt)}" width="1280" height="720" decoding="async" fetchpriority="high">${dots}
+  </button>`;
+}
+function nextCover() {
+  if (coverIdx < 0) initCoverIdx();
+  coverIdx = (coverIdx + 1) % COVERS.length;
+  try { sessionStorage.setItem('6b_last_cover', String(coverIdx)); } catch {}
+  const c = COVERS[coverIdx];
+  const btn = document.querySelector('.hero-cover-btn');
+  if (!btn) return;
+  const img = btn.querySelector('img');
+  if (img) { img.src = c.src; img.alt = c.alt; }
+  btn.setAttribute('aria-label', `封面插畫：${c.alt}（撳一下睇下一張）`);
+  btn.querySelectorAll('.hero-cover-dots i').forEach((d, i) => d.classList.toggle('on', i === coverIdx));
+}
+
 function heroHtml() {
   const r = state.round;
   const pm = phaseMeta();
   return `<section class="hero">
+    ${coverHtml()}
     <div class="hero-k">🎆 路邊配對 · 除夕跨年限定</div>
     <h1 class="hero-title">2026 除夕戀愛盲盒</h1>
     <div class="hero-sub">12/31 晚上 8:00 開盒 · 跨年 2027</div>
@@ -2872,6 +2917,7 @@ document.addEventListener('click', async e => {
   const id = btn.dataset.id;
   if (btn.disabled) return;
 
+  if (act === 'cover-next') { nextCover(); return; }
   if (act === 'qa-phase') { await setQaPhase(btn.dataset.phase); return; }
   if (act === 'qa-fly-pair') { await qaFlyPair(); return; }
   if (act === 'instant-box') { state.instantRevealed = true; renderBlindbox(); return; }
