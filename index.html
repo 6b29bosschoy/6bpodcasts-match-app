@@ -531,6 +531,8 @@
   .hero .cd-time { font-size:22px; font-weight:900; }
   .hero .hero-age { margin-top:6px; padding:3px 9px; }
   .hero .hero-safe { margin-top:6px; font-size:11.5px; }
+  .visitor-cta { padding:12px 14px; }
+  .hero .countdown-box { margin-top:8px; padding:6px 10px; }
 
 </style>
 </head>
@@ -578,7 +580,7 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </div>
 
-<script src="config.js?v=v2-p203"></script>
+<script src="config.js?v=v2-p204"></script>
 <script>
 'use strict';
 /* =========================================================
@@ -731,7 +733,7 @@ function bonusClaimClosed() {
   // 招募／截止登記前一定可以領；之後（開盒後）領到開盒當日 23:59:59 HKT
   return now >= bonusDeadlineTs() && now >= Date.parse(r.signup_closes_at);
 }
-const APP_VER = 'v2-p203';
+const APP_VER = 'v2-p204';
 function serverNow() { return Date.now() + state.clockOffset; }
 
 function computePhase() {
@@ -1711,10 +1713,9 @@ function signupCtaLabel() {
 function signupCtaDisabled() { return ''; }
 
 function visitorCtaHtml() {
-  return `<div class="card mt12">
+  return `<div class="card mt12 visitor-cta">
     <button type="button" class="btn-primary" data-act="open-signup">${esc(signupCtaLabel())}</button>
-    <button type="button" class="btn-ghost" data-act="open-login" style="margin-top:9px;">已登記？用 IG／Threads 名＋4 位 PIN 登入</button>
-    <p class="fine">免費參加 · 3 步完成（約 2–3 分鐘）· 🔞 18+ 限定 · 🙈 唔使真名同相 · 登記即刻配對 1 位</p>
+    <button type="button" class="btn-ghost" data-act="open-login" style="margin-top:8px;">已登記？PIN 登入</button>
   </div>`;
 }
 
