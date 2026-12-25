@@ -523,7 +523,14 @@
   .meter { height:7px; display:flex; gap:4px; margin:11px 0 2px; }
   .meter span { background:#51485b; flex:1; border-radius:8px; }
   .meter span.on { background:var(--gold,#e7c98d); }
-  .hero-title { font-size:24px; line-height:1.3; }
+  .hero-title { font-size:22px; line-height:1.28; margin:4px 0 2px; }
+  .hero { padding:12px 12px 12px; }
+  .hero .hero-cover-btn { margin:-12px -12px 10px; width:calc(100% + 24px); }
+  .hero .countdown-box { display:flex; align-items:center; justify-content:center; gap:10px; padding:8px 10px; margin-top:10px; }
+  .hero .cd-label { font-size:11.5px; }
+  .hero .cd-time { font-size:22px; font-weight:900; }
+  .hero .hero-age { margin-top:6px; padding:3px 9px; }
+  .hero .hero-safe { margin-top:6px; font-size:11.5px; }
 
 </style>
 </head>
@@ -571,7 +578,7 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </div>
 
-<script src="config.js?v=v2-p202"></script>
+<script src="config.js?v=v2-p203"></script>
 <script>
 'use strict';
 /* =========================================================
@@ -724,7 +731,7 @@ function bonusClaimClosed() {
   // 招募／截止登記前一定可以領；之後（開盒後）領到開盒當日 23:59:59 HKT
   return now >= bonusDeadlineTs() && now >= Date.parse(r.signup_closes_at);
 }
-const APP_VER = 'v2-p202';
+const APP_VER = 'v2-p203';
 function serverNow() { return Date.now() + state.clockOffset; }
 
 function computePhase() {
@@ -1539,36 +1546,18 @@ function nextCover() {
 }
 
 function heroHtml() {
-  const r = state.round;
   const pm = phaseMeta();
-  const p = state.pool;
-  const isCopy = !!(p && (p.round_key === 'qa_full' || p.is_qa_copy));
-  const realPool = (p && r && !QA && !isCopy && p.round_key === r.round_key) ? p : null;
-  const poolN = realPool ? Number(realPool.total) || 0 : 0;
-  const poolF = realPool ? Number(realPool.female) || 0 : 0;
-  const cumF = state.stats ? Number(state.stats.female) || 0 : 0;
-  const todayNew = state.stats ? Number(state.stats.today_new) || 0 : 0;
-  let femHtml = '';
-  if (QA) {
-    femHtml = isCopy && p
-      ? `<div class="hero-female">👩 累積池已有 <strong>${cumF.toLocaleString()}</strong> 位女仔參加過（真數字）・🧪 QA 副本 ${Number(p.total) || 0} 人（唔計真數字）</div>`
-      : `<div class="hero-female">🧪 QA 沙盒模擬中（唔計真數字）｜真實累積池：女仔 <strong>${cumF.toLocaleString()}</strong> 位（只作參考，唔會混入 QA 數字）</div>`;
-  } else {
-    femHtml = `<div class="hero-female">👩 累積池已有 <strong>${cumF.toLocaleString()}</strong> 位女仔參加過（歷屆累計）・今日新登記 <strong>${todayNew.toLocaleString()}</strong> 人</div>`;
-  }
   return `<section class="hero">
     ${coverHtml()}
     <div class="hero-k">🎆 路邊配對 · 恆常開放</div>
     <h1 class="hero-title">今年除夕，唔想再得自己一個。</h1>
-    <div class="hero-sub">🎁 每日登入配對 1 位（每日上限 1 個）・🎆 12/31 20:00 全場同時開盒（基礎 3 個＋加碼）</div>
-    <div class="hero-age">🔞 18+ 限定 · 只限年滿 18 歲人士參加</div>
-    ${femHtml}
-    <p class="hero-safe">🙋‍♀️ 女仔優先・🛡️ 互選＋雙方確認先交換 IG／Threads・🚫 冇人可以直接 DM 你</p>
+    <div class="hero-sub">每日配對 1 位・12/31 20:00 全場同時開盒</div>
+    <div class="hero-age">🔞 18+ 限定</div>
+    <p class="hero-safe">🛡️ 互選＋雙方確認先交換 IG／Threads・🚫 冇人可以直接 DM 你</p>
     <div class="countdown-box">
       <span class="cd-label">${esc(pm.label)}</span>
       <span class="cd-time" id="cd-time">${esc(countdownText(pm.target))}</span>
     </div>
-    <p class="hero-note">${esc(pm.note)}</p>
   </section>`;
 }
 
@@ -1614,38 +1603,32 @@ function timelineHtml() {
 function statsHtml() {
   const s = state.stats;
   const h = state.highlights;
-  if (!s) {
-    return `<div class="card mt12"><div class="skel" style="height:96px;"></div></div>`;
-  }
+  if (!s) return `<div class="card mt12"><div class="skel" style="height:96px;"></div></div>`;
   const total = Number(s.total) || 0, male = Number(s.male) || 0, female = Number(s.female) || 0;
   const asOf = s.as_of ? fmtHMTs(s.as_of) : '—';
   const pairs = h ? Number(h.mutual_pairs) : null;
-  return `<div class="card mt12">
-    <div class="row-between"><h3 class="section-title" style="margin:0;white-space:nowrap;flex:none;">📈 實時數字（歷屆累計）</h3><span class="muted" style="font-size:11px;text-align:right;line-height:1.4;">最後更新 ${esc(asOf)}<br>（香港時間）</span></div>
+  return `<div class="card mt12 stats-card">
+    <div class="row-between"><h3 class="section-title" style="margin:0;white-space:nowrap;flex:none;">📈 實時數字</h3><span class="muted" style="font-size:11px;">更新 ${esc(asOf)}</span></div>
     <div class="stat-strip">
-      <div class="stat-box total"><div class="n">${total.toLocaleString()}</div><div class="l">歷屆累計登記</div></div>
-      <div class="stat-box male"><div class="n">${male.toLocaleString()}</div><div class="l">男仔（歷屆）</div></div>
-      <div class="stat-box female"><div class="n">${female.toLocaleString()}</div><div class="l">女仔（歷屆）</div></div>
+      <div class="stat-box total"><div class="n">${total.toLocaleString()}</div><div class="l">真實登記</div></div>
+      <div class="stat-box male"><div class="n">${male.toLocaleString()}</div><div class="l">男仔</div></div>
+      <div class="stat-box female"><div class="n">${female.toLocaleString()}</div><div class="l">女仔</div></div>
     </div>
-    <p class="female-line">👩 歷屆已有 <strong>${female.toLocaleString()}</strong> 位女仔參加過</p>
-    <div class="mutual-line">💘 累計成功配對（歷屆） <strong>${pairs == null ? '—' : pairs}</strong> 對</div>
-    <p class="calc-note">計法：累計登記＝<strong>歷屆</strong>所有已同意參加嘅真實用戶（唔包已隱藏帳號、測試／QA 帳號，冇加任何底數）；成功配對＝歷屆雙方互相選擇嘅對數。今日新增 <strong>${Number.isInteger(Number(s.today_new)) ? Number(s.today_new) : 0}</strong> 人（全站）。<strong>今屆已入池人數</strong>另列喺「今屆已入池」卡，唔會同歷屆數字混淆。</p>
+    <div class="mutual-line">💘 成功配對 <strong>${pairs == null ? '—' : pairs}</strong> 對</div>
+    <p class="calc-note">真實用戶數據・唔計測試帳號・無加底數</p>
   </div>`;
 }
 
 function trustHtml() {
-  return `<div class="card mt12 trust-card" aria-label="女仔優先安全承諾">
+  return `<div class="card mt12 trust-card" aria-label="安全承諾">
     <div class="trust-grid">
       <span class="trust-chip">🙋‍♀️ 女仔優先</span>
-      <span class="trust-chip">🙈 唔使露面・唔使真名同相</span>
+      <span class="trust-chip">🙈 唔使真名同相</span>
+      <span class="trust-chip">💛 互選＋雙方確認先交換 IG</span>
       <span class="trust-chip">🚫 冇人可以直接 DM 你</span>
-      <span class="trust-chip">💛 互選＋雙方各自確認先交換 IG／Threads</span>
-      <span class="trust-chip">⏸ 隨時暫停／刪除</span>
-      <span class="trust-chip">🚩 封鎖／檢舉即時雙向隱藏</span>
     </div>
-    <p class="trust-how">🎁 <strong>玩法一句：</strong>填資料入池 → 每日拆預熱盒／答紙仔題／飛紙仔（唔玩都得）→ ${esc(revealLabel())} 全場同時開盒 → 互相「想認識」→ 匿名對話 → <strong>雙方各自確認開放帳戶</strong>先交換 IG／Threads。</p>
-    <p class="trust-dm">🔒 <strong>女仔安心承諾：</strong>開盒前冇人見到你嘅帳號；未互選前只有匿名紙仔（系統自動攔截 IG／電話／連結），對方永遠見唔到你嘅 IG／WhatsApp；就算互選成功，都要你同對方都確認開放先會交換。我哋係慢節奏、有溫度嘅配對平台，唔係速食交友 app。</p>
-    <button type="button" class="btn-ghost" data-act="open-safety" style="margin-top:10px;">🛡️ 安全中心：見面安全貼士・檢舉處理說明</button>
+    <p class="trust-dm" style="margin-top:8px;">🔒 未互選前只有匿名紙仔，系統自動攔截 IG／電話／連結。</p>
+    <button type="button" class="btn-ghost" data-act="open-safety" style="margin-top:8px;min-height:42px;padding:8px 12px;font-size:12.5px;">🛡️ 安全中心</button>
   </div>`;
 }
 
@@ -2020,10 +2003,9 @@ function matchTopHtml() {
   </header>`;
 }
 function memberHeaderHtml() {
-  return `${matchTopHtml()}
-    <div class="member-greeting">
+  return `<div class="member-greeting">
       <h1>今日，有人等緊你。</h1>
-      <p class="hint">每日登入配對 1 位（每日上限 1 個）・12/31 20:00 全場同時開盒</p>
+      <p class="hint">每日登入配對 1 位・12/31 20:00 全場同時開盒</p>
     </div>`;
 }
 function notesSummaryCardHtml() {
@@ -2073,8 +2055,8 @@ function renderBlindbox() {
   const pre = state.phase === 'upcoming' ? prelaunchHtml() : '';
   const letter = hostLetterHtml();
   if (!state.profile) {
-    // 訪客首屏：官方 LOGO → 封面輪播 → 暖信 → 女仔角度安全承諾 → CTA → 真數字 → 時間軸
-    html += matchTopHtml() + heroHtml() + pre + letter + trustHtml() + visitorCtaHtml() + statsHtml() + timelineHtml() + howToHtml();
+    // 訪客首屏：封面輪播 → 免費參加 CTA → 實時數字（賣點，一開就見）→ 精簡安全承諾 → 暖信 → 時間軸
+    html += heroHtml() + pre + visitorCtaHtml() + statsHtml() + trustHtml() + letter + timelineHtml() + howToHtml();
   } else {
     const c = state.center;
     if (c && c.opted_in) {
@@ -2085,10 +2067,10 @@ function renderBlindbox() {
       html += rewardCardHtml(c);
       state._skipPreheat = true;
       try { html += blindboxBodyHtml(); } finally { state._skipPreheat = false; }
-      html += timelineHtml() + trustHtml() + statsHtml() + howToHtml();
+      html += statsHtml() + timelineHtml() + trustHtml() + howToHtml();
     } else {
       // 未入局（包括新登記／QA）：入局 CTA + 每日盲盒 + 每日題
-      html += matchTopHtml() + pre + letter + blindboxBodyHtml() + trustHtml() + statsHtml() + timelineHtml() + howToHtml();
+      html += pre + memberHeaderHtml() + letter + blindboxBodyHtml() + statsHtml() + trustHtml() + timelineHtml() + howToHtml();
     }
   }
   html += privacyHtml();
