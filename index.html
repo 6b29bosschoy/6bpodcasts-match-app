@@ -510,7 +510,11 @@
   .match-edition { font-size:11px; font-weight:700; color:var(--gold,#e7c98d); background:rgba(231,201,141,.12); border:1px solid rgba(231,201,141,.35); padding:4px 8px; border-radius:999px; white-space:nowrap; }
   .member-greeting { padding:6px 2px 2px; }
   .member-greeting h1 { font-size:23px; line-height:1.3; margin:6px 0 4px; color:var(--ink,#f6f1e8); }
-  .daily-card { text-align:center; background:radial-gradient(ellipse at 50% 32%, #4a3652 0, var(--purple,#302941) 55%, #25243b 100%); border-color:rgba(231,201,141,.3); }
+  .daily-card { text-align:center; background:radial-gradient(ellipse at 50% 28%, #3a2d4a 0%, #241f35 55%, #14152a 100%); border-color:rgba(231,201,141,.35); }
+  .daily-card .hint, .daily-card .section-sub, .daily-card .ph-streak { color:#e2ddf0; }
+  .daily-card .ph-k, .daily-card .ph-ans-lbl, .daily-card .ph-ans-q, .daily-card .ph-score-lbl { color:#d6d1e8; }
+  .daily-card .ph-row, .daily-card .ph-answer { background:rgba(7,9,22,.55); border-color:rgba(231,201,141,.28); }
+  .daily-card .ph-v { color:#ffffff; }
   .daily-card .row-between { text-align:left; }
   .daily-card h3.section-title { color:var(--gold,#e7c98d); }
   .daily-art { display:flex; justify-content:center; margin:6px 0 2px; }
@@ -580,7 +584,7 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </div>
 
-<script src="config.js?v=v2-p205"></script>
+<script src="config.js?v=v2-p206"></script>
 <script>
 'use strict';
 /* =========================================================
@@ -733,7 +737,7 @@ function bonusClaimClosed() {
   // 招募／截止登記前一定可以領；之後（開盒後）領到開盒當日 23:59:59 HKT
   return now >= bonusDeadlineTs() && now >= Date.parse(r.signup_closes_at);
 }
-const APP_VER = 'v2-p205';
+const APP_VER = 'v2-p206';
 function serverNow() { return Date.now() + state.clockOffset; }
 
 function computePhase() {
