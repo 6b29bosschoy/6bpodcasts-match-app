@@ -488,7 +488,7 @@
       word-break: break-all;
     }
 
-    /* Member list v2-p212 */
+    /* Member list v2-p213 */
     .mem-chips { display:flex; flex-wrap:wrap; gap:8px; margin-top:4px; }
     .mem-chip { display:inline-flex; align-items:center; gap:4px; padding:5px 10px; border:1px solid var(--border); border-radius:999px; background:var(--surface-2); font-size:12.5px; }
     .mem-chip strong { font-size:14px; }
@@ -521,8 +521,8 @@
     <div class="brand">
       <img src="assets/logo.jpg" alt="6B Podcasts" />
       <div>
-        <div class="brand-title">6B 路邊配對 · 後台數據及宣傳 Dashboard <span style="font-size:12px;color:var(--gold);font-weight:600;">v2-p212</span></div>
-        <div class="brand-sub" id="asOfText">私密營運面板 · 僅限授權管理員 · 版本 v2-p212</div>
+        <div class="brand-title">6B 路邊配對 · 後台數據及宣傳 Dashboard <span style="font-size:12px;color:var(--gold);font-weight:600;">v2-p213</span></div>
+        <div class="brand-sub" id="asOfText">私密營運面板 · 僅限授權管理員 · 版本 v2-p213</div>
       </div>
     </div>
     <div class="topbar-actions hidden" id="topbarActions">
@@ -551,6 +551,19 @@
       <span id="openRateNote">載入中...</span>
     </div>
     <section class="kpi-grid" id="kpiGrid"></section>
+
+    <div class="section-head">
+      <h2>📅 1 月底線下活動意向</h2>
+      <span>1 月 30 日・詳情即將公佈；只計真實用戶，唔計 QA</span>
+    </div>
+    <section class="card">
+      <h3>線下活動意向統計＋有興趣名單</h3>
+      <button id="offlineLoadBtn" class="btn-coral" type="button">重新載入意向</button>
+      <button id="offlineCsvBtn" class="btn-coral" type="button" disabled>下載有興趣名單 CSV</button>
+      <div id="offlineMsg" class="ok-msg"></div>
+      <div id="offlineCards" class="kpi-grid"></div>
+      <div id="offlineTable" style="overflow:auto;max-height:55vh;margin-top:10px;"></div>
+    </section>
 
     <div class="section-head">
       <h2>🎯 香港 Marketing 實時診斷 ＆ 一鍵出 Post 引擎</h2>
@@ -1096,6 +1109,7 @@
           renderSimpleBars('eventBars', data.events || [], 'green', EVENT_LABELS);
           loadMembers(passcode);
           loadMetrics(passcode);
+          loadOffline(passcode);
           loadLetter(passcode);
           dpMsg.textContent = '';
           loadRoundSettings().then(() => dpLoad()).catch(() => {});
@@ -1660,6 +1674,47 @@
         } finally { metricsLoadBtn.disabled = false; }
       }
       metricsLoadBtn.addEventListener('click', () => loadMetrics());
+
+      // ===== 1 月底線下活動意向 =====
+      const offlineLoadBtn = document.getElementById('offlineLoadBtn');
+      const offlineCsvBtn = document.getElementById('offlineCsvBtn');
+      const offlineMsg = document.getElementById('offlineMsg');
+      const offlineCards = document.getElementById('offlineCards');
+      const offlineTable = document.getElementById('offlineTable');
+      let offlineRows = [];
+      async function loadOffline(code) {
+        const passcode = code || sessionStorage.getItem(STORAGE_KEY);
+        if (!passcode) return;
+        if (offlineLoadBtn) offlineLoadBtn.disabled = true;
+        if (offlineMsg) offlineMsg.textContent = '載入中…';
+        try {
+          const d = await callRpc('admin_get_offline_interest', { p_passcode: passcode });
+          offlineRows = Array.isArray(d.members) ? d.members : [];
+          if (offlineMsg) offlineMsg.textContent = `數據截至 ${fmtDT(d.as_of)}`;
+          if (offlineCards) offlineCards.innerHTML = [
+            { label: '✅ 有興趣', val: d.interested_total || 0, sub: `女 ${d.interested_female || 0} · 男 ${d.interested_male || 0}`, highlight: true },
+            { label: '📞 有興趣＋有聯絡', val: d.interested_with_contact || 0, sub: '可優先通知（WhatsApp／Email）' },
+            { label: '🤔 暫時未有興趣', val: d.not_interested_total || 0, sub: '已表態冇興趣' },
+            { label: '❔ 未表態', val: d.unanswered_total || 0, sub: '未答過呢條問題' }
+          ].map(c => `<div class="kpi-card ${c.highlight ? 'highlight' : ''}"><div class="kpi-label">${c.label}</div><div class="kpi-value">${c.val}</div><div class="kpi-sub">${c.sub}</div></div>`).join('');
+          if (offlineCsvBtn) offlineCsvBtn.disabled = !offlineRows.length;
+          if (offlineTable) offlineTable.innerHTML = offlineRows.length
+            ? '<table style="width:100%;font-size:12px;border-collapse:collapse;"><thead><tr><th align="left">帳號</th><th align="left">化名</th><th align="left">性別</th><th align="left">年齡</th><th align="left">地區</th><th align="left">聯絡方式</th><th align="left">行銷同意</th><th align="left">表態時間</th><th align="left">上次上線</th></tr></thead><tbody>'
+              + offlineRows.map(r => `<tr><td>${esc(r.threads_handle || '')}</td><td>${esc(r.nickname || '')}</td><td>${esc(r.gender || '')}</td><td>${esc(r.age_band || '')}</td><td>${esc(r.district || '')}</td><td>${esc(r.contact || '—')}</td><td>${r.marketing_consent ? '✅' : '—'}</td><td>${esc(fmtDT(r.interested_at))}</td><td>${esc(fmtDT(r.last_seen_at))}</td></tr>`).join('')
+              + '</tbody></table>'
+            : '<div style="font-size:12px;color:var(--muted);">暫時未有人表示有興趣</div>';
+        } catch (err) {
+          if (offlineMsg) offlineMsg.textContent = '❌ ' + (err.message || '載入失敗');
+        } finally { if (offlineLoadBtn) offlineLoadBtn.disabled = false; }
+      }
+      if (offlineLoadBtn) offlineLoadBtn.addEventListener('click', () => loadOffline());
+      if (offlineCsvBtn) offlineCsvBtn.addEventListener('click', () => {
+        const header = ['threads_handle','nickname','gender','age_band','district','contact','event_contact','notify_whatsapp','notify_email','marketing_consent','interested_at','last_seen_at','created_at'];
+        const csv = [header.join(',')].concat(offlineRows.map(r => header.map(h => '"' + String(r[h] == null ? '' : r[h]).replace(/"/g, '""') + '"').join(','))).join('\n');
+        const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' });
+        const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'roadside-offline-jan-interest.csv'; a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+      });
 
       async function loadLetter(code) {
         const passcode = code || sessionStorage.getItem(STORAGE_KEY);

@@ -584,7 +584,7 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </div>
 
-<script src="config.js?v=v2-p212"></script>
+<script src="config.js?v=v2-p213"></script>
 <script>
 'use strict';
 /* =========================================================
@@ -738,7 +738,7 @@ function bonusClaimClosed() {
   // 招募／截止登記前一定可以領；之後（開盒後）領到開盒當日 23:59:59 HKT
   return now >= bonusDeadlineTs() && now >= Date.parse(r.signup_closes_at);
 }
-const APP_VER = 'v2-p212';
+const APP_VER = 'v2-p213';
 function serverNow() { return Date.now() + state.clockOffset; }
 
 function computePhase() {
@@ -1702,8 +1702,8 @@ function howToHtml() {
 function privacyHtml() {
   return `<details class="privacy-block">
     <summary>🔒 私隱說明（收集咩・分享範圍・保存期限・刪除方法）</summary>
-    <p><strong>收集咩：</strong>IG／Threads 帳號、經加密雜湊嘅 4 位密碼（絕不明文儲存）、化名、性別、年齡層、身高（選填）、地區、食煙／飲酒習慣、交友目的、性格、理想對象年齡／身高、興趣。如你自願提供：WhatsApp／Email（開盒通知）、線下活動聯絡電話、行銷聯絡同意、合作夥伴分享同意。</p>
-    <p><strong>用嚟做咩：</strong>計算同顯示合拍對象、支援跨裝置用 PIN 登入睇返配對。只有你另外勾咗自願同意，先用嚟通知你線下活動／節目資訊，或分享俾線下活動合作夥伴聯絡你。自願項同參加配對完全解綁，唔勾唔影響入池。</p>
+    <p><strong>收集咩：</strong>IG／Threads 帳號、經加密雜湊嘅 4 位密碼（絕不明文儲存）、化名、性別、年齡層、身高（選填）、地區、食煙／飲酒習慣、交友目的、性格、理想對象年齡／身高、興趣。如你自願提供：WhatsApp／Email（開盒通知）、1 月底線下活動意向（自願）、線下活動聯絡電話、行銷聯絡同意、合作夥伴分享同意。</p>
+    <p><strong>用嚟做咩：</strong>計算同顯示合拍對象、支援跨裝置用 PIN 登入睇返配對。如你自願表示對 1 月底線下活動有興趣，會用嚟通知你活動詳情；只有你另外勾咗自願同意，先用嚟通知你線下活動／節目資訊，或分享俾線下活動合作夥伴聯絡你。自願項同參加配對完全解綁，唔勾唔影響入池。</p>
     <p><strong>分享範圍：</strong>配對對象只會睇到你嘅化名、性別、年齡層、地區、性格同興趣；IG／Threads 帳號要<strong>雙方互選，並各自確認「開放我嘅帳戶」之後</strong>先會交換，任何一方唔確認，帳戶永遠唔會公開。一方取消確認後，對方畫面會即時隱藏你嘅帳號，匿名對話亦會重新攔截聯絡資料；<strong>但對方已經看過或截圖嘅資料無法收回</strong>。雙方確認開放帳戶之前，匿名對話同飛紙仔會<strong>自動攔截 IG handle、電話（包括中文數字寫法）、WhatsApp／Telegram／微信同連結</strong>，收件預覽亦唔會顯示原文。身高、食煙／飲酒習慣只用作計算合拍度，唔會向對象顯示。路邊授權管理員會為配對、客服、安全審查及活動營運查閱你嘅帳號、聯絡資料、配對及對話紀錄；資料只限授權人員存取，未經你同意，我哋唔會將資料賣俾第三方。</p>
     <p><strong>保存期限：</strong>資料會保存至你要求刪除為止，或最遲 2027 年 3 月 31 日；之後會刪除或只保留無法識別個人嘅統計數字。路邊配對係許願池，會跨屆使用；系統會按許願池規則保護你（成功互選或封鎖／檢舉會永久排除；其他舊對象會冷卻或唔優先）。</p>
     <p><strong>點退出／刪除：</strong>任何時候可以喺「我的」撳「退出並刪除我嘅資料」即時刪除，或「暫停配對」。亦可 IG／Threads 私訊 @6bpodcasts，或電郵 hello@6bpodcasts.com 要求刪除、查詢或取消行銷同意。</p>
@@ -2311,22 +2311,35 @@ function renderNotes() {
 function renderEvents() {
   const el = $('events-content');
   const p = state.profile;
+  const interested = p?.offline_jan_interest === true;
+  const notInterested = p?.offline_jan_interest === false;
+  const hasContact = Boolean(p && ((p.event_contact || '').trim() || (p.notify_whatsapp || '').trim() || (p.notify_email || '').trim()));
   const waitlisted = Boolean(p?.event_waitlist);
   el.innerHTML = `
     <div class="card">
-      <h3 class="section-title">☕ 路邊線下見面場・優先通知</h3>
-      <p class="section-sub">感情傾偈 / 命理玄學 / 配對交友線下活動，優先留位。</p>
-      ${!p ? `<button type="button" class="btn-primary" data-act="open-login" style="margin-top:12px;">登入／登記後留位</button>`
-        : waitlisted
-          ? `<p style="color:var(--ok);font-weight:800;margin:12px 0 0;">✅ 你已留位，有活動場次會優先通知你。</p>`
-          : `<div class="field" style="margin-top:12px;margin-bottom:0;">
-              <label for="contact-input">電話／WhatsApp <span class="req">*</span></label>
+      <span class="pill-gold">📅 1 月 30 日・詳情即將公佈</span>
+      <h3 class="section-title" style="margin-top:8px;">📅 1 月底線下活動</h3>
+      <p class="section-sub">感情傾偈 / 命理玄學 / 配對交友線下見面場，名額有限。你有冇興趣？我哋會優先通知有興趣嘅人。</p>
+      ${!p ? `<button type="button" class="btn-primary" data-act="open-login" style="margin-top:12px;">登入／登記後表示意向</button>
+        <button type="button" class="btn-ghost" data-act="open-signup" style="margin-top:8px;">免費登記</button>`
+        : `${interested
+            ? `<p style="color:var(--ok);font-weight:800;margin:12px 0 0;">✅ 已記低：你對 1 月底線下活動有興趣！我哋會第一時間通知你。</p>`
+            : notInterested
+              ? `<p class="hint" style="margin:12px 0 0;">你揀咗「暫時未有興趣」；之後想睇預告，隨時可以再撳「有興趣」。</p>`
+              : (waitlisted ? `<p class="hint" style="margin:12px 0 0;">你之前已留低聯絡（優先通知）。幫我哋統計一下意向：</p>` : `<p class="hint" style="margin:12px 0 0;">自願表態，唔影響你嘅配對；想收到預告就撳「有興趣」。</p>`)}
+          <div class="opt-grid" style="margin-top:10px;">
+            <button type="button" class="opt-btn ${interested ? 'on' : ''}" data-act="offline-interest" data-value="yes">✅ 有興趣</button>
+            <button type="button" class="opt-btn ${notInterested ? 'on' : ''}" data-act="offline-interest" data-value="no">暫時未有興趣</button>
+          </div>
+          ${interested && hasContact ? `<p style="color:var(--ok);font-weight:700;margin:10px 0 0;font-size:13px;">✅ 已留聯絡方式，我哋會第一時間通知你。</p>` : ''}
+          ${interested && !hasContact ? `<div class="field" style="margin-top:12px;margin-bottom:0;">
+              <label for="contact-input">留低 WhatsApp／Email（想收到通知先填）<span class="req">*</span></label>
               <div style="display:flex;gap:8px;">
-                <input class="text-input" id="contact-input" type="tel" inputmode="tel" autocomplete="off" placeholder="例如 9123 4567 或 +852 9123 4567" style="flex:1;">
-                <button type="button" class="note-send" data-act="submit-waitlist">留位</button>
+                <input class="text-input" id="contact-input" type="text" inputmode="email" autocomplete="off" placeholder="例如 9123 4567 或 you@gmail.com" style="flex:1;">
+                <button type="button" class="note-send" data-act="submit-waitlist">留低</button>
               </div>
-              <p class="hint">只接受香港 8 位手機／電話號碼，或 +國碼 國際號碼。留低聯絡即同意路邊只用佢通知你線下見面場詳情同留位安排，唔會用嚟做其他推廣，除非你另外喺登記時勾咗自願同意。</p>
-            </div>`}
+              <p class="hint">只會用嚟通知你 1 月底線下活動詳情同留位安排，唔會用嚟做其他推廣（除非你登記時另外勾咗自願行銷同意）。</p>
+            </div>` : ''}`}
     </div>
     <div class="card mt12">
       <h3 class="section-title">🎙️ 等開盒聽住先｜路邊電台精選</h3>
@@ -2526,7 +2539,7 @@ function renderShareCard() {
 function newDraft() {
   return { nick: '', handle: '', platform: 'threads', gender: '', age: '', selfHeight: '', district: '', pin: '', pin2: '',
     datingGoal: '', prefAge: '', prefHeight: '', smoking: '', drinking: '',
-    personalitySelf: '', personalityWant: [], interests: [], whatsapp: '', email: '' };
+    personalitySelf: '', personalityWant: [], interests: [], whatsapp: '', email: '', offlineInterest: '' };
 }
 function newSuExtra() { return { ageOk: false, marketing: false, partner: false }; }
 function hasDraftContent(d) {
@@ -2649,6 +2662,15 @@ function renderSignupStep() {
         <input class="text-input" id="su-whatsapp" type="tel" inputmode="tel" autocomplete="off" placeholder="💬 WhatsApp（例如 9123 4567）" value="${esc(d.whatsapp || '')}" style="margin-bottom:8px;">
         <input class="text-input" id="su-email" type="email" inputmode="email" autocomplete="off" placeholder="📧 Email（例如 you@gmail.com）" value="${esc(d.email || '')}">
         <p class="hint">留低嘅 WhatsApp／Email 會由路邊團隊人手跟進（開盒提醒／活動通知）；自動發送暫時未接通。如你想收推廣資訊，請下面另勾「我想收路邊電台線下活動、配對場同節目資訊」。唔填完全唔影響參加配對。</p>
+      </div>
+      <div class="field" id="f-offline">
+        <span class="field-label">📅 1 月底線下活動 <span class="opt-tag">1 月 30 日・詳情即將公佈</span></span>
+        <p class="hint" style="margin:0 0 8px;">感情／命理玄學／配對交友線下見面場，名額有限。有冇興趣收到優先通知？</p>
+        <div class="opt-grid">
+          <button type="button" class="opt-btn ${d.offlineInterest === 'yes' ? 'on' : ''}" data-act="su-pick" data-group="offlineInterest" data-value="yes">✅ 有興趣</button>
+          <button type="button" class="opt-btn ${d.offlineInterest === 'no' ? 'on' : ''}" data-act="su-pick" data-group="offlineInterest" data-value="no">暫時未有興趣</button>
+        </div>
+        <p class="hint" style="margin-top:6px;">自願回答，唔揀都唔影響參加配對；想收到通知記得上面填 WhatsApp／Email。</p>
       </div>
       <div class="card" id="f-consent" style="background:var(--surface2);padding:12px 14px;">
         <label class="check" style="padding-top:0;"><input type="checkbox" id="su-age" ${ex.ageOk ? 'checked' : ''}><span><strong>我夠 18 歲，同意路邊用我嘅資料幫我配對（必需）</strong>：對象只會睇到我嘅化名、性別、年齡層、地區、性格同興趣；IG／Threads 要雙方互選、並各自確認開放帳戶之後先會交換，任何一方唔確認，帳戶永遠唔會公開。</span></label>
@@ -2836,6 +2858,11 @@ async function submitSignup() {
     try { await rpc('set_handle_platform', { p_platform: d.platform || 'threads' }); } catch (e) {}
     try { await rpc('save_contact_prefs', { p_whatsapp: d.whatsapp || null, p_email: d.email || null }); } catch (e) {}
     try { await rpc('join_active_round', { p_whatsapp: d.whatsapp || null, p_email: d.email || null, ...rkArg() }); } catch (e) { /* 已登記；入局提示會喺首頁顯示 */ }
+    try {
+      if (d.offlineInterest === 'yes' || d.offlineInterest === 'no') {
+        await rpc('set_offline_jan_interest', { p_interest: d.offlineInterest === 'yes' });
+      }
+    } catch (e) {}
     state.profile = await rpc('get_my_round_profile');
     await reloadCenter(false);
     await autoOpenDailyMatch();
@@ -3504,16 +3531,28 @@ async function doBlock(id) {
 function validPhone(value) {
   return /^(?:[456789]\d{7}|\+852[456789]\d{7}|\+(?!852)[1-9]\d{7,14})$/.test(String(value || '').trim().replace(/[()\s-]/g, ''));
 }
+function validContact(value) {
+  const v = String(value || '').trim();
+  return validPhone(v) || /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v);
+}
+async function setOfflineInterest(val) {
+  try {
+    await rpc('set_offline_jan_interest', { p_interest: !!val });
+    state.profile = await rpc('get_my_round_profile');
+    renderEvents();
+    toast(val ? '✅ 已記低：你對 1 月底線下活動有興趣！' : '已記低：暫時未有興趣，之後可以隨時再改。');
+  } catch (e) { toast('暫時未能提交意向，請稍後再試。'); }
+}
 async function submitWaitlist() {
   const field = $('contact-input');
   const contact = (field?.value || '').trim();
-  if (!validPhone(contact)) { toast('請輸入香港 8 位電話（例如 9123 4567），或 +國碼 國際號碼。'); field?.focus(); return; }
+  if (!validContact(contact)) { toast('請輸入香港 8 位電話（例如 9123 4567）、+國碼電話，或 Email。'); field?.focus(); return; }
   try {
     const ok = await rpc('save_public_waitlist', { p_contact: contact });
     if (ok !== true) throw new Error('not_saved');
     state.profile = await rpc('get_my_round_profile');
     renderEvents();
-    toast('✅ 已登記線下見面場優先通知！');
+    toast('✅ 已留低聯絡！我哋會第一時間通知你 1 月底線下活動詳情。');
   } catch (e) { toast('暫時未能登記，請稍後再試。'); }
 }
 
@@ -3692,6 +3731,7 @@ document.addEventListener('click', async e => {
   if (act === 'download-card') { downloadCard(); return; }
   if (act === 'share-card') { await sharePersonaCard(); return; }
   if (act === 'copy-post') { await copySharePost(); return; }
+  if (act === 'offline-interest') { await setOfflineInterest(btn.dataset.value === 'yes'); return; }
   if (act === 'submit-waitlist') { await submitWaitlist(); return; }
   if (act === 'submit-report') { await submitReport(); return; }
   if (act === 'send-note') {
