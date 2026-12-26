@@ -487,6 +487,33 @@
       color: var(--gold);
       word-break: break-all;
     }
+
+    /* Member list v2-p211 */
+    .mem-chips { display:flex; flex-wrap:wrap; gap:8px; margin-top:4px; }
+    .mem-chip { display:inline-flex; align-items:center; gap:4px; padding:5px 10px; border:1px solid var(--border); border-radius:999px; background:var(--surface-2); font-size:12.5px; }
+    .mem-chip strong { font-size:14px; }
+    .mem-chip.female { border-color: rgba(255,143,163,.45); }
+    .mem-chip.male { border-color: rgba(124,196,255,.35); }
+    .mem-chip.online { border-color: rgba(74,222,128,.45); }
+    .mem-chip .mut { color:var(--muted); font-size:11.5px; }
+    .mem-tools { display:flex; flex-wrap:wrap; gap:7px; align-items:center; margin-top:10px; }
+    .mem-tools .input { width:auto; padding:8px 10px; font-size:12.5px; border-radius:9px; }
+    .mem-tools .mem-search { flex:1 1 190px; min-width:150px; }
+    .mem-tools .mem-check { display:inline-flex; align-items:center; gap:5px; font-size:12.5px; cursor:pointer; white-space:nowrap; }
+    .mem-count { font-size:12px; color:var(--muted); margin-left:auto; white-space:nowrap; }
+    .mem-table { width:100%; border-collapse:collapse; font-size:12.5px; }
+    .mem-table th { position:sticky; top:0; background:#161a29; z-index:2; text-align:left; color:var(--muted); font-weight:700; padding:8px; white-space:nowrap; border-bottom:1px solid var(--border); cursor:pointer; user-select:none; }
+    .mem-table th:hover { color:var(--gold); }
+    .mem-table td { border-top:1px solid rgba(255,255,255,.07); padding:7px 8px; white-space:nowrap; vertical-align:middle; }
+    .mem-table tbody tr:hover { background:rgba(255,255,255,.035); }
+    .mem-table tr.female-row td:first-child { border-left:3px solid rgba(255,143,163,.6); }
+    .mem-table .sort-mark { color:var(--gold); font-size:10px; margin-left:3px; }
+    .mem-tag { display:inline-block; padding:2px 7px; border-radius:999px; font-size:11px; font-weight:700; white-space:nowrap; }
+    .mem-tag.new { background:rgba(74,222,128,.15); color:#86efac; }
+    .mem-tag.old { background:rgba(255,212,90,.15); color:#fde68a; }
+    .mem-tag.on { background:rgba(74,222,128,.15); color:#86efac; }
+    .mem-tag.off { background:rgba(255,255,255,.06); color:var(--muted); }
+    .mem-empty { padding:18px; text-align:center; color:var(--muted); font-size:13px; }
   </style>
 </head>
 <body>
@@ -494,8 +521,8 @@
     <div class="brand">
       <img src="assets/logo.jpg" alt="6B Podcasts" />
       <div>
-        <div class="brand-title">6B 路邊配對 · 後台數據及宣傳 Dashboard <span style="font-size:12px;color:var(--gold);font-weight:600;">v2-p210</span></div>
-        <div class="brand-sub" id="asOfText">私密營運面板 · 僅限授權管理員 · 版本 v2-p210</div>
+        <div class="brand-title">6B 路邊配對 · 後台數據及宣傳 Dashboard <span style="font-size:12px;color:var(--gold);font-weight:600;">v2-p211</span></div>
+        <div class="brand-sub" id="asOfText">私密營運面板 · 僅限授權管理員 · 版本 v2-p211</div>
       </div>
     </div>
     <div class="topbar-actions hidden" id="topbarActions">
@@ -687,11 +714,12 @@
       <span>舊人＝今屆開始前已登記（自動入池，沿用上次設定）；新人＝今屆新登記</span>
     </div>
     <section class="card">
-      <h3>新人／舊人＋活躍狀態（活躍＝今屆期間有上線）</h3>
+      <h3>新人／舊人＋在線狀態（預設女仔優先排列・撳表頭可排序）</h3>
       <button id="membersLoadBtn" class="btn-coral" type="button">載入今屆會員名單</button>
       <div id="membersMsg" class="ok-msg"></div>
       <div id="membersSummary" class="round-info"></div>
-      <div id="membersTable" style="overflow-x:auto;margin-top:10px;"></div>
+      <div id="membersTools" class="mem-tools"></div>
+      <div id="membersTable" style="overflow:auto;max-height:72vh;margin-top:10px;"></div>
     </section>
     <div class="section-head">
       <h2>🔎 會員搜尋／配對紀錄（包括聖誕屆）</h2>
@@ -1334,6 +1362,189 @@
         const url = p === 'ig' ? `https://www.instagram.com/${encodeURIComponent(name)}/` : `https://www.threads.com/@${encodeURIComponent(name)}`;
         return `<a href="${url}" target="_blank" rel="noopener noreferrer" style="color:var(--gold);text-decoration:underline;">${esc(handle)}</a>`;
       }
+      const membersTools = document.getElementById('membersTools');
+      const PERSONA_LABELS = {
+        energetic: '🔥 氣氛擔當', slow_warm: '🌙 慢熱真心', flexible: '🌊 隨和百搭',
+        independent: '🧭 獨立自主', clingy: '💘 戀愛腦'
+      };
+      const MEM_AGE_ORDER = { '18–24': 1, '25–29': 2, '30–35': 3, '36–40': 4, '41–45': 5, '46–50': 6, '51+': 7 };
+      const MEM_HEIGHT_ORDER = { '159cm 以下': 1, '160cm 以下': 1, '160–170cm': 2, '171–180cm': 3, '181cm 以上': 4 };
+      const memState = {
+        rows: [], summary: {}, loaded: false,
+        sortKey: 'gender', sortDir: 'desc',
+        q: '', gender: 'all', type: 'all', age: 'all', district: 'all', persona: 'all', onlineOnly: false
+      };
+
+      function fmtShortDT(v) {
+        if (!v) return '—';
+        try {
+          return new Date(v).toLocaleString('zh-HK', {
+            timeZone: 'Asia/Hong_Kong', month: '2-digit', day: '2-digit',
+            hour: '2-digit', minute: '2-digit', hour12: false
+          });
+        } catch (e) { return String(v); }
+      }
+      function memPersonaLabel(k) { return PERSONA_LABELS[k] || '未填'; }
+      function memSortVal(r, key) {
+        switch (key) {
+          case 'handle': return String(r.threads_handle || '').toLowerCase();
+          case 'nickname': return String(r.nickname || '');
+          case 'gender': return r.gender === '女仔' ? 1 : 0;
+          case 'age_band': return MEM_AGE_ORDER[r.age_band] || 99;
+          case 'district': return String(r.district || '');
+          case 'self_height': return MEM_HEIGHT_ORDER[r.self_height] || 99;
+          case 'personality_self': return memPersonaLabel(r.personality_self);
+          case 'member_type': return r.member_type === 'old' ? 1 : 0;
+          case 'online_now': return r.online_now ? 1 : 0;
+          case 'last_seen_at': return r.last_seen_at ? (Date.parse(r.last_seen_at) || 0) : 0;
+          case 'opted_in': return r.opted_in ? 1 : 0;
+          case 'status': return (r.matching_paused ? 2 : 0) + (r.is_hidden ? 1 : 0);
+          default: return '';
+        }
+      }
+      function memSortRows() {
+        const key = memState.sortKey;
+        const dir = memState.sortDir === 'asc' ? 1 : -1;
+        memState.rows.sort((a, b) => {
+          const va = memSortVal(a, key), vb = memSortVal(b, key);
+          const c = (typeof va === 'number' && typeof vb === 'number')
+            ? va - vb
+            : String(va).localeCompare(String(vb), 'zh-Hant');
+          if (c !== 0) return c * dir;
+          // 同分時：女仔優先，其次在線，再上次上線新→舊
+          if (key !== 'gender') {
+            const g = (b.gender === '女仔' ? 1 : 0) - (a.gender === '女仔' ? 1 : 0);
+            if (g) return g;
+          }
+          const o = (b.online_now ? 1 : 0) - (a.online_now ? 1 : 0);
+          if (o) return o;
+          return (Date.parse(b.last_seen_at) || 0) - (Date.parse(a.last_seen_at) || 0);
+        });
+      }
+      function memFilteredRows() {
+        const q = memState.q.trim().toLowerCase().replace(/^@+/, '');
+        return memState.rows.filter(r => {
+          if (q) {
+            const hay = ((r.threads_handle || '') + ' ' + (r.nickname || '')).toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          if (memState.gender === 'f' && r.gender !== '女仔') return false;
+          if (memState.gender === 'm' && r.gender !== '男仔') return false;
+          if (memState.type !== 'all' && r.member_type !== memState.type) return false;
+          if (memState.age !== 'all' && (r.age_band || '未填') !== memState.age) return false;
+          if (memState.district !== 'all' && (r.district || '未填') !== memState.district) return false;
+          if (memState.persona !== 'all' && (r.personality_self || '') !== memState.persona) return false;
+          if (memState.onlineOnly && !r.online_now) return false;
+          return true;
+        });
+      }
+      function renderMembersSummary() {
+        const sm = memState.summary || {};
+        const rows = memState.rows;
+        const cnt = fn => rows.filter(fn).length;
+        const total = sm.total != null ? sm.total : rows.length;
+        const female = sm.female_users != null ? sm.female_users : cnt(r => r.gender === '女仔');
+        const male = sm.male_users != null ? sm.male_users : cnt(r => r.gender === '男仔');
+        const oldF = sm.old_female != null ? sm.old_female : cnt(r => r.gender === '女仔' && r.member_type === 'old');
+        const newF = sm.new_female != null ? sm.new_female : cnt(r => r.gender === '女仔' && r.member_type !== 'old');
+        const oldM = sm.old_male != null ? sm.old_male : cnt(r => r.gender === '男仔' && r.member_type === 'old');
+        const newM = sm.new_male != null ? sm.new_male : cnt(r => r.gender === '男仔' && r.member_type !== 'old');
+        const oldAll = sm.old_users != null ? sm.old_users : (oldF + oldM);
+        const newAll = sm.new_users != null ? sm.new_users : (newF + newM);
+        const online = sm.online_now != null ? sm.online_now : cnt(r => r.online_now);
+        const fOnline = sm.female_online_now != null ? sm.female_online_now : cnt(r => r.online_now && r.gender === '女仔');
+        const mOnline = sm.male_online_now != null ? sm.male_online_now : cnt(r => r.online_now && r.gender === '男仔');
+        const active = sm.active_now != null ? sm.active_now : cnt(r => r.active_now);
+        const opted = sm.opted_in != null ? sm.opted_in : cnt(r => r.opted_in);
+        const auto = sm.auto_enrolled != null ? sm.auto_enrolled : cnt(r => r.auto_enrolled);
+        membersSummary.innerHTML = `<div class="mem-chips">
+          <span class="mem-chip">總會員 <strong>${total}</strong></span>
+          <span class="mem-chip">🟡 舊人 <strong>${oldAll}</strong> · 🟢 新人 <strong>${newAll}</strong></span>
+          <span class="mem-chip female">👩 女仔 <strong>${female}</strong> <span class="mut">🟢 新人 ${newF} · 🟡 舊人 ${oldF}</span></span>
+          <span class="mem-chip male">👨 男仔 <strong>${male}</strong> <span class="mut">🟢 新人 ${newM} · 🟡 舊人 ${oldM}</span></span>
+          <span class="mem-chip online">🟢 在線（15 分鐘內）<strong>${online}</strong> <span class="mut">女 ${fOnline} · 男 ${mOnline}</span></span>
+          <span class="mem-chip">今屆活躍 <strong>${active}</strong></span>
+          <span class="mem-chip">✅ 已入池 <strong>${opted}</strong> <span class="mut">自動 ${auto}</span></span>
+        </div>`;
+      }
+      function renderMembersTools() {
+        if (!membersTools) return;
+        const ages = [...new Set(memState.rows.map(r => r.age_band || '未填'))]
+          .sort((a, b) => (MEM_AGE_ORDER[a] || 99) - (MEM_AGE_ORDER[b] || 99));
+        const districts = [...new Set(memState.rows.map(r => r.district || '未填'))]
+          .sort((a, b) => a.localeCompare(b, 'zh-Hant'));
+        const opt = (v, label, cur) => `<option value="${esc(v)}"${v === cur ? ' selected' : ''}>${esc(label)}</option>`;
+        membersTools.innerHTML = `
+          <input id="memSearch" class="input mem-search" type="search" placeholder="🔍 搜尋 Threads 帳號／化名…" value="${esc(memState.q)}">
+          <select id="memGender" class="input" title="性別篩選">${opt('all', '性別：全部（女仔優先）', memState.gender)}${opt('f', '👩 只睇女仔', memState.gender)}${opt('m', '👨 只睇男仔', memState.gender)}</select>
+          <select id="memType" class="input" title="新人／舊人">${opt('all', '新人／舊人：全部', memState.type)}${opt('new', '🟢 新人', memState.type)}${opt('old', '🟡 舊人', memState.type)}</select>
+          <select id="memAge" class="input" title="年齡">${opt('all', '年齡：全部', memState.age)}${ages.map(a => opt(a, a, memState.age)).join('')}</select>
+          <select id="memDistrict" class="input" title="地區">${opt('all', '地區：全部', memState.district)}${districts.map(d => opt(d, d, memState.district)).join('')}</select>
+          <select id="memPersona" class="input" title="性格">${opt('all', '性格：全部', memState.persona)}${Object.keys(PERSONA_LABELS).map(k => opt(k, PERSONA_LABELS[k], memState.persona)).join('')}</select>
+          <label class="mem-check"><input id="memOnlineOnly" type="checkbox"${memState.onlineOnly ? ' checked' : ''}> 🟢 只睇在線</label>
+          <button id="memResetBtn" class="btn-sm" type="button" style="background:var(--surface-2);color:var(--text);border:1px solid var(--border);">重設</button>
+          <span id="memCount" class="mem-count"></span>`;
+        const bind = (id, ev, fn) => { const el = document.getElementById(id); if (el) el.addEventListener(ev, fn); };
+        bind('memSearch', 'input', e => { memState.q = e.target.value; renderMembersTable(); });
+        bind('memGender', 'change', e => { memState.gender = e.target.value; renderMembersTable(); });
+        bind('memType', 'change', e => { memState.type = e.target.value; renderMembersTable(); });
+        bind('memAge', 'change', e => { memState.age = e.target.value; renderMembersTable(); });
+        bind('memDistrict', 'change', e => { memState.district = e.target.value; renderMembersTable(); });
+        bind('memPersona', 'change', e => { memState.persona = e.target.value; renderMembersTable(); });
+        bind('memOnlineOnly', 'change', e => { memState.onlineOnly = e.target.checked; renderMembersTable(); });
+        bind('memResetBtn', 'click', () => {
+          Object.assign(memState, { q: '', gender: 'all', type: 'all', age: 'all', district: 'all', persona: 'all', onlineOnly: false, sortKey: 'gender', sortDir: 'desc' });
+          renderMembersTools(); memSortRows(); renderMembersTable();
+        });
+      }
+      function renderMembersTable() {
+        const rows = memFilteredRows();
+        const countEl = document.getElementById('memCount');
+        if (countEl) countEl.textContent = `顯示 ${rows.length} / ${memState.rows.length} 位`;
+        const cols = [
+          ['handle', '帳號'], ['nickname', '化名'], ['gender', '性別'], ['age_band', '年齡'], ['district', '地區'],
+          ['self_height', '高度'], ['personality_self', '性格'], ['member_type', '新人／舊人'],
+          ['online_now', '在線'], ['last_seen_at', '上次上線'], ['opted_in', '入池'], ['status', '狀態']
+        ];
+        const head = cols.map(([k, l]) => `<th data-sort="${k}" title="撳呢度排序">${l}${memState.sortKey === k ? `<span class="sort-mark">${memState.sortDir === 'asc' ? '▲' : '▼'}</span>` : ''}</th>`).join('');
+        if (!rows.length) { membersTable.innerHTML = '<div class="mem-empty">冇符合篩選條件嘅會員</div>'; return; }
+        membersTable.innerHTML = `<table class="mem-table"><thead><tr>${head}</tr></thead><tbody>${rows.map(r => {
+          const isF = r.gender === '女仔';
+          const typeTag = r.member_type === 'old' ? '<span class="mem-tag old">🟡 舊人</span>' : '<span class="mem-tag new">🟢 新人</span>';
+          const onlineTag = r.online_now ? '<span class="mem-tag on">🟢 在線</span>' : '<span class="mem-tag off">⚪ 離線</span>';
+          const status = [r.matching_paused ? '⏸ 暫停' : '', r.is_hidden ? '🙈 隱藏' : ''].filter(Boolean).join(' ') || '—';
+          const optIn = r.opted_in ? ('✅' + (r.auto_enrolled ? ' <span style="color:var(--muted);font-size:11px;">自動</span>' : '')) : '—';
+          const pers = PERSONA_LABELS[r.personality_self] || '未填';
+          return `<tr class="${isF ? 'female-row' : ''}">
+            <td>${esc(r.threads_handle || '')}</td>
+            <td>${esc(r.nickname || '')}</td>
+            <td>${esc(r.gender || '')}</td>
+            <td>${esc(r.age_band || '未填')}</td>
+            <td>${esc(r.district || '未填')}</td>
+            <td>${esc(r.self_height || '未填')}</td>
+            <td>${esc(pers)}</td>
+            <td>${typeTag}</td>
+            <td>${onlineTag}</td>
+            <td>${esc(fmtShortDT(r.last_seen_at))}</td>
+            <td>${optIn}</td>
+            <td>${esc(status)}</td>
+          </tr>`;
+        }).join('')}</tbody></table>`;
+      }
+      if (membersTable) {
+        membersTable.addEventListener('click', (e) => {
+          const th = e.target.closest('th[data-sort]');
+          if (!th) return;
+          const k = th.getAttribute('data-sort');
+          if (memState.sortKey === k) {
+            memState.sortDir = memState.sortDir === 'asc' ? 'desc' : 'asc';
+          } else {
+            memState.sortKey = k;
+            memState.sortDir = ['handle', 'nickname', 'age_band', 'district', 'self_height', 'personality_self', 'member_type'].includes(k) ? 'asc' : 'desc';
+          }
+          memSortRows(); renderMembersTable();
+        });
+      }
       async function loadMembers(code) {
         const passcode = code || sessionStorage.getItem(STORAGE_KEY);
         if (!passcode) { membersMsg.textContent = '請先登入後台（或用下方欄位登入）。'; return; }
@@ -1341,30 +1552,18 @@
         membersMsg.textContent = '載入中…';
         try {
           const d = await callRpc('admin_list_round_members', { p_passcode: passcode, p_round_key: null });
-          const sm = d.summary || {};
-          membersMsg.textContent = `屆別：${d.round_name || d.round_key}（${fmtDT(d.starts_at)} 開始）`;
-          membersSummary.innerHTML = `<div style="display:flex;flex-wrap:wrap;gap:10px;">
-            <span>總會員 <strong>${sm.total || 0}</strong></span>
-            <span>🟡 舊人 <strong>${sm.old_users || 0}</strong>（已入池 ${sm.old_opted_in || 0}）</span>
-            <span>🟢 新人 <strong>${sm.new_users || 0}</strong>（已入池 ${sm.new_opted_in || 0}）</span>
-            <span>自動入池 <strong>${sm.auto_enrolled || 0}</strong></span>
-            <span>活躍（今屆有上線）<strong>${sm.active_now || 0}</strong>（舊 ${sm.old_active_now || 0}／新 ${sm.new_active_now || 0}）</span>
-          </div>`;
-          const rows = Array.isArray(d.members) ? d.members : [];
-          membersTable.innerHTML = rows.length ? `<table style="width:100%;border-collapse:collapse;font-size:12.5px;">
-            <thead><tr style="text-align:left;color:var(--muted);"><th>帳號</th><th>化名</th><th>性別</th><th>新人／舊人</th><th>自動入池</th><th>已更新選項</th><th>活躍</th><th>上次上線</th><th>暫停</th></tr></thead>
-            <tbody>${rows.map(r => `<tr style="border-top:1px solid rgba(255,255,255,.07);">
-              <td>${esc(r.threads_handle)}</td><td>${esc(r.nickname || '')}</td><td>${esc(r.gender || '')}</td>
-              <td>${r.member_type === 'old' ? '🟡 舊人' : '🟢 新人'}</td>
-              <td>${r.auto_enrolled ? '✅' : '—'}</td>
-              <td>${r.prefs_updated_at ? '✅ ' + esc(fmtDT(r.prefs_updated_at)) : '—'}</td>
-              <td>${r.active_now ? '🟢 活躍' : '⚪ 閒置'}</td>
-              <td>${esc(fmtDT(r.last_seen_at))}</td>
-              <td>${r.matching_paused ? '⏸' : ''}${r.is_hidden ? ' 🙈' : ''}</td>
-            </tr>`).join('')}</tbody></table>` : '<div style="color:var(--muted);">未有會員資料</div>';
+          memState.rows = Array.isArray(d.members) ? d.members : [];
+          memState.summary = d.summary || {};
+          memState.loaded = true;
+          membersMsg.textContent = `屆別：${d.round_name || d.round_key}（${fmtDT(d.starts_at)} 開始）・預設女仔優先排列，撳表頭可排序`;
+          renderMembersSummary();
+          renderMembersTools();
+          memSortRows();
+          renderMembersTable();
         } catch (err) {
           membersMsg.textContent = '❌ ' + (err.message || '載入失敗');
           membersSummary.innerHTML = '';
+          if (membersTools) membersTools.innerHTML = '';
           membersTable.innerHTML = '';
         } finally { membersLoadBtn.disabled = false; }
       }

@@ -584,7 +584,7 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </div>
 
-<script src="config.js?v=v2-p210"></script>
+<script src="config.js?v=v2-p211"></script>
 <script>
 'use strict';
 /* =========================================================
@@ -737,7 +737,7 @@ function bonusClaimClosed() {
   // 招募／截止登記前一定可以領；之後（開盒後）領到開盒當日 23:59:59 HKT
   return now >= bonusDeadlineTs() && now >= Date.parse(r.signup_closes_at);
 }
-const APP_VER = 'v2-p210';
+const APP_VER = 'v2-p211';
 function serverNow() { return Date.now() + state.clockOffset; }
 
 function computePhase() {
