@@ -584,7 +584,7 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </div>
 
-<script src="config.js?v=v2-p211"></script>
+<script src="config.js?v=v2-p212"></script>
 <script>
 'use strict';
 /* =========================================================
@@ -665,6 +665,7 @@ const state = {
   undo: null,          // {id, name, deadline}
   prefsOpen: false,
   prefDraft: null,
+  editOpen: false,
   draft: null,
   suStep: 1,
   handleCheck: { value: '', status: '' },
@@ -737,7 +738,7 @@ function bonusClaimClosed() {
   // 招募／截止登記前一定可以領；之後（開盒後）領到開盒當日 23:59:59 HKT
   return now >= bonusDeadlineTs() && now >= Date.parse(r.signup_closes_at);
 }
-const APP_VER = 'v2-p211';
+const APP_VER = 'v2-p212';
 function serverNow() { return Date.now() + state.clockOffset; }
 
 function computePhase() {
@@ -1693,7 +1694,7 @@ function howToHtml() {
       <li><strong>核心流程</strong>：配對 → 雙方都撳「想認識」→ 匿名對話 → <strong>雙方各自確認「開放我嘅帳戶」</strong>→ 先交換 IG／Threads。任何一方唔確認，帳戶永遠唔會公開。<strong>活動結束後：已互選用戶仍可繼續匿名對話（冇句數上限）同確認開放帳戶</strong>；未互選就只可以睇返對話。</li>
       <li><strong>私隱</strong>：開盒前雙方都唔會見到對方身份；對象只會睇到化名、性別、年齡層、地區、性格同興趣。冇人可以未經互選直接攞到你嘅 IG／Threads 或主動 DM 你；未互選前只有匿名紙仔（會自動攔截聯絡資料）。</li>
       <li><strong>互動</strong>：可以傳匿名紙仔（未互選：未收到對方回覆前可主動傳 <strong>3 句</strong>；回覆後可一直傾，每對象 <strong>30 句</strong>、每日 <strong>100 句</strong>；互選後自由對話 300／300；每句最多 1000 字、可分段）、<strong>飛紙仔</strong>（每日 1 張隨機匿名，恆常營運到 <strong>2027/3/30</strong>；每人最多 6 張、來回最多 12 句；12/31 20:00 開盒後互有回覆可撳「想認識」，雙方都想認識可確認開放帳戶成為朋友）、略過（15 秒內可撤銷）、封鎖或檢舉（對方唔會知係你檢舉）。</li>
-      <li><strong>舊人</strong>：上一屆已登記嘅朋友，PIN 登入即<strong>自動參加今屆</strong>（沿用上次設定），唔使再填表；想改今屆想搵嘅條件，去「我的」→「✏️ 擇偶條件有變？修改設定」。</li>
+      <li><strong>舊人</strong>：上一屆已登記嘅朋友，PIN 登入即<strong>自動參加今屆</strong>（沿用上次設定），唔使再填表；想改今屆想搵嘅條件，去「我的」→「✏️ 修改個人資料」（改基本資料）或「✏️ 修改擇偶條件」。</li>
     </ul>
   </details>`;
 }
@@ -2361,9 +2362,11 @@ function renderProfile() {
           <div class="tag-line">${pr.personality_self ? `<span class="persona-tag">${esc(personaTag(pr.personality_self))}</span>` : ''}<span class="mini-tag">${esc(pr.threads_handle || '')}</span><span class="mini-tag">${esc(handlePlatformLabel(pr.handle_platform || 'threads'))}</span></div>
         </div>
       </div>
+      <button type="button" class="btn-primary" data-act="toggle-edit-profile" style="margin-top:12px;width:100%;">✏️ 修改個人資料</button>
+      <p class="hint" style="margin-top:6px;text-align:center;">可以改：Threads／IG 帳號、化名、年齡、地區、身高、性格、交友目的</p>
       ${interests.length ? `<div class="tags">${interests.map(t => `<span class="tag">${esc(interestTag(t))}</span>`).join('')}</div>` : ''}
       <div class="row-between" style="margin-top:12px;gap:8px;">
-        <button type="button" class="btn-ghost" data-act="toggle-prefs" style="flex:1;">✏️ 擇偶條件有變？修改設定</button>
+        <button type="button" class="btn-ghost" data-act="toggle-prefs" style="flex:1;">✏️ 修改擇偶條件</button>
         <button type="button" class="btn-ghost" data-act="toggle-pause" style="flex:1;">${paused ? '▶️ 恢復配對' : '⏸ 暫停配對'}</button>
       </div>
       <p class="hint">${paused ? '⏸ 已暫停配對：你唔會出現喺其他人嘅盲盒、預熱盒同飛紙仔，亦唔會收到新配對；狀態會保留（重新登入都有效），隨時可以恢復。現有對話同配對紀錄會保留，但暫停期間唔會更新。' : '⏸ 想靜一靜？暫停配對即時生效：你唔會出現喺其他人嘅盲盒、預熱盒同飛紙仔，亦唔會收到新配對；現有對話紀錄保留，恢復後重新入池。'}</p>
@@ -2371,6 +2374,7 @@ function renderProfile() {
         <button type="button" class="btn-ghost" data-act="toggle-public-preview" style="flex:1;">👀 其他人睇到嘅我${state.publicPreview ? '（收埋）' : ''}</button>
       </div>
       ${state.publicPreview ? publicPreviewHtml(pr, interests) : ''}
+      ${state.editOpen ? renderEditProfileDrawer(pr) : ''}
       ${state.prefsOpen ? renderPrefsDrawer(pr) : ''}
     </div>
 
@@ -2414,6 +2418,30 @@ function publicPreviewHtml(pr, interests) {
     </div>
     ${interests.length ? `<div class="tags">${interests.map(t => `<span class="tag">${esc(interestTag(t))}</span>`).join('')}</div>` : ''}
     <p class="hint">其他人只會睇到：化名、性別、年齡層、地區、性格、興趣（同條件符合度）。<strong>唔會</strong>睇到：真名、相、身高、<strong>食煙／飲酒習慣</strong>、電話、IG／Threads 帳號。<strong>食煙／飲酒習慣（同身高）只用作計算合拍度</strong>，唔會向對象顯示。IG／Threads 只會喺雙方互選、並<strong>各自確認「開放我嘅帳戶」</strong>之後先交換；任何一方唔確認，帳戶永遠唔會公開。</p>
+  </div>`;
+}
+function renderEditProfileDrawer(pr) {
+  const opts = (list, cur) => list.map(v => `<option value="${esc(v)}"${v === cur ? ' selected' : ''}>${esc(v)}</option>`).join('');
+  const heightOpts = `<option value=""${!pr.self_height ? ' selected' : ''}>未填</option>` + opts(SELF_HEIGHT_OPTIONS, pr.self_height);
+  const persOpts = PERSONALITY_KEYS.map(k => `<option value="${k}"${k === pr.personality_self ? ' selected' : ''}>${esc(PERSONALITIES[k].emoji + ' ' + PERSONALITIES[k].label)}</option>`).join('');
+  const platformOpts = [['threads', '🧵 Threads'], ['ig', '📸 Instagram'], ['both', '🔁 兩樣同一個名']]
+    .map(([v, l]) => `<option value="${v}"${(pr.handle_platform || 'threads') === v ? ' selected' : ''}>${l}</option>`).join('');
+  return `<div class="drawer" id="edit-profile-drawer">
+    <p class="hint" style="margin-bottom:8px;">✏️ 改完即刻生效。改 Threads／IG 帳號之後，下次登入要用新帳號 + 原本 PIN。</p>
+    <div class="row"><label for="ed-nick">化名</label>
+      <input class="text-input" id="ed-nick" type="text" maxlength="20" value="${esc(pr.nickname || '')}" placeholder="1–20 字" autocomplete="off"></div>
+    <div class="row"><label for="ed-handle">Threads／IG 帳號</label>
+      <input class="text-input" id="ed-handle" type="text" maxlength="31" value="${esc(pr.threads_handle || '')}" placeholder="@yourname" autocapitalize="none" autocomplete="off" spellcheck="false">
+      <p class="hint" style="margin-top:4px;">英文、數字、底線、點號（3–30 位）。唔肯定個 username 啱唔啱，可以開 Threads／IG 睇返自己 profile 個 @。</p></div>
+    <div class="row"><label for="ed-platform">呢個帳號係</label><select class="text-input" id="ed-platform">${platformOpts}</select></div>
+    <div class="row"><label for="ed-age">年齡層</label><select class="text-input" id="ed-age">${opts(AGE_OPTIONS, pr.age_band)}</select></div>
+    <div class="row"><label for="ed-district">平時主要出沒區</label><select class="text-input" id="ed-district">${opts(DISTRICT_OPTIONS, pr.district)}</select></div>
+    <div class="row"><label for="ed-selfHeight">身高 <span class="opt-tag">選填・只用作計算合拍度，唔會向對象顯示</span></label><select class="text-input" id="ed-selfHeight">${heightOpts}</select></div>
+    <div class="row"><label for="ed-personality">性格</label><select class="text-input" id="ed-personality">${persOpts}</select></div>
+    <div class="row"><label for="ed-goal">交友目的</label><select class="text-input" id="ed-goal">${opts(GOAL_OPTIONS, pr.dating_goal)}</select></div>
+    <p class="error" id="ed-error" role="alert" hidden></p>
+    <button type="button" class="btn-primary" id="ed-save" data-act="save-profile-edit" style="width:100%;">💾 儲存修改</button>
+    <button type="button" class="btn-ghost" data-act="cancel-edit-profile" style="margin-top:8px;width:100%;">取消</button>
   </div>`;
 }
 function renderPrefsDrawer(pr) {
@@ -2819,7 +2847,7 @@ async function submitSignup() {
     state.draftNeedPin = false;
     state.suExtra = newSuExtra();
     clearSignupDraft();
-    state.undo = null; state.thread = null; state.prefsOpen = false; state.prefDraft = null; state.reportTarget = null;
+    state.undo = null; state.thread = null; state.prefsOpen = false; state.editOpen = false; state.prefDraft = null; state.reportTarget = null;
     closeSheet();
     switchTab('blindbox');
     renderAll();
@@ -2869,7 +2897,7 @@ async function submitLogin() {
     if (!prof) { showErr('帳號或 PIN 唔正確（或者短時間內試過太多次），請再試一次。'); return; }
     state.profile = await rpc('get_my_round_profile');
     if (!state.profile) { showErr('暫時未能載入資料，請再試一次。'); return; }
-    state.prefsOpen = false; state.prefDraft = null; state.thread = null; state.undo = null;
+    state.prefsOpen = false; state.editOpen = false; state.prefDraft = null; state.thread = null; state.undo = null;
     state.justJoined = false; state.instantRevealed = false;
     state.fly = null; state.flyPartners = new Set();
     await reloadCenter(false);
@@ -2888,7 +2916,7 @@ async function submitLogin() {
 async function logout() {
   clearStored();
   stopThreadPoll();
-  state.profile = null; state.center = null; state.prefsOpen = false; state.prefDraft = null; state.thread = null;
+  state.profile = null; state.center = null; state.prefsOpen = false; state.editOpen = false; state.prefDraft = null; state.thread = null;
   state.justJoined = false; state.instantRevealed = false; state.daily = null; state.preheat = null; state.teaser = null; state.notifyPrefs = null;
   state.undo = null; state.reportTarget = null; state.notes = [];
   state.fly = null; state.flyPartners = new Set(); state.hideName = true; state.publicPreview = false;
@@ -2906,7 +2934,7 @@ async function withdraw() {
   try {
     await rpc('withdraw_public_profile');
     clearStored();
-    state.profile = null; state.center = null; state.undo = null; state.prefsOpen = false;
+    state.profile = null; state.center = null; state.undo = null; state.prefsOpen = false; state.editOpen = false;
     state.justJoined = false; state.instantRevealed = false; state.daily = null; state.preheat = null; state.teaser = null; state.notifyPrefs = null;
     state.fly = null; state.flyPartners = new Set(); state.hideName = true; state.publicPreview = false; state.thread = null; state.reportTarget = null;
     switchTab('blindbox');
@@ -3110,7 +3138,7 @@ async function savePrefs() {
       ...rkArg()
     });
     state.profile = await rpc('get_my_round_profile');
-    state.prefsOpen = false;
+    state.prefsOpen = false; state.editOpen = false;
     state.prefDraft = null;
     await reloadCenter(false);
     renderAll();
@@ -3119,6 +3147,45 @@ async function savePrefs() {
     const m = e.message || '';
     toast(m.includes('invalid_profile') ? '有選項格式唔啱，請檢查後再試。' : '暫時未能儲存，請稍後再試。');
   }
+}
+
+async function saveProfileEdit() {
+  if (!state.profile || state.busy) return;
+  const errEl = $('ed-error');
+  const fail = (msg) => { if (errEl) { errEl.textContent = msg; errEl.hidden = false; } toast(msg); };
+  const nick = ($('ed-nick')?.value || '').trim();
+  const handleClean = ($('ed-handle')?.value || '').trim().replace(/^@+/, '').toLowerCase();
+  const platform = $('ed-platform')?.value || 'threads';
+  if (nick.length < 1 || nick.length > 20) { fail('請填化名（1–20 字）。'); return; }
+  if (/@|https?:\/\/|www\.|instagram\.com|threads\.(com|net)/i.test(nick)) { fail('化名唔可以包含 @ 或連結。'); return; }
+  if (!/^[a-z0-9_.]{3,30}$/.test(handleClean)) { fail('請填英文 Threads／IG 帳號（3–30 位，只可用字母、數字、底線、點號）。'); return; }
+  if (nick.toLowerCase().replace(/^@+/, '') === handleClean) { fail('化名唔可以同 Threads／IG 帳號一樣。'); return; }
+  state.busy = true;
+  const btn = $('ed-save');
+  if (btn) { btn.disabled = true; btn.textContent = '儲存中…'; }
+  try {
+    const res = await rpc('update_my_profile', {
+      p_nickname: nick,
+      p_threads_handle: handleClean,
+      p_handle_platform: platform,
+      p_age_band: $('ed-age')?.value || null,
+      p_district: $('ed-district')?.value || null,
+      p_self_height: $('ed-selfHeight')?.value || null,
+      p_personality_self: $('ed-personality')?.value || null,
+      p_dating_goal: $('ed-goal')?.value || null
+    });
+    state.profile = await rpc('get_my_round_profile');
+    state.editOpen = false;
+    await reloadCenter(false);
+    renderAll();
+    toast(res && res.threads_handle ? `✅ 已更新個人資料（帳號：${res.threads_handle}）` : '✅ 已更新個人資料。');
+  } catch (e) {
+    const m = e.message || '';
+    if (m.includes('handle_taken') || m.includes('duplicate')) fail('呢個 Threads／IG 帳號已經有其他人用，請檢查有冇打錯。');
+    else if (m.includes('invalid_profile') || m.includes('invalid_personality')) fail('有欄位格式唔啱，請檢查後再試。');
+    else fail('暫時未能儲存，請稍後再試。');
+    if (btn) { btn.disabled = false; btn.textContent = '💾 儲存修改'; }
+  } finally { state.busy = false; }
 }
 
 /* ---------- Notes thread（匿名對話：每句最多 1000 字、可分段；互選後自由傾） ---------- */
@@ -3572,14 +3639,25 @@ document.addEventListener('click', async e => {
   if (act === 'toggle-pause') { await doPause(); return; }
   if (act === 'withdraw') { await withdraw(); return; }
   if (act === 'logout') { await logout(); return; }
+  if (act === 'toggle-edit-profile') {
+    state.editOpen = !state.editOpen;
+    if (state.editOpen) { state.prefsOpen = false; state.prefDraft = null; }
+    renderProfile();
+    if (state.editOpen) setTimeout(() => { const dr = $('edit-profile-drawer'); if (dr) dr.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 80);
+    return;
+  }
+  if (act === 'cancel-edit-profile') { state.editOpen = false; renderProfile(); return; }
+  if (act === 'save-profile-edit') { await saveProfileEdit(); return; }
   if (act === 'toggle-prefs') {
     state.prefsOpen = !state.prefsOpen;
+    if (state.prefsOpen) state.editOpen = false;
     state.prefDraft = null;
     renderProfile();
     return;
   }
   if (act === 'open-round-prefs') {
     state.prefsOpen = true;
+    state.editOpen = false;
     state.prefDraft = null;
     switchTab('profile');
     renderAll();
