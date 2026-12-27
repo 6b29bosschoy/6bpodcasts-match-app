@@ -588,7 +588,7 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </div>
 
-<script src="config.js?v=v2-p214"></script>
+<script src="config.js?v=v2-p215"></script>
 <script>
 'use strict';
 /* =========================================================
@@ -742,7 +742,7 @@ function bonusClaimClosed() {
   // 招募／截止登記前一定可以領；之後（開盒後）領到開盒當日 23:59:59 HKT
   return now >= bonusDeadlineTs() && now >= Date.parse(r.signup_closes_at);
 }
-const APP_VER = 'v2-p214';
+const APP_VER = 'v2-p215';
 function serverNow() { return Date.now() + state.clockOffset; }
 
 function computePhase() {
@@ -1503,11 +1503,13 @@ function countdownText(target) {
   return d > 0 ? `${d} 日 ${pad2(h)}:${pad2(m)}:${pad2(s)}` : `${pad2(h)}:${pad2(m)}:${pad2(s)}`;
 }
 
-/* ---------- 封面插畫（3 張：每次開頁隨機出一張唔同風格；撳一下隨機換另一張，唔會連續重複） ---------- */
+/* ---------- 封面插畫（5 張：每次開頁隨機出一張；撳一下隨機換另一張，唔會連續重複；v2-p215 換成除夕孤單守候系列） ---------- */
 const COVERS = [
-  { src: 'assets/match/hero-harbour.webp', alt: '兩隻青蛙喺維港夜景下相望，背景除夕煙花' },
-  { src: 'assets/match/hero-starferry.webp', alt: '天星碼頭送上一架心形紙飛機' },
-  { src: 'assets/match/hero-mongkok.webp', alt: '兩隻青蛙喺香港雨夜旺角共傘' },
+  { src: 'assets/match/cover-1-tram.webp', alt: '戴住小燈帽嘅公仔除夕夜獨坐電車，望住窗外維港煙花同自己嘅倒影' },
+  { src: 'assets/match/cover-2-harbour.webp', alt: '維港除夕煙花下，公仔獨坐長椅，身邊留低兩杯熱飲' },
+  { src: 'assets/match/cover-3-window.webp', alt: '除夕夜公仔獨坐屋企梳化，望住窗外萬家燈火同煙花，枱上有一盒外賣' },
+  { src: 'assets/match/cover-4-chachaanteng.webp', alt: '雨夜茶餐廳得公仔一個，窗外有情侶共傘經過' },
+  { src: 'assets/match/cover-5-neon.webp', alt: '霓虹雨夜街頭，公仔手捧禮物，身邊情侶雙雙走過' },
 ];
 const COVER_KEY = '6b_last_cover';
 let coverIdx = -1;
