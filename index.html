@@ -588,7 +588,7 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </div>
 
-<script src="config.js?v=v2-p215"></script>
+<script src="config.js?v=v2-p216"></script>
 <script>
 'use strict';
 /* =========================================================
@@ -742,7 +742,7 @@ function bonusClaimClosed() {
   // 招募／截止登記前一定可以領；之後（開盒後）領到開盒當日 23:59:59 HKT
   return now >= bonusDeadlineTs() && now >= Date.parse(r.signup_closes_at);
 }
-const APP_VER = 'v2-p215';
+const APP_VER = 'v2-p216';
 function serverNow() { return Date.now() + state.clockOffset; }
 
 function computePhase() {
@@ -1503,7 +1503,7 @@ function countdownText(target) {
   return d > 0 ? `${d} 日 ${pad2(h)}:${pad2(m)}:${pad2(s)}` : `${pad2(h)}:${pad2(m)}:${pad2(s)}`;
 }
 
-/* ---------- 封面插畫（5 張：每次開頁隨機出一張；撳一下隨機換另一張，唔會連續重複；v2-p215 換成除夕孤單守候系列） ---------- */
+/* ---------- 封面插畫（5 張：每次開頁隨機出一張；撳一下隨機換另一張，唔會連續重複；除夕孤單守候系列） ---------- */
 const COVERS = [
   { src: 'assets/match/cover-1-tram.webp', alt: '戴住小燈帽嘅公仔除夕夜獨坐電車，望住窗外維港煙花同自己嘅倒影' },
   { src: 'assets/match/cover-2-harbour.webp', alt: '維港除夕煙花下，公仔獨坐長椅，身邊留低兩杯熱飲' },
@@ -1991,7 +1991,7 @@ function blindboxBodyHtml() {
     if (c.queue_waiting) {
       html += `<div class="card mt12 empty-state queue-card"><div class="big">⏳</div><div class="t">男仔排隊中・等派盒</div><div class="s">為咗女仔有更好體驗，每位女仔每日最多只會被派入 ${Number(c.daily_female_exposure_cap) || 2} 個男仔盒。今日女仔名額已滿，你已經喺隊列中；系統會按活躍同登記時間優先派，聽日再返嚟睇下。</div></div>`;
     } else {
-      html += `<div class="card mt12 empty-state"><div class="big">🐸</div><div class="t">暫時未有合適人選</div><div class="s">有新朋友入池你就可以再返嚟睇。</div></div>`;
+      html += `<div class="card mt12 empty-state"><div class="big">🎆</div><div class="t">暫時未有合適人選</div><div class="s">有新朋友入池你就可以再返嚟睇。</div></div>`;
     }
   }
   if (mutualWait.length) {
@@ -2399,9 +2399,9 @@ function renderProfile() {
 
     <div class="card mt12">
       <h3 class="section-title">🎆 我嘅除夕跨年人格卡</h3>
-      <p class="section-sub">4:5 午夜藍紫 × 香檳金跨年卡，附專屬 QR Code。下面就係分享前預覽；分享去 IG Story / Threads，<strong>邀請朋友一齊玩</strong>。</p>
-      <div class="canvas-wrap" aria-label="人格卡分享前預覽"><img id="share-card-img" alt="路邊配對 2026 除夕戀愛人格卡" style="display:block;width:100%;height:auto;" src="assets/share/flexible.jpg"></div>
-      <p class="hint">✨ 5 款人格卡（按你嘅性格自動配對）；卡面唔會顯示你嘅化名、年齡或地區，附 QR Code 連去 match.6bpodcasts.com。</p>
+      <p class="section-sub">4:5 除夕跨年人格卡（按你嘅性格＋登記性別配對）。下面就係分享前預覽；分享去 IG Story / Threads，<strong>邀請朋友一齊玩</strong>。</p>
+      <div class="canvas-wrap" aria-label="人格卡分享前預覽"><img id="share-card-img" alt="路邊配對 2026 除夕戀愛人格卡" style="display:block;width:100%;height:auto;" src="assets/share/${shareCardKey(pr)}.jpg"></div>
+      <p class="hint">✨ 10 款人格卡（5 男 5 女；按你嘅性格＋登記性別自動配對，唔會配錯性別）；卡面唔會顯示你嘅化名、年齡或地區，附 match.6bpodcasts.com。</p>
       <p class="hint" style="color:var(--gold);font-weight:700;">🎁 每日登入配對 1 位・🎆 12/31 20:00 全場同時開盒（基礎 3 個＋加碼）</p>
       <div class="mini-actions">
         <button type="button" class="mini-action gold" data-act="share-card">📤 一鍵分享人格卡</button>
@@ -2531,16 +2531,30 @@ function prepareShareLink() {
   u.searchParams.set('text', shareDraftText());
   a.href = u.href;
 }
+const SHARE_CARD_PERSONAS = ['energetic', 'slow_warm', 'flexible', 'independent', 'clingy'];
+const SHARE_CARD_LABELS = { energetic: '氣氛擔當型', slow_warm: '慢熱真心型', flexible: '隨和百搭型', independent: '獨立自主型', clingy: '戀愛腦型' };
 function shareCardPersona(pr) {
   const k = pr && pr.personality_self;
-  return ['energetic', 'slow_warm', 'flexible', 'independent', 'clingy'].includes(k) ? k : 'flexible';
+  return SHARE_CARD_PERSONAS.includes(k) ? k : 'flexible';
+}
+function shareCardGender(pr) {
+  // 跟登記性別配對（註冊必填「男仔／女仔」）——女仔 → female 卡、男仔 → male 卡，唔會配錯性別
+  return pr && pr.gender === '女仔' ? 'female' : 'male';
+}
+function shareCardKey(pr) {
+  return `${shareCardPersona(pr)}-${shareCardGender(pr)}`;
+}
+function shareCardLabel(pr) {
+  return SHARE_CARD_LABELS[shareCardPersona(pr)] || '人格卡';
 }
 function renderShareCard() {
   const img = $('share-card-img');
   if (!img) return;
-  const key = shareCardPersona(state.profile || {});
+  const pr = state.profile || {};
+  const key = shareCardKey(pr);
+  const gzh = shareCardGender(pr) === 'female' ? '女' : '男';
   img.src = `assets/share/${key}.jpg`;
-  img.alt = `路邊配對 2026 除夕戀愛人格卡（${key}）`;
+  img.alt = `路邊配對 2026 除夕戀愛人格卡（${shareCardLabel(pr)}・${gzh}版）`;
 }
 function newDraft() {
   return { nick: '', handle: '', platform: 'threads', gender: '', age: '', selfHeight: '', district: '', pin: '', pin2: '',
@@ -3615,12 +3629,12 @@ async function copySharePost() {
   if (ok) track('share_click', { channel: 'copy' });
 }
 function shareCardFileName() {
-  const key = shareCardPersona(state.profile || {});
-  const labels = { energetic: '氣氛擔當型', slow_warm: '慢熱真心型', flexible: '隨和百搭型', independent: '獨立自主型', clingy: '戀愛腦型' };
-  return `路邊配對-2026除夕-${labels[key] || '人格卡'}.jpg`;
+  const pr = state.profile || {};
+  const gzh = shareCardGender(pr) === 'female' ? '女' : '男';
+  return `路邊配對-2026除夕-${shareCardLabel(pr)}-${gzh}版.jpg`;
 }
 function shareCardUrl() {
-  const key = shareCardPersona(state.profile || {});
+  const key = shareCardKey(state.profile || {});
   return new URL(`assets/share/${key}.jpg`, location.href).href;
 }
 async function downloadCard() {

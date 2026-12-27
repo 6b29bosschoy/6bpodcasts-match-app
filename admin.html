@@ -488,7 +488,7 @@
       word-break: break-all;
     }
 
-    /* Member list v2-p215 */
+    /* Member list v2-p216 */
     .mem-chips { display:flex; flex-wrap:wrap; gap:8px; margin-top:4px; }
     .mem-chip { display:inline-flex; align-items:center; gap:4px; padding:5px 10px; border:1px solid var(--border); border-radius:999px; background:var(--surface-2); font-size:12.5px; }
     .mem-chip strong { font-size:14px; }
@@ -521,8 +521,8 @@
     <div class="brand">
       <img src="assets/logo.jpg" alt="6B Podcasts" />
       <div>
-        <div class="brand-title">6B 路邊配對 · 後台數據及宣傳 Dashboard <span style="font-size:12px;color:var(--gold);font-weight:600;">v2-p215</span></div>
-        <div class="brand-sub" id="asOfText">私密營運面板 · 僅限授權管理員 · 版本 v2-p215</div>
+        <div class="brand-title">6B 路邊配對 · 後台數據及宣傳 Dashboard <span style="font-size:12px;color:var(--gold);font-weight:600;">v2-p216</span></div>
+        <div class="brand-sub" id="asOfText">私密營運面板 · 僅限授權管理員 · 版本 v2-p216</div>
       </div>
     </div>
     <div class="topbar-actions hidden" id="topbarActions">
@@ -966,7 +966,7 @@
         const posts = [
           {
             tag: '🔥 Post 1：喚醒未開盒（今日必出 · 拉高互選）',
-            text: `緊急提醒！！🎄🐸\n\n頭先望一望《路邊配對》後台：\n總共 ${total} 個香港單身 Threads 友參加咗，\n已經有 ${s.mutual_matches || 0} 對成功互選、傳咗 ${s.total_notes_sent || 0} 張匿名紙仔 💌\n\n但竟然有 ${wakePool} 個人——\n明明已經有人撳咗你想認識／留咗紙仔俾你，\n你仲未返嚟開盲盒！！😭\n\n如果你之前登記過，快啲用 Threads 帳號 + 4 位密碼入去拆盒啦 👇\nhttps://match.6bpodcasts.com/?utm_source=threads_wakeup\n\n#路邊配對 #香港Threads #聖誕脫單`
+            text: `緊急提醒！！🎄🎆\n\n頭先望一望《路邊配對》後台：\n總共 ${total} 個香港單身 Threads 友參加咗，\n已經有 ${s.mutual_matches || 0} 對成功互選、傳咗 ${s.total_notes_sent || 0} 張匿名紙仔 💌\n\n但竟然有 ${wakePool} 個人——\n明明已經有人撳咗你想認識／留咗紙仔俾你，\n你仲未返嚟開盲盒！！😭\n\n如果你之前登記過，快啲用 Threads 帳號 + 4 位密碼入去拆盒啦 👇\nhttps://match.6bpodcasts.com/?utm_source=threads_wakeup\n\n#路邊配對 #香港Threads #聖誕脫單`
           },
           {
             tag: '💃 Post 2：女仔招募（低壓力破冰 · 平衡比例）',
@@ -974,7 +974,7 @@
           },
           {
             tag: '📊 Post 3：數據揭秘（引發留言討論 · 自然演算法）',
-            text: `做咗個 ${total} 個香港單身 Threads 友嘅聖誕配對實驗，\n睇完後台數據有啲驚訝 🤯👇\n\n1️⃣ 最多人係「${topPers ? topPers.label : '慢熱真心'}」（佔 ${topPers ? pct(topPers.total, total) : ''}）\n2️⃣ 最多人揀「${topGoal ? topGoal.label : '認真拍拖'}」（${topGoal ? topGoal.total : 0} 人）\n3️⃣ 頭三位興趣：${top3Int.join(' / ')}\n\n原來 Threads 上面好多人都唔係唔想拍拖，只係平時圈子太細 🐸\n你又係邊種人？入去拎張戀愛人格卡 + 開盲盒 👇\nhttps://match.6bpodcasts.com/?utm_source=threads_data\n\n#路邊配對 #香港人 #聖誕盲盒`
+            text: `做咗個 ${total} 個香港單身 Threads 友嘅聖誕配對實驗，\n睇完後台數據有啲驚訝 🤯👇\n\n1️⃣ 最多人係「${topPers ? topPers.label : '慢熱真心'}」（佔 ${topPers ? pct(topPers.total, total) : ''}）\n2️⃣ 最多人揀「${topGoal ? topGoal.label : '認真拍拖'}」（${topGoal ? topGoal.total : 0} 人）\n3️⃣ 頭三位興趣：${top3Int.join(' / ')}\n\n原來 Threads 上面好多人都唔係唔想拍拖，只係平時圈子太細 🎆\n你又係邊種人？入去拎張戀愛人格卡 + 開盲盒 👇\nhttps://match.6bpodcasts.com/?utm_source=threads_data\n\n#路邊配對 #香港人 #聖誕盲盒`
           }
         ];
 
