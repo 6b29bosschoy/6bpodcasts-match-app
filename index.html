@@ -360,6 +360,10 @@
   .chat-quick .chip { flex: none; white-space: nowrap; }
   .chat-rule { font-size: 11.5px; color: var(--muted); line-height: 1.55; margin: 8px 0 0; }
   .chat-rule.good { color: var(--gold); font-weight: 700; }
+  .chat-quota, .chat-cap { font-size: 11.5px; line-height: 1.55; margin: 8px 0 0; padding: 8px 10px; border-radius: 10px; }
+  .chat-quota { color: var(--muted); background: rgba(255,255,255,.04); border: 1px solid var(--line); }
+  .chat-cap { color: #ffe0a3; background: rgba(255, 159, 67, .12); border: 1px solid rgba(255, 159, 67, .35); font-weight: 700; }
+  .chat-compose textarea:disabled { opacity: .55; }
   .daily-sub { margin: 4px 0 0; }
 
   /* ---------- Undo bar ---------- */
@@ -584,7 +588,7 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </div>
 
-<script src="config.js?v=v2-p213"></script>
+<script src="config.js?v=v2-p214"></script>
 <script>
 'use strict';
 /* =========================================================
@@ -738,7 +742,7 @@ function bonusClaimClosed() {
   // 招募／截止登記前一定可以領；之後（開盒後）領到開盒當日 23:59:59 HKT
   return now >= bonusDeadlineTs() && now >= Date.parse(r.signup_closes_at);
 }
-const APP_VER = 'v2-p213';
+const APP_VER = 'v2-p214';
 function serverNow() { return Date.now() + state.clockOffset; }
 
 function computePhase() {
@@ -1207,7 +1211,7 @@ function preheatHtml() {
         </div>
       </div>
       ${r.profile_id ? `<div class="mini-actions" style="margin-top:10px;"><button type="button" class="mini-action gold" data-act="note" data-id="${esc(r.profile_id)}">💌 傳紙仔／同佢傾偈</button></div>
-      <p class="hint">每日配對可以匿名對話：未收到對方回覆前可主動傳 3 句；對方回覆後就可以一直傾（每對象最多 30 句、每日 100 句；每句最多 1000 字、可分段）。每日開過嘅對象唔會再重複；雙方確認開放帳戶前會自動攔截 IG／電話／連結。</p>` : ''}
+      <p class="hint">每日配對可以匿名對話：未收到對方回覆前可主動傳 3 句；對方回覆後就可以一直傾（每對象最多 60 句〔未互選前總共〕、每日 100 句；每句最多 1000 字、可分段）。每日開過嘅對象唔會再重複；雙方確認開放帳戶前會自動攔截 IG／電話／連結。</p>` : ''}
       <p class="hint">化名、年齡、地區唔顯示（只有匿名代號）；未開盒前唔可以互選，但可以傳匿名紙仔傾偈。${afterReveal ? `🎆 真盲盒已開！每日返嚟仲可以抽多 1 個預熱盒（直到 ${esc(closeLabel())} 互選截止）。` : `${esc(revealLabel())} 全場同時開真盲盒，開盒後先見真章 🎆`}</p>
       <p class="hint" style="color:var(--gold);font-weight:700;">🕛 聽日（香港時間 00:00）可以再拆 1 個每日配對（新對象，唔會重複）。</p>`;
   }
@@ -1693,7 +1697,7 @@ function howToHtml() {
       <li><strong>每日 3 件事（約 5 分鐘）</strong>：拆預熱盒、答每日紙仔題、飛紙仔。唔玩都唔影響配對。</li>
       <li><strong>核心流程</strong>：配對 → 雙方都撳「想認識」→ 匿名對話 → <strong>雙方各自確認「開放我嘅帳戶」</strong>→ 先交換 IG／Threads。任何一方唔確認，帳戶永遠唔會公開。<strong>活動結束後：已互選用戶仍可繼續匿名對話（冇句數上限）同確認開放帳戶</strong>；未互選就只可以睇返對話。</li>
       <li><strong>私隱</strong>：開盒前雙方都唔會見到對方身份；對象只會睇到化名、性別、年齡層、地區、性格同興趣。冇人可以未經互選直接攞到你嘅 IG／Threads 或主動 DM 你；未互選前只有匿名紙仔（會自動攔截聯絡資料）。</li>
-      <li><strong>互動</strong>：可以傳匿名紙仔（未互選：未收到對方回覆前可主動傳 <strong>3 句</strong>；回覆後可一直傾，每對象 <strong>30 句</strong>、每日 <strong>100 句</strong>；互選後自由對話 300／300；每句最多 1000 字、可分段）、<strong>飛紙仔</strong>（每日 1 張隨機匿名，恆常營運到 <strong>2027/3/30</strong>；每人最多 6 張、來回最多 12 句；12/31 20:00 開盒後互有回覆可撳「想認識」，雙方都想認識可確認開放帳戶成為朋友）、略過（15 秒內可撤銷）、封鎖或檢舉（對方唔會知係你檢舉）。</li>
+      <li><strong>互動</strong>：可以傳匿名紙仔（未互選：未收到對方回覆前可主動傳 <strong>3 句</strong>；回覆後可一直傾，每對象 <strong>60 句</strong>（未互選前總共）、每日 <strong>100 句</strong>；互選後自由對話 300／300；每句最多 1000 字、可分段）、<strong>飛紙仔</strong>（每日 1 張隨機匿名，恆常營運到 <strong>2027/3/30</strong>；每人最多 6 張、來回最多 12 句；12/31 20:00 開盒後互有回覆可撳「想認識」，雙方都想認識可確認開放帳戶成為朋友）、略過（15 秒內可撤銷）、封鎖或檢舉（對方唔會知係你檢舉）。</li>
       <li><strong>舊人</strong>：上一屆已登記嘅朋友，PIN 登入即<strong>自動參加今屆</strong>（沿用上次設定），唔使再填表；想改今屆想搵嘅條件，去「我的」→「✏️ 修改個人資料」（改基本資料）或「✏️ 修改擇偶條件」。</li>
     </ul>
   </details>`;
@@ -3217,6 +3221,7 @@ async function saveProfileEdit() {
 
 /* ---------- Notes thread（匿名對話：每句最多 1000 字、可分段；互選後自由傾） ---------- */
 const NOTE_MAX = 1000;
+const NOTE_PAIR_CAP = 60; // 未互選前每位發送者對同一對象最多傳 60 句（總共，唔係每日；v2-p214 由 30 放寬）
 function stopThreadPoll() {
   if (state.threadPoll) { clearInterval(state.threadPoll); state.threadPoll = null; }
 }
@@ -3224,12 +3229,39 @@ function threadMsgsHtml() {
   const msgs = state.notes.map(n => `<div class="msg ${n.sender_is_me ? 'me' : 'them'}">${esc(n.body)}<span class="msg-time">${esc(fmtMDHM(n.created_at))}</span></div>`).join('');
   return msgs || '<p class="section-sub">仲未有紙仔。傳第一句打招呼啦（最多 1000 字，可以分段）。</p>';
 }
+function threadQuotaInfo() {
+  const c = state.thread ? findCandidate(state.thread.targetId) : null;
+  const mutual = !!(c && (c.mutual || c.threads_handle));
+  const notes = Array.isArray(state.notes) ? state.notes : [];
+  const mySent = notes.filter(n => n.sender_is_me).length;
+  const theirSent = notes.length - mySent;
+  const myLeft = Math.max(0, NOTE_PAIR_CAP - mySent);
+  const theirLeft = Math.max(0, NOTE_PAIR_CAP - theirSent);
+  return { mutual, mySent, theirSent, myLeft, theirLeft, myCap: !mutual && mySent >= NOTE_PAIR_CAP, theirCap: !mutual && theirSent >= NOTE_PAIR_CAP };
+}
+function threadQuotaHtml(q) {
+  if (q.mutual) return '';
+  if (q.myCap) return `<p class="chat-cap" id="th-quota">📮 你已用晒未互選前嘅上限：你已傳 <strong>${q.mySent}／${NOTE_PAIR_CAP}</strong> 句（總共，唔係每日）。12/31 20:00 開盒後，互相「💛 想認識」就可以繼續自由對話。</p>`;
+  if (q.theirCap) return `<p class="chat-cap" id="th-quota">📮 對方已用晒未互選前嘅上限（對方已傳 <strong>${q.theirSent}／${NOTE_PAIR_CAP}</strong> 句），暫時只可以睇你嘅訊息。你已傳 ${q.mySent}／${NOTE_PAIR_CAP} 句（仲可以傳 ${q.myLeft} 句）。12/31 20:00 開盒後，互相「💛 想認識」就可以繼續自由對話。</p>`;
+  return `<p class="chat-quota" id="th-quota">📮 未互選前每位對同一對象最多傳 <strong>${NOTE_PAIR_CAP} 句</strong>（總共，唔係每日）：你已傳 ${q.mySent}／${NOTE_PAIR_CAP}（仲可以傳 ${q.myLeft} 句）・對方已傳 ${q.theirSent}／${NOTE_PAIR_CAP}</p>`;
+}
+function paintThreadQuota() {
+  // 背景更新只更新句數提示：唔會拆走輸入框（避免手機 keyboard／中文輸入法被中斷）
+  const root = $('th-root');
+  if (!root) return;
+  const q = $('th-quota');
+  if (!q) return;
+  const info = threadQuotaInfo();
+  if (info.mutual) q.remove();
+  else q.outerHTML = threadQuotaHtml(info);
+}
 function refreshThreadMsgsOnly() {
   // 背景更新只換訊息列表：唔會拆走輸入框（避免手機 keyboard／中文輸入法被中斷）
   const box = $('th-msgs');
   if (!box) return false;
   box.innerHTML = threadMsgsHtml();
   box.scrollTop = box.scrollHeight;
+  paintThreadQuota();
   return true;
 }
 function openStatusMismatch(targetId, st) {
@@ -3334,18 +3366,20 @@ function renderThread() {
   const c = findCandidate(state.thread.targetId);
   const closed = state.phase === 'closed' || (state.round && serverNow() >= Date.parse(state.round.mutual_closes_at));
   const mutual = !!(c && (c.mutual || c.threads_handle));
+  const qInfo = threadQuotaInfo();
   const dailyChat = !!(c && (c._preheat || c.preheat_only));
   const closedNoChat = closed && !mutual && !dailyChat; // 活動結束後：已互選／每日配對仍可繼續匿名對話；其他未互選只可睇返
   root.innerHTML = `
     ${c ? `<div class="head" style="margin-bottom:8px;"><div class="avatar ${c.gender === '女仔' ? 'f' : 'm'}">${esc(String(c.nickname || '?').slice(0, 1).toUpperCase())}</div><div class="who"><div class="name" style="font-size:15px;">${esc(c.nickname || '匿名')}</div><div class="meta">${(c._preheat || c.preheat_only) ? '每日配對・未互選前匿名' : `${esc(c.gender || '')}${c.age_band ? ` · ${esc(c.age_band)} 歲` : ''}${c.district ? ` · ${esc(c.district)}` : ''}`}${mutual ? ' · 💛 已互選' : ''}</div></div></div>` : ''}
     <div class="msg-list" id="th-msgs">${threadMsgsHtml()}</div>
     ${closedNoChat ? '<p class="hint">互選期已結束，只可以睇返對話（每日配對對話仍可繼續）。</p>' : `
+    ${threadQuotaHtml(qInfo)}
     <div class="chat-compose">
-      <textarea class="text-input" id="th-input" rows="2" maxlength="${NOTE_MAX}" placeholder="${mutual ? '你哋已互選：慢慢傾，了解下對方先決定要唔要交換帳戶…（最多 1000 字，可分段）' : '傳第一句匿名紙仔（最多 1000 字，可分段）…'}" autocomplete="off"></textarea>
+      <textarea class="text-input" id="th-input" rows="2" maxlength="${NOTE_MAX}" ${qInfo.myCap ? 'disabled' : ''} placeholder="${mutual ? '你哋已互選：慢慢傾，了解下對方先決定要唔要交換帳戶…（最多 1000 字，可分段）' : qInfo.myCap ? `已用晒未互選前嘅 ${NOTE_PAIR_CAP} 句上限——12/31 20:00 開盒後互相「想認識」就可以繼續…` : '傳第一句匿名紙仔（最多 1000 字，可分段）…'}" autocomplete="off"></textarea>
       <div class="chat-meta"><span id="th-count" class="chat-count">0 / ${NOTE_MAX}</span><span>Ctrl／⌘ + Enter 傳送</span></div>
-      <button type="button" class="note-send" data-act="send-note">傳送紙仔</button>
+      <button type="button" class="note-send" data-act="send-note" ${qInfo.myCap ? 'disabled' : ''}>${qInfo.myCap ? '已達上限' : '傳送紙仔'}</button>
     </div>
-    <div class="chat-quick">
+    <div class="chat-quick" id="th-quick" style="${qInfo.myCap ? 'display:none;' : ''}">
       <button type="button" class="chip" data-act="th-quick" data-v="🎆 除夕準備點過呀？有冇邊度好介紹？">🎆 除夕點過？</button>
       <button type="button" class="chip" data-act="th-quick" data-v="👋 見我哋幾啱頻，打個招呼先！你平時放工多數做咩？">👋 打個招呼</button>
       <button type="button" class="chip" data-act="th-quick" data-v="☕ 你都鍾意飲啡？邊區有咩好介紹？">☕ 飲啡一族？</button>
@@ -3353,7 +3387,7 @@ function renderThread() {
       <button type="button" class="chip" data-act="th-quick" data-v="✨ 如果除夕有人陪，你最想做咩？">✨ 除夕想做咩？</button>
       <button type="button" class="chip" data-act="th-quick" data-v="🌙 老實講，你覺得兩個人最夾係點樣？">🌙 點樣先叫夾？</button>
     </div>
-    <p class="chat-rule ${mutual ? 'good' : ''}">${mutual ? (closed ? '💛 你哋已互選：互選期已結束，但你哋仍然可以繼續匿名對話（冇句數上限；每句最多 1000 字、可分段）；雙方各自確認「開放我嘅帳戶」先會交換，亦可以隨時取消確認。' : '💛 你哋已互選：可以自由傾（每句最多 1000 字、可分段）；雙方各自確認「開放我嘅帳戶」之前，訊息會自動攔截 IG／電話（包括中文數字寫法）／WhatsApp／Telegram／連結；兩邊都確認先會交換 IG／Threads。活動結束後仍可繼續匿名對話。') : '規則：未收到對方回覆前可主動傳 3 句；對方回覆後就可以一直傾（同一對象最多 30 句・每日 100 句；每句最多 1000 字、可分段）；雙方確認開放帳戶前會自動攔截 IG／電話／WhatsApp／Telegram／連結等聯絡資料；封鎖後即時隱藏。'}</p>
+    <p class="chat-rule ${mutual ? 'good' : ''}">${mutual ? (closed ? '💛 你哋已互選：互選期已結束，但你哋仍然可以繼續匿名對話（冇句數上限；每句最多 1000 字、可分段）；雙方各自確認「開放我嘅帳戶」先會交換，亦可以隨時取消確認。' : '💛 你哋已互選：可以自由傾（每句最多 1000 字、可分段）；雙方各自確認「開放我嘅帳戶」之前，訊息會自動攔截 IG／電話（包括中文數字寫法）／WhatsApp／Telegram／連結；兩邊都確認先會交換 IG／Threads。活動結束後仍可繼續匿名對話。') : '規則：未收到對方回覆前可主動傳 3 句；對方回覆後就可以一直傾（同一對象最多 ' + NOTE_PAIR_CAP + ' 句〔未互選前總共〕・每日 100 句；每句最多 1000 字、可分段）；雙方確認開放帳戶前會自動攔截 IG／電話／WhatsApp／Telegram／連結等聯絡資料；封鎖後即時隱藏。'}</p>
     <p class="error" id="th-error" role="alert" hidden></p>`}
     ${c?.mutual && !c?.threads_handle ? `<div class="mutual-open-box" style="margin-top:12px;">
       <div class="mo-title">💛 已互選・等雙方確認開放帳戶</div>
@@ -3400,6 +3434,10 @@ async function sendNote(body) {
   if (!text) { showErr('請輸入紙仔內容。'); return false; }
   if (text.length > NOTE_MAX) { showErr(`紙仔最多 ${NOTE_MAX} 字（而家 ${text.length} 字）。`); return false; }
   if (state.busy) return false;
+  const cNow = findCandidate(t.targetId);
+  const mutualNow = !!(cNow && (cNow.mutual || cNow.threads_handle));
+  const mySentNow = (Array.isArray(state.notes) ? state.notes : []).filter(n => n.sender_is_me).length;
+  if (!mutualNow && mySentNow >= NOTE_PAIR_CAP) { showErr(`你已用晒未互選前每位對象 ${NOTE_PAIR_CAP} 句嘅上限。12/31 20:00 開盒後，互相「💛 想認識」就可以繼續自由對話。`); return false; }
   state.busy = true;
   const btn = document.querySelector('#th-root [data-act="send-note"]');
   if (btn) { btn.disabled = true; btn.textContent = '傳送中…'; }
@@ -3410,8 +3448,8 @@ async function sendNote(body) {
     const m = e.message || '';
     if (m.includes('contact_blocked')) { showErr('🚫 訊息含 IG handle／電話／WhatsApp／Telegram／連結等聯絡資料，已攔截（未送出）；雙方各自確認「開放我嘅帳戶」前都唔可以傳，請刪走再試。'); toast('🚫 訊息含聯絡資料，已攔截未送出'); }
     else if (m.includes('wait_for_reply')) showErr('未收到對方回覆前，最多可以主動傳 3 句紙仔。等對方回覆先可以再傳。');
-    else if (m.includes('note_pair_limit_reached')) showErr('你哋之間嘅紙仔已達上限（未互選每對象最多 30 句）。');
-    else if (m.includes('note_limit_reached')) showErr('今日傳送數量已達上限，聽日再試。');
+    else if (m.includes('note_pair_limit_reached')) showErr(`你哋之間嘅紙仔已達上限（未互選前每位最多傳 ${NOTE_PAIR_CAP} 句，總共）。12/31 20:00 開盒後，互相「💛 想認識」就可以繼續自由對話。`);
+    else if (m.includes('note_limit_reached')) showErr('過去 24 小時傳送數量已達上限（每日最多 100 句），遲啲再試。');
     else if (m.includes('invalid_note_length')) showErr(`紙仔要 1–${NOTE_MAX} 字。`);
     else if (m.includes('interest_closed')) showErr('互選期已結束，唔可以再傳紙仔。');
     else if (m.includes('candidate_unavailable')) showErr('暫時未能傳送（對方可能已封鎖或不在你盲盒）。');
