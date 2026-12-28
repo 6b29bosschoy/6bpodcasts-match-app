@@ -588,7 +588,7 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </div>
 
-<script src="config.js?v=v2-p216"></script>
+<script src="config.js?v=v2-p217"></script>
 <script>
 'use strict';
 /* =========================================================
@@ -742,7 +742,7 @@ function bonusClaimClosed() {
   // 招募／截止登記前一定可以領；之後（開盒後）領到開盒當日 23:59:59 HKT
   return now >= bonusDeadlineTs() && now >= Date.parse(r.signup_closes_at);
 }
-const APP_VER = 'v2-p216';
+const APP_VER = 'v2-p217';
 function serverNow() { return Date.now() + state.clockOffset; }
 
 function computePhase() {
@@ -3897,7 +3897,7 @@ setInterval(async () => {
   else if (state.tab === 'profile') { /* no need */ }
 }, 60000);
 
-// 已開盒期間每 20 秒同步 center（新紙仔／未讀、對方撤回開放、互選狀態），背景唔打擾輸入焦點
+// 已開盒期間每 60 秒同步 center（新紙仔／未讀、對方撤回開放、互選狀態），背景唔打擾輸入焦點；v2-p217 由 20 秒放慢至 60 秒減輕 DB 負載
 setInterval(async () => {
   if (document.visibilityState !== 'visible' || !state.booted || !state.profile || state.busy || state.qaBusy) return;
   if (!$('modal-backdrop').hidden || state.phase !== 'revealed') return;
@@ -3908,7 +3908,7 @@ setInterval(async () => {
     if (!$('sheet-backdrop').hidden) return;
     if (JSON.stringify(state.center) !== prev) renderAll();
   } catch (e) {}
-}, 20000);
+}, 60000);
 
 setInterval(() => { if (document.visibilityState === 'visible') loadStats().then(() => { if (state.tab === 'blindbox') renderBlindbox(); }); }, 60000);
 document.addEventListener('visibilitychange', () => {
