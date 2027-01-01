@@ -588,7 +588,7 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </div>
 
-<script src="config.js?v=v2-p217"></script>
+<script src="config.js?v=v2-p218"></script>
 <script>
 'use strict';
 /* =========================================================
@@ -742,7 +742,7 @@ function bonusClaimClosed() {
   // 招募／截止登記前一定可以領；之後（開盒後）領到開盒當日 23:59:59 HKT
   return now >= bonusDeadlineTs() && now >= Date.parse(r.signup_closes_at);
 }
-const APP_VER = 'v2-p217';
+const APP_VER = 'v2-p218';
 function serverNow() { return Date.now() + state.clockOffset; }
 
 function computePhase() {
@@ -3075,9 +3075,15 @@ async function doInterest(id) {
   try {
     await rpc('round_save_interest', { p_target: id, ...rkArg() });
     await reloadCenter(false);
+    let st = null;
+    if (state.thread && state.thread.targetId === id) {
+      try { st = await rpc('round_get_open_status', { p_target: id, ...rkArg() }); if (st && st.ok) state.thread.status = st; } catch {}
+    }
     renderAll();
     const after = findCandidate(id);
-    if (after?.mutual) { toast(`💛 對方都想認識你！互選成功。下一步：雙方各自確認開放帳戶，先會交換 IG／Threads。`); track('mutual_match'); }
+    const isMutual = !!(st && st.mutual) || !!after?.mutual;
+    if (state.thread && state.thread.targetId === id && $('th-root')) renderThread();
+    if (isMutual) { toast(`💛 對方都想認識你！互選成功。下一步：雙方各自確認開放帳戶，先會交換 IG／Threads。`); track('mutual_match'); }
     else toast(`💛 已對 ${c?.nickname || '對方'} 發送「想認識」，等對方回覆。`);
     track('like_candidate');
   } catch (e) {
@@ -3085,7 +3091,7 @@ async function doInterest(id) {
     if (m.includes('interest_closed')) toast('互選期已結束。');
     else if (m.includes('interest_limit_reached')) toast('今日「想認識」已到上限，聽日再試。');
     else if (m.includes('not_revealed')) toast('仲未開盒。');
-    else if (m.includes('candidate_unavailable')) { toast('呢個對象暫時唔可以操作。'); await reloadCenter(false); renderAll(); }
+    else if (m.includes('candidate_unavailable')) { toast('暫時未能互選呢位對象（要係盲盒對象、每日緣分盲盒對象，或雙方互相傳過紙仔）。'); await reloadCenter(false); renderAll(); }
     else toast('暫時未能發送，請稍後再試。');
   } finally { state.busy = false; }
 }
@@ -3096,6 +3102,9 @@ async function doSetOpen(id, open) {
   try {
     const r = await rpc('round_set_open_account', { p_target: id, p_open: !!open, ...rkArg() });
     await reloadCenter(false);
+    if (state.thread && state.thread.targetId === id) {
+      try { const st = await rpc('round_get_open_status', { p_target: id, ...rkArg() }); if (st && st.ok) state.thread.status = st; } catch {}
+    }
     renderAll();
     if (state.thread && state.thread.targetId === id) renderThread();
     if (open) {
@@ -3282,18 +3291,39 @@ function refreshThreadMsgsOnly() {
 }
 function openStatusMismatch(targetId, st) {
   if (!st || !st.ok) return false;
+  const wantHandle = st.both_open ? (st.threads_handle || null) : null;
+  const cached = state.thread && state.thread.targetId === targetId && state.thread.status && state.thread.status.ok ? state.thread.status : null;
+  if (cached) {
+    return (!!cached.mutual !== !!st.mutual) || (!!cached.my_open !== !!st.my_open) || (!!cached.their_open !== !!st.their_open)
+      || (!!cached.my_interest !== !!st.my_interest) || (!!cached.their_interest !== !!st.their_interest)
+      || ((cached.both_open ? (cached.threads_handle || null) : null) !== wantHandle);
+  }
   const c = findCandidate(targetId);
   if (!c) return false;
-  const wantHandle = st.both_open ? (st.threads_handle || null) : null;
-  return (!!c.mutual !== !!st.mutual) || (!!c.my_open !== !!st.my_open) || (!!c.their_open !== !!st.their_open) || ((c.threads_handle || null) !== wantHandle);
+  return (!!c.mutual !== !!st.mutual) || (!!c.my_open !== !!st.my_open) || (!!c.their_open !== !!st.their_open)
+    || ((c.threads_handle || null) !== wantHandle) || (!!c.interest_sent !== !!st.my_interest);
+}
+function _openStatusSig(x) {
+  return x ? [!!x.mutual, !!x.my_interest, !!x.their_interest, !!x.my_open, !!x.their_open, !!x.both_open, !!x.blocked, x.threads_handle || ''].join('|') : '';
+}
+function _openCoreSig(x) {
+  return x ? [!!x.mutual, !!x.my_open, !!x.their_open, !!x.both_open, x.both_open ? (x.threads_handle || '') : '', !!x.blocked].join('|') : '';
 }
 async function syncOpenStatus(targetId, st) {
-  // 對方確認／撤回確認／封鎖：即刻拉最新 center，雙方畫面即時隱藏或顯示帳戶資料
-  if (!openStatusMismatch(targetId, st)) return false;
-  await reloadCenter(false);
-  if (!state.thread || state.thread.targetId !== targetId) return true;
-  if ($('th-root')) renderThread();
-  renderAll();
+  // 對方確認／撤回確認／封鎖／互選狀態變化：即刻更新對話視窗，有需要就拉最新 center
+  if (!st || !st.ok) return false;
+  const prev = state.thread && state.thread.targetId === targetId ? state.thread.status : null;
+  const mismatch = openStatusMismatch(targetId, st);
+  const changed = _openStatusSig(prev) !== _openStatusSig(st);
+  const coreChanged = _openCoreSig(prev) !== _openCoreSig(st);
+  if (state.thread && state.thread.targetId === targetId) state.thread.status = st;
+  if (!mismatch && !changed) return false;
+  if (mismatch && coreChanged) {
+    await reloadCenter(false);
+    if (!state.thread || state.thread.targetId !== targetId) return true;
+  }
+  if (state.thread && state.thread.targetId === targetId && $('th-root')) renderThread();
+  if (mismatch && coreChanged) renderAll();
   return true;
 }
 function startThreadPoll(targetId) {
@@ -3334,7 +3364,7 @@ function markThreadRead(targetId) {
 }
 async function openThread(targetId) {
   const c = findCandidate(targetId);
-  state.thread = { targetId };
+  state.thread = { targetId, status: null };
   state.notes = [];
   const name = c?.nickname || '匿名對象';
   openSheet(`💌 匿名對話 · ${name}`, `<div id="th-root"><div class="skel" style="height:80px;"></div></div>`);
@@ -3347,7 +3377,11 @@ async function openThread(targetId) {
     ]);
     if (!state.thread || state.thread.targetId !== targetId) return;
     state.notes = Array.isArray(rows) ? rows : [];
-    if (st && openStatusMismatch(targetId, st)) await reloadCenter(false);
+    if (st && st.ok) {
+      const mismatch = openStatusMismatch(targetId, st);
+      state.thread.status = st;
+      if (mismatch) await reloadCenter(false);
+    }
   } catch { if (!state.thread || state.thread.targetId !== targetId) return; state.notes = []; }
   renderThread();
 }
@@ -3381,12 +3415,37 @@ function renderThread() {
   const keep = prev ? { v: prev.value, s: prev.selectionStart, e: prev.selectionEnd, focus: document.activeElement === prev } : null;
   const c = findCandidate(state.thread.targetId);
   const closed = state.phase === 'closed' || (state.round && serverNow() >= Date.parse(state.round.mutual_closes_at));
-  const mutual = !!(c && (c.mutual || c.threads_handle));
+  const st = state.thread.status && state.thread.status.ok ? state.thread.status : null;
+  const mutual = !!(c && (c.mutual || c.threads_handle)) || !!(st && st.mutual);
+  const myOpen = !!((c && c.my_open) || (st && st.my_open));
+  const theirOpen = !!((c && c.their_open) || (st && st.their_open));
+  const handle = (c && c.threads_handle) || (st && st.both_open ? st.threads_handle : null) || null;
+  const handlePlatform = (c && c.handle_platform) || (st && st.handle_platform) || 'threads';
+  const myInterest = !!((c && c.interest_sent) || (st && st.my_interest));
+  const theirInterest = !!(st && st.their_interest);
+  const thPid = (c && c.profile_id) || state.thread.targetId;
+  // v218：對話視窗直接「想認識」— 盲盒對象、每日緣分盲盒（預熱）對象、或雙方互相傳過紙仔都用得
+  const notesArr = Array.isArray(state.notes) ? state.notes : [];
+  const twoWayNotes = notesArr.some(n => n.sender_is_me) && notesArr.some(n => !n.sender_is_me);
+  const inBoxList = !!(state.center && Array.isArray(state.center.box) && state.center.box.some(x => x.profile_id === state.thread.targetId));
+  const eligibleInterest = !!(c && (inBoxList || twoWayNotes || c.slot != null || c._preheat || c.preheat_only || c.threads_handle));
+  const showInterest = !!c && !mutual && !myInterest && !closed && eligibleInterest && !(st && st.blocked);
+  const waitInterest = !mutual && myInterest && !closed;
+  const interestHtml = showInterest
+    ? `<div class="mutual-open-box" style="margin-bottom:8px;border-color:rgba(255,212,90,.4);background:rgba(255,212,90,.07);">
+        <div class="mo-title" style="color:var(--gold);">${theirInterest ? '💛 對方已撳「想認識」！' : '💛 想同對方互選？'}</div>
+        <p class="mo-text">${theirInterest ? '你撳「想認識」就即刻互選成功。' : '雙方都撳「想認識」就會自動互選成功；之後雙方各自確認開放帳戶，先會交換 IG／Threads。'}</p>
+        <div class="duo-btns"><button type="button" class="btn-primary-2" data-act="interest" data-id="${esc(thPid)}">💛 想認識</button></div>
+      </div>`
+    : (waitInterest ? `<div class="mutual-open-box" style="margin-bottom:8px;border-color:rgba(255,212,90,.25);background:rgba(255,212,90,.05);">
+        <p class="mo-text" style="margin:0;">💛 你已撳「想認識」，等對方都撳「想認識」就會互選成功。</p>
+      </div>` : '');
   const qInfo = threadQuotaInfo();
   const dailyChat = !!(c && (c._preheat || c.preheat_only));
   const closedNoChat = closed && !mutual && !dailyChat; // 活動結束後：已互選／每日配對仍可繼續匿名對話；其他未互選只可睇返
   root.innerHTML = `
     ${c ? `<div class="head" style="margin-bottom:8px;"><div class="avatar ${c.gender === '女仔' ? 'f' : 'm'}">${esc(String(c.nickname || '?').slice(0, 1).toUpperCase())}</div><div class="who"><div class="name" style="font-size:15px;">${esc(c.nickname || '匿名')}</div><div class="meta">${(c._preheat || c.preheat_only) ? '每日配對・未互選前匿名' : `${esc(c.gender || '')}${c.age_band ? ` · ${esc(c.age_band)} 歲` : ''}${c.district ? ` · ${esc(c.district)}` : ''}`}${mutual ? ' · 💛 已互選' : ''}</div></div></div>` : ''}
+    ${interestHtml}
     <div class="msg-list" id="th-msgs">${threadMsgsHtml()}</div>
     ${closedNoChat ? '<p class="hint">互選期已結束，只可以睇返對話（每日配對對話仍可繼續）。</p>' : `
     ${threadQuotaHtml(qInfo)}
@@ -3405,19 +3464,19 @@ function renderThread() {
     </div>
     <p class="chat-rule ${mutual ? 'good' : ''}">${mutual ? (closed ? '💛 你哋已互選：互選期已結束，但你哋仍然可以繼續匿名對話（冇句數上限；每句最多 1000 字、可分段）；雙方各自確認「開放我嘅帳戶」先會交換，亦可以隨時取消確認。' : '💛 你哋已互選：可以自由傾（每句最多 1000 字、可分段）；雙方各自確認「開放我嘅帳戶」之前，訊息會自動攔截 IG／電話（包括中文數字寫法）／WhatsApp／Telegram／連結；兩邊都確認先會交換 IG／Threads。活動結束後仍可繼續匿名對話。') : '規則：未收到對方回覆前可主動傳 3 句；對方回覆後就可以一直傾（同一對象最多 ' + NOTE_PAIR_CAP + ' 句〔未互選前總共〕・每日 100 句；每句最多 1000 字、可分段）；雙方確認開放帳戶前會自動攔截 IG／電話／WhatsApp／Telegram／連結等聯絡資料；封鎖後即時隱藏。'}</p>
     <p class="error" id="th-error" role="alert" hidden></p>`}
-    ${c?.mutual && !c?.threads_handle ? `<div class="mutual-open-box" style="margin-top:12px;">
+    ${mutual && !handle ? `<div class="mutual-open-box" style="margin-top:12px;">
       <div class="mo-title">💛 已互選・等雙方確認開放帳戶</div>
       <p class="mo-text">雙方都各自撳「確認開放我嘅帳戶」，先會交換 IG／Threads。任何一方唔確認，帳戶永遠唔會公開。</p>
       <div class="open-status">
-        <div>你：${c.my_open ? '<span class="yes">✅ 已確認開放</span>' : '<span class="no">⏳ 未確認</span>'}</div>
-        <div>對方：${c.their_open ? '<span class="yes">✅ 已確認開放</span>' : '<span class="no">⏳ 未確認</span>'}</div>
+        <div>你：${myOpen ? '<span class="yes">✅ 已確認開放</span>' : '<span class="no">⏳ 未確認</span>'}</div>
+        <div>對方：${theirOpen ? '<span class="yes">✅ 已確認開放</span>' : '<span class="no">⏳ 未確認</span>'}</div>
       </div>
-      <div class="duo-btns">${c.my_open
-        ? `<button type="button" class="btn-ghost-2" data-act="close-account" data-id="${esc(c.profile_id)}">↩️ 取消確認</button>`
-        : `<button type="button" class="btn-primary-2" data-act="open-account" data-id="${esc(c.profile_id)}">🔓 確認開放我嘅帳戶</button>`}</div>
+      <div class="duo-btns">${myOpen
+        ? `<button type="button" class="btn-ghost-2" data-act="close-account" data-id="${esc(thPid)}">↩️ 取消確認</button>`
+        : `<button type="button" class="btn-primary-2" data-act="open-account" data-id="${esc(thPid)}">🔓 確認開放我嘅帳戶</button>`}</div>
     </div>` : ''}
-    ${c?.threads_handle ? `<div class="handle-row" style="margin-top:12px;"><span class="lbl">已互選・雙方已確認開放（${esc(handlePlatformLabel(c.handle_platform || 'threads'))}）</span><span class="val">${esc(c.threads_handle)}</span></div>
-      ${handleLinksHtml(c.threads_handle, c.handle_platform || 'threads')}
+    ${handle ? `<div class="handle-row" style="margin-top:12px;"><span class="lbl">已互選・雙方已確認開放（${esc(handlePlatformLabel(handlePlatform))}）</span><span class="val">${esc(handle)}</span></div>
+      ${handleLinksHtml(handle, handlePlatform)}
       <button type="button" class="link-btn" data-act="report-invalid-handle" data-id="${esc(state.thread.targetId)}" style="font-size:12px;color:var(--muted);text-decoration:underline;padding:4px 0;">搵唔到呢個帳號？回報路邊</button>` : ''}
     <div class="safety-row">
       <button type="button" class="btn-safety" data-act="block" data-id="${esc(state.thread.targetId)}">🚫 封鎖</button>
